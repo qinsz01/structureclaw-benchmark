@@ -29,19 +29,19 @@
 | [V3-INT-023](cases/V3-INT-023/public/t1/task.json) 端部弯曲释放与连续观测节点 | INT/L2 | static |  | original | dev |
 | [V3-INT-024](cases/V3-INT-024/public/t1/task.json) 连续梁已知支座变位 | INT/L2 | static |  | original | dev |
 | [V3-INT-025](cases/V3-INT-025/public/t1/task.json) 指定工况自动自重与荷载保持 | INT/L2 | static |  | original | dev |
-| [V3-INT-026](cases/V3-INT-026/public/t1/task.json) 多跨裸框架：构造02 | INT/L2 | static |  | original | test |
+| [V3-INT-026](cases/V3-INT-026/public/t1/task.json) 多跨框架：构造02 | INT/L2 | static |  | original | test |
 | [V3-INT-027](cases/V3-INT-027/public/t1/task.json) 梁柱与双向轴力杆混合体系：构造07 | INT/L2 | static |  | original | test |
 | [V3-INT-028](cases/V3-INT-028/public/t1/task.json) 平面轴力桁架：构造01 | INT/L2 | static |  | original | test |
 | [V3-INT-029](cases/V3-INT-029/public/t1/task.json) 洛阳钢构工程：洛阳卓扬春都生物科技钢结构厂房：3号分析子结构 | INT/L2 | static |  | SRC-LUOYANG-2022 | test |
 | [V3-INT-030](cases/V3-INT-030/public/t1/task.json) 低烈度区典型房屋建筑和桥梁抗震加固案例：单层钢结构工业厂房：2号分析子结构 | INT/L2 | static |  | SRC-SH-STEEL-2020 | test |
-| [V3-INT-031](cases/V3-INT-031/public/t1/task.json) 多跨裸框架：构造05：显式节点质量模态 | INT/L3 | modal |  | original | dev |
-| [V3-INT-032](cases/V3-INT-032/public/t1/task.json) 多跨裸框架：构造08 | INT/L3 | scenario |  | original | dev |
-| [V3-INT-033](cases/V3-INT-033/public/t1/task.json) 多跨裸框架：构造11：显式节点质量模态 | INT/L3 | modal |  | original | dev |
-| [V3-INT-034](cases/V3-INT-034/public/t1/task.json) 多跨裸框架：构造14：显式节点质量模态 | INT/L3 | modal |  | original | dev |
-| [V3-INT-035](cases/V3-INT-035/public/t1/task.json) 多跨裸框架：构造17：显式节点质量线弹性时程 | INT/L3 | transient |  | original | dev |
-| [V3-INT-036](cases/V3-INT-036/public/t1/task.json) 多跨裸框架：构造20：显式节点质量线弹性时程 | INT/L3 | transient |  | original | dev |
-| [V3-INT-037](cases/V3-INT-037/public/t1/task.json) 多跨裸框架：构造26 | INT/L3 | scenario |  | original | dev |
-| [V3-INT-038](cases/V3-INT-038/public/t1/task.json) 多跨裸框架：构造32 | INT/L3 | scenario |  | original | dev |
+| [V3-INT-031](cases/V3-INT-031/public/t1/task.json) 多跨框架：构造05：显式节点质量模态 | INT/L3 | modal |  | original | dev |
+| [V3-INT-032](cases/V3-INT-032/public/t1/task.json) 多跨框架：构造08 | INT/L3 | scenario |  | original | dev |
+| [V3-INT-033](cases/V3-INT-033/public/t1/task.json) 多跨框架：构造11：显式节点质量模态 | INT/L3 | modal |  | original | dev |
+| [V3-INT-034](cases/V3-INT-034/public/t1/task.json) 多跨框架：构造14：显式节点质量模态 | INT/L3 | modal |  | original | dev |
+| [V3-INT-035](cases/V3-INT-035/public/t1/task.json) 多跨框架：构造17：显式节点质量线弹性时程 | INT/L3 | transient |  | original | dev |
+| [V3-INT-036](cases/V3-INT-036/public/t1/task.json) 多跨框架：构造20：显式节点质量线弹性时程 | INT/L3 | transient |  | original | dev |
+| [V3-INT-037](cases/V3-INT-037/public/t1/task.json) 多跨框架：构造26 | INT/L3 | scenario |  | original | dev |
+| [V3-INT-038](cases/V3-INT-038/public/t1/task.json) 多跨框架：构造32 | INT/L3 | scenario |  | original | dev |
 | [V3-INT-039](cases/V3-INT-039/public/t1/task.json) 梁柱与双向轴力杆混合体系：构造04：显式节点质量模态 | INT/L3 | modal |  | original | test |
 | [V3-INT-040](cases/V3-INT-040/public/t1/task.json) 梁柱与双向轴力杆混合体系：构造10：显式节点质量模态 | INT/L3 | modal |  | original | test |
 | [V3-INT-041](cases/V3-INT-041/public/t1/task.json) 梁柱与双向轴力杆混合体系：构造13：显式节点质量模态 | INT/L3 | modal |  | original | test |
@@ -49,15 +49,15 @@
 | [V3-INT-043](cases/V3-INT-043/public/t1/task.json) 梁柱与双向轴力杆混合体系：构造19：显式节点质量线弹性时程 | INT/L3 | transient |  | original | test |
 | [V3-INT-044](cases/V3-INT-044/public/t1/task.json) 梁柱与双向轴力杆混合体系：构造25 | INT/L3 | scenario |  | original | test |
 | [V3-INT-045](cases/V3-INT-045/public/t1/task.json) 梁柱与双向轴力杆混合体系：构造31 | INT/L3 | scenario |  | original | test |
-| [V3-INT-046](cases/V3-INT-046/public/t1/task.json) 空间裸框架：构造06 | INT/L3 | scenario |  | original | test |
-| [V3-INT-047](cases/V3-INT-047/public/t1/task.json) 空间裸框架：构造12 | INT/L3 | scenario |  | original | test |
-| [V3-INT-048](cases/V3-INT-048/public/t1/task.json) 空间裸框架：构造15 | INT/L3 | scenario |  | original | test |
-| [V3-INT-049](cases/V3-INT-049/public/t1/task.json) 空间裸框架：构造18 | INT/L3 | scenario |  | original | test |
-| [V3-INT-050](cases/V3-INT-050/public/t1/task.json) 空间裸框架：构造21 | INT/L3 | scenario |  | original | test |
-| [V3-INT-051](cases/V3-INT-051/public/t1/task.json) 空间裸框架：构造24 | INT/L3 | scenario |  | original | test |
-| [V3-INT-052](cases/V3-INT-052/public/t1/task.json) 空间裸框架：构造27 | INT/L3 | scenario |  | original | test |
-| [V3-INT-053](cases/V3-INT-053/public/t1/task.json) 空间裸框架：构造30 | INT/L3 | scenario |  | original | test |
-| [V3-INT-054](cases/V3-INT-054/public/t1/task.json) 空间裸框架：构造33 | INT/L3 | scenario |  | original | test |
+| [V3-INT-046](cases/V3-INT-046/public/t1/task.json) 空间框架：构造06 | INT/L3 | scenario |  | original | test |
+| [V3-INT-047](cases/V3-INT-047/public/t1/task.json) 空间框架：构造12 | INT/L3 | scenario |  | original | test |
+| [V3-INT-048](cases/V3-INT-048/public/t1/task.json) 空间框架：构造15 | INT/L3 | scenario |  | original | test |
+| [V3-INT-049](cases/V3-INT-049/public/t1/task.json) 空间框架：构造18 | INT/L3 | scenario |  | original | test |
+| [V3-INT-050](cases/V3-INT-050/public/t1/task.json) 空间框架：构造21 | INT/L3 | scenario |  | original | test |
+| [V3-INT-051](cases/V3-INT-051/public/t1/task.json) 空间框架：构造24 | INT/L3 | scenario |  | original | test |
+| [V3-INT-052](cases/V3-INT-052/public/t1/task.json) 空间框架：构造27 | INT/L3 | scenario |  | original | test |
+| [V3-INT-053](cases/V3-INT-053/public/t1/task.json) 空间框架：构造30 | INT/L3 | scenario |  | original | test |
+| [V3-INT-054](cases/V3-INT-054/public/t1/task.json) 空间框架：构造33 | INT/L3 | scenario |  | original | test |
 | [V3-INT-055](cases/V3-INT-055/public/t1/task.json) 空间轴力杆系：构造02 | INT/L3 | scenario |  | original | test |
 | [V3-INT-056](cases/V3-INT-056/public/t1/task.json) 空间轴力杆系：构造05 | INT/L3 | scenario |  | original | test |
 | [V3-INT-057](cases/V3-INT-057/public/t1/task.json) 空间轴力杆系：构造08 | INT/L3 | scenario |  | original | test |
@@ -74,14 +74,14 @@
 | [V3-INT-068](cases/V3-INT-068/public/t1/task.json) 平面轴力桁架：构造10 | INT/L3 | scenario |  | original | test |
 | [V3-INT-069](cases/V3-INT-069/public/t1/task.json) 平面轴力桁架：构造13 | INT/L3 | scenario |  | original | test |
 | [V3-INT-070](cases/V3-INT-070/public/t1/task.json) 平面轴力桁架：构造16 | INT/L3 | scenario |  | original | test |
-| [V3-INT-071](cases/V3-INT-071/public/t1/task.json) 多跨裸框架：构造23 | INT/L4 | project | one-way | original | dev |
-| [V3-INT-072](cases/V3-INT-072/public/t1/task.json) 多跨裸框架：构造29 | INT/L4 | project | one-way | original | dev |
-| [V3-INT-073](cases/V3-INT-073/public/t1/task.json) 多跨裸框架：构造35：模型审查与重算 | INT/L4 | project | one-way | original | test |
+| [V3-INT-071](cases/V3-INT-071/public/t1/task.json) 多跨框架：构造23 | INT/L4 | project | one-way | original | dev |
+| [V3-INT-072](cases/V3-INT-072/public/t1/task.json) 多跨框架：构造29 | INT/L4 | project | one-way | original | dev |
+| [V3-INT-073](cases/V3-INT-073/public/t1/task.json) 多跨框架：构造35：模型审查与重算 | INT/L4 | project | one-way | original | test |
 | [V3-INT-074](cases/V3-INT-074/public/t1/task.json) 梁柱与双向轴力杆混合体系：构造22 | INT/L4 | project | one-way | original | test |
 | [V3-INT-075](cases/V3-INT-075/public/t1/task.json) 梁柱与双向轴力杆混合体系：构造28 | INT/L4 | project | one-way | original | test |
 | [V3-INT-076](cases/V3-INT-076/public/t1/task.json) 梁柱与双向轴力杆混合体系：构造34 | INT/L4 | project | one-way | original | test |
-| [V3-INT-077](cases/V3-INT-077/public/t1/task.json) 空间裸框架：构造03 | INT/L4 | project | one-way | original | test |
-| [V3-INT-078](cases/V3-INT-078/public/t1/task.json) 空间裸框架：构造09 | INT/L4 | project | one-way | original | test |
+| [V3-INT-077](cases/V3-INT-077/public/t1/task.json) 空间框架：构造03 | INT/L4 | project | one-way | original | test |
+| [V3-INT-078](cases/V3-INT-078/public/t1/task.json) 空间框架：构造09 | INT/L4 | project | one-way | original | test |
 | [V3-INT-079](cases/V3-INT-079/public/t1/task.json) 平面轴力桁架：构造19 | INT/L4 | project | one-way | original | test |
 | [V3-INT-080](cases/V3-INT-080/public/t1/task.json) 平面轴力桁架：构造22 | INT/L4 | project | one-way | original | test |
 | [V3-INT-081](cases/V3-INT-081/public/t1/task.json) 平面轴力桁架：构造25 | INT/L4 | project | one-way | original | test |
@@ -112,7 +112,7 @@
 | [V3-MM-006](cases/V3-MM-006/public/t1/task.json) 连续与支承梁系：构造02 | MM/L1 | static |  | original | dev |
 | [V3-MM-007](cases/V3-MM-007/public/t1/task.json) 连续与支承梁系：构造05 | MM/L1 | static |  | original | dev |
 | [V3-MM-008](cases/V3-MM-008/public/t1/task.json) 连续与支承梁系：构造08 | MM/L1 | static |  | original | test |
-| [V3-MM-009](cases/V3-MM-009/public/t1/task.json) 多跨裸框架：构造01 | MM/L1 | static |  | original | test |
+| [V3-MM-009](cases/V3-MM-009/public/t1/task.json) 多跨框架：构造01 | MM/L1 | static |  | original | test |
 | [V3-MM-010](cases/V3-MM-010/public/t1/task.json) PKPM结构V2全新三维门刚项目实测：江苏某工业厂房设计：2号分析子结构 | MM/L1 | static |  | SRC-JIANGSU-2023 | test |
 | [V3-MM-011](cases/V3-MM-011/public/t1/task.json) MM-086商业原生模型重组 | MM/L2 | static |  | legacy-commercial | test |
 | [V3-MM-012](cases/V3-MM-012/public/t1/task.json) MM-089商业原生模型重组 | MM/L2 | static |  | legacy-commercial | test |
@@ -129,34 +129,34 @@
 | [V3-MM-023](cases/V3-MM-023/public/t1/task.json) 端部弯曲释放与连续观测节点 | MM/L2 | static |  | original | dev |
 | [V3-MM-024](cases/V3-MM-024/public/t1/task.json) 连续梁已知支座变位 | MM/L2 | static |  | original | dev |
 | [V3-MM-025](cases/V3-MM-025/public/t1/task.json) 指定工况自动自重与荷载保持 | MM/L2 | static |  | original | dev |
-| [V3-MM-026](cases/V3-MM-026/public/t1/task.json) 多跨裸框架：构造04 | MM/L2 | static |  | original | test |
-| [V3-MM-027](cases/V3-MM-027/public/t1/task.json) 多跨裸框架：构造07 | MM/L2 | static |  | original | test |
+| [V3-MM-026](cases/V3-MM-026/public/t1/task.json) 多跨框架：构造04 | MM/L2 | static |  | original | test |
+| [V3-MM-027](cases/V3-MM-027/public/t1/task.json) 多跨框架：构造07 | MM/L2 | static |  | original | test |
 | [V3-MM-028](cases/V3-MM-028/public/t1/task.json) 梁柱与双向轴力杆混合体系：构造03 | MM/L2 | static |  | original | test |
 | [V3-MM-029](cases/V3-MM-029/public/t1/task.json) 空间轴力杆系：构造01 | MM/L2 | static |  | original | test |
 | [V3-MM-030](cases/V3-MM-030/public/t1/task.json) 低烈度区典型房屋建筑和桥梁抗震加固案例：单层钢结构工业厂房：2号分析子结构 | MM/L2 | static |  | SRC-SH-STEEL-2020 | test |
-| [V3-MM-031](cases/V3-MM-031/public/t1/task.json) 多跨裸框架：构造10：显式节点质量模态 | MM/L3 | modal |  | original | dev |
-| [V3-MM-032](cases/V3-MM-032/public/t1/task.json) 多跨裸框架：构造13：显式节点质量模态 | MM/L3 | modal |  | original | dev |
-| [V3-MM-033](cases/V3-MM-033/public/t1/task.json) 多跨裸框架：构造16：显式节点质量模态 | MM/L3 | modal |  | original | dev |
-| [V3-MM-034](cases/V3-MM-034/public/t1/task.json) 多跨裸框架：构造19：显式节点质量线弹性时程 | MM/L3 | transient |  | original | dev |
-| [V3-MM-035](cases/V3-MM-035/public/t1/task.json) 多跨裸框架：构造22 | MM/L3 | scenario |  | original | dev |
-| [V3-MM-036](cases/V3-MM-036/public/t1/task.json) 多跨裸框架：构造25 | MM/L3 | scenario |  | original | dev |
-| [V3-MM-037](cases/V3-MM-037/public/t1/task.json) 多跨裸框架：构造31 | MM/L3 | scenario |  | original | dev |
+| [V3-MM-031](cases/V3-MM-031/public/t1/task.json) 多跨框架：构造10：显式节点质量模态 | MM/L3 | modal |  | original | dev |
+| [V3-MM-032](cases/V3-MM-032/public/t1/task.json) 多跨框架：构造13：显式节点质量模态 | MM/L3 | modal |  | original | dev |
+| [V3-MM-033](cases/V3-MM-033/public/t1/task.json) 多跨框架：构造16：显式节点质量模态 | MM/L3 | modal |  | original | dev |
+| [V3-MM-034](cases/V3-MM-034/public/t1/task.json) 多跨框架：构造19：显式节点质量线弹性时程 | MM/L3 | transient |  | original | dev |
+| [V3-MM-035](cases/V3-MM-035/public/t1/task.json) 多跨框架：构造22 | MM/L3 | scenario |  | original | dev |
+| [V3-MM-036](cases/V3-MM-036/public/t1/task.json) 多跨框架：构造25 | MM/L3 | scenario |  | original | dev |
+| [V3-MM-037](cases/V3-MM-037/public/t1/task.json) 多跨框架：构造31 | MM/L3 | scenario |  | original | dev |
 | [V3-MM-038](cases/V3-MM-038/public/t1/task.json) 梁柱与双向轴力杆混合体系：构造06：显式节点质量模态 | MM/L3 | modal |  | original | test |
 | [V3-MM-039](cases/V3-MM-039/public/t1/task.json) 梁柱与双向轴力杆混合体系：构造09：显式节点质量模态 | MM/L3 | modal |  | original | test |
 | [V3-MM-040](cases/V3-MM-040/public/t1/task.json) 梁柱与双向轴力杆混合体系：构造12：显式节点质量模态 | MM/L3 | modal |  | original | dev |
 | [V3-MM-041](cases/V3-MM-041/public/t1/task.json) 梁柱与双向轴力杆混合体系：构造15：显式节点质量模态 | MM/L3 | modal |  | original | test |
 | [V3-MM-042](cases/V3-MM-042/public/t1/task.json) 梁柱与双向轴力杆混合体系：构造18：显式节点质量线弹性时程 | MM/L3 | transient |  | original | test |
 | [V3-MM-043](cases/V3-MM-043/public/t1/task.json) 梁柱与双向轴力杆混合体系：构造21 | MM/L3 | scenario |  | original | test |
-| [V3-MM-044](cases/V3-MM-044/public/t1/task.json) 空间裸框架：构造02 | MM/L3 | scenario |  | original | test |
-| [V3-MM-045](cases/V3-MM-045/public/t1/task.json) 空间裸框架：构造08 | MM/L3 | scenario |  | original | test |
-| [V3-MM-046](cases/V3-MM-046/public/t1/task.json) 空间裸框架：构造11 | MM/L3 | scenario |  | original | test |
-| [V3-MM-047](cases/V3-MM-047/public/t1/task.json) 空间裸框架：构造17 | MM/L3 | scenario |  | original | test |
-| [V3-MM-048](cases/V3-MM-048/public/t1/task.json) 空间裸框架：构造20 | MM/L3 | scenario |  | original | test |
-| [V3-MM-049](cases/V3-MM-049/public/t1/task.json) 空间裸框架：构造23 | MM/L3 | scenario |  | original | test |
-| [V3-MM-050](cases/V3-MM-050/public/t1/task.json) 空间裸框架：构造26 | MM/L3 | scenario |  | original | test |
-| [V3-MM-051](cases/V3-MM-051/public/t1/task.json) 空间裸框架：构造29 | MM/L3 | scenario |  | original | test |
-| [V3-MM-052](cases/V3-MM-052/public/t1/task.json) 空间裸框架：构造32 | MM/L3 | scenario |  | original | test |
-| [V3-MM-053](cases/V3-MM-053/public/t1/task.json) 空间裸框架：构造35 | MM/L3 | scenario |  | original | test |
+| [V3-MM-044](cases/V3-MM-044/public/t1/task.json) 空间框架：构造02 | MM/L3 | scenario |  | original | test |
+| [V3-MM-045](cases/V3-MM-045/public/t1/task.json) 空间框架：构造08 | MM/L3 | scenario |  | original | test |
+| [V3-MM-046](cases/V3-MM-046/public/t1/task.json) 空间框架：构造11 | MM/L3 | scenario |  | original | test |
+| [V3-MM-047](cases/V3-MM-047/public/t1/task.json) 空间框架：构造17 | MM/L3 | scenario |  | original | test |
+| [V3-MM-048](cases/V3-MM-048/public/t1/task.json) 空间框架：构造20 | MM/L3 | scenario |  | original | test |
+| [V3-MM-049](cases/V3-MM-049/public/t1/task.json) 空间框架：构造23 | MM/L3 | scenario |  | original | test |
+| [V3-MM-050](cases/V3-MM-050/public/t1/task.json) 空间框架：构造26 | MM/L3 | scenario |  | original | test |
+| [V3-MM-051](cases/V3-MM-051/public/t1/task.json) 空间框架：构造29 | MM/L3 | scenario |  | original | test |
+| [V3-MM-052](cases/V3-MM-052/public/t1/task.json) 空间框架：构造32 | MM/L3 | scenario |  | original | test |
+| [V3-MM-053](cases/V3-MM-053/public/t1/task.json) 空间框架：构造35 | MM/L3 | scenario |  | original | test |
 | [V3-MM-054](cases/V3-MM-054/public/t1/task.json) 空间轴力杆系：构造04 | MM/L3 | scenario |  | original | test |
 | [V3-MM-055](cases/V3-MM-055/public/t1/task.json) 空间轴力杆系：构造07 | MM/L3 | scenario |  | original | test |
 | [V3-MM-056](cases/V3-MM-056/public/t1/task.json) 空间轴力杆系：构造10 | MM/L3 | scenario |  | original | test |
@@ -174,14 +174,14 @@
 | [V3-MM-068](cases/V3-MM-068/public/t1/task.json) 平面轴力桁架：构造15 | MM/L3 | scenario |  | original | test |
 | [V3-MM-069](cases/V3-MM-069/public/t1/task.json) 平面轴力桁架：构造18 | MM/L3 | scenario |  | original | test |
 | [V3-MM-070](cases/V3-MM-070/public/t1/task.json) 平面轴力桁架：构造21 | MM/L3 | scenario |  | original | test |
-| [V3-MM-071](cases/V3-MM-071/public/t1/task.json) 多跨裸框架：构造28 | MM/L4 | project | one-way | original | dev |
-| [V3-MM-072](cases/V3-MM-072/public/t1/task.json) 多跨裸框架：构造34 | MM/L4 | project | one-way | original | dev |
+| [V3-MM-071](cases/V3-MM-071/public/t1/task.json) 多跨框架：构造28 | MM/L4 | project | one-way | original | dev |
+| [V3-MM-072](cases/V3-MM-072/public/t1/task.json) 多跨框架：构造34 | MM/L4 | project | one-way | original | dev |
 | [V3-MM-073](cases/V3-MM-073/public/t1/task.json) 梁柱与双向轴力杆混合体系：构造24 | MM/L4 | project | one-way | original | test |
 | [V3-MM-074](cases/V3-MM-074/public/t1/task.json) 梁柱与双向轴力杆混合体系：构造27 | MM/L4 | project | one-way | original | test |
 | [V3-MM-075](cases/V3-MM-075/public/t1/task.json) 梁柱与双向轴力杆混合体系：构造30 | MM/L4 | project | one-way | original | test |
 | [V3-MM-076](cases/V3-MM-076/public/t1/task.json) 梁柱与双向轴力杆混合体系：构造33 | MM/L4 | project | one-way | original | test |
-| [V3-MM-077](cases/V3-MM-077/public/t1/task.json) 空间裸框架：构造05 | MM/L4 | project | one-way | original | test |
-| [V3-MM-078](cases/V3-MM-078/public/t1/task.json) 空间裸框架：构造14 | MM/L4 | project | one-way | original | test |
+| [V3-MM-077](cases/V3-MM-077/public/t1/task.json) 空间框架：构造05 | MM/L4 | project | one-way | original | test |
+| [V3-MM-078](cases/V3-MM-078/public/t1/task.json) 空间框架：构造14 | MM/L4 | project | one-way | original | test |
 | [V3-MM-079](cases/V3-MM-079/public/t1/task.json) 平面轴力桁架：构造24：模型审查与重算 | MM/L4 | project | one-way | original | test |
 | [V3-MM-080](cases/V3-MM-080/public/t1/task.json) 平面轴力桁架：构造27：模型审查与重算 | MM/L4 | project | one-way | original | test |
 | [V3-MM-081](cases/V3-MM-081/public/t1/task.json) 平面轴力桁架：构造30：模型审查与重算 | MM/L4 | project | one-way | original | test |
@@ -228,19 +228,19 @@
 | [V3-STD-022](cases/V3-STD-022/public/t1/task.json) 端部弯曲释放与连续观测节点 | STD/L2 | static |  | original | dev |
 | [V3-STD-023](cases/V3-STD-023/public/t1/task.json) 连续梁已知支座变位 | STD/L2 | static |  | original | dev |
 | [V3-STD-024](cases/V3-STD-024/public/t1/task.json) 指定工况自动自重与荷载保持 | STD/L2 | static |  | original | dev |
-| [V3-STD-025](cases/V3-STD-025/public/t1/task.json) 多跨裸框架：构造03 | STD/L2 | static |  | original | test |
+| [V3-STD-025](cases/V3-STD-025/public/t1/task.json) 多跨框架：构造03 | STD/L2 | static |  | original | test |
 | [V3-STD-026](cases/V3-STD-026/public/t1/task.json) 梁柱与双向轴力杆混合体系：构造02 | STD/L2 | static |  | original | test |
-| [V3-STD-027](cases/V3-STD-027/public/t1/task.json) 空间裸框架：构造01 | STD/L2 | static |  | original | test |
+| [V3-STD-027](cases/V3-STD-027/public/t1/task.json) 空间框架：构造01 | STD/L2 | static |  | original | test |
 | [V3-STD-028](cases/V3-STD-028/public/t1/task.json) 空间轴力杆系：构造03 | STD/L2 | static |  | original | test |
 | [V3-STD-029](cases/V3-STD-029/public/t1/task.json) 平面轴力桁架：构造02 | STD/L2 | static |  | original | test |
 | [V3-STD-030](cases/V3-STD-030/public/t1/task.json) 洛阳钢构工程：洛阳卓扬春都生物科技钢结构厂房：3号分析子结构 | STD/L2 | static |  | SRC-LUOYANG-2022 | test |
-| [V3-STD-031](cases/V3-STD-031/public/t1/task.json) 多跨裸框架：构造06：显式节点质量模态 | STD/L3 | modal |  | original | dev |
-| [V3-STD-032](cases/V3-STD-032/public/t1/task.json) 多跨裸框架：构造09：显式节点质量模态 | STD/L3 | modal |  | original | dev |
-| [V3-STD-033](cases/V3-STD-033/public/t1/task.json) 多跨裸框架：构造12：显式节点质量模态 | STD/L3 | modal |  | original | dev |
-| [V3-STD-034](cases/V3-STD-034/public/t1/task.json) 多跨裸框架：构造15：显式节点质量模态 | STD/L3 | modal |  | original | dev |
-| [V3-STD-035](cases/V3-STD-035/public/t1/task.json) 多跨裸框架：构造18：显式节点质量线弹性时程 | STD/L3 | transient |  | original | dev |
-| [V3-STD-036](cases/V3-STD-036/public/t1/task.json) 多跨裸框架：构造21：显式节点质量线弹性时程 | STD/L3 | transient |  | original | dev |
-| [V3-STD-037](cases/V3-STD-037/public/t1/task.json) 多跨裸框架：构造27 | STD/L3 | scenario |  | original | dev |
+| [V3-STD-031](cases/V3-STD-031/public/t1/task.json) 多跨框架：构造06：显式节点质量模态 | STD/L3 | modal |  | original | dev |
+| [V3-STD-032](cases/V3-STD-032/public/t1/task.json) 多跨框架：构造09：显式节点质量模态 | STD/L3 | modal |  | original | dev |
+| [V3-STD-033](cases/V3-STD-033/public/t1/task.json) 多跨框架：构造12：显式节点质量模态 | STD/L3 | modal |  | original | dev |
+| [V3-STD-034](cases/V3-STD-034/public/t1/task.json) 多跨框架：构造15：显式节点质量模态 | STD/L3 | modal |  | original | dev |
+| [V3-STD-035](cases/V3-STD-035/public/t1/task.json) 多跨框架：构造18：显式节点质量线弹性时程 | STD/L3 | transient |  | original | dev |
+| [V3-STD-036](cases/V3-STD-036/public/t1/task.json) 多跨框架：构造21：显式节点质量线弹性时程 | STD/L3 | transient |  | original | dev |
+| [V3-STD-037](cases/V3-STD-037/public/t1/task.json) 多跨框架：构造27 | STD/L3 | scenario |  | original | dev |
 | [V3-STD-038](cases/V3-STD-038/public/t1/task.json) 梁柱与双向轴力杆混合体系：构造05 | STD/L3 | scenario |  | original | test |
 | [V3-STD-039](cases/V3-STD-039/public/t1/task.json) 梁柱与双向轴力杆混合体系：构造08：显式节点质量模态 | STD/L3 | modal |  | original | test |
 | [V3-STD-040](cases/V3-STD-040/public/t1/task.json) 梁柱与双向轴力杆混合体系：构造11：显式节点质量模态 | STD/L3 | modal |  | original | dev |
@@ -248,15 +248,15 @@
 | [V3-STD-042](cases/V3-STD-042/public/t1/task.json) 梁柱与双向轴力杆混合体系：构造17：显式节点质量线弹性时程 | STD/L3 | transient |  | original | test |
 | [V3-STD-043](cases/V3-STD-043/public/t1/task.json) 梁柱与双向轴力杆混合体系：构造20：显式节点质量线弹性时程 | STD/L3 | transient |  | original | test |
 | [V3-STD-044](cases/V3-STD-044/public/t1/task.json) 梁柱与双向轴力杆混合体系：构造26 | STD/L3 | scenario |  | original | test |
-| [V3-STD-045](cases/V3-STD-045/public/t1/task.json) 空间裸框架：构造04 | STD/L3 | scenario |  | original | test |
-| [V3-STD-046](cases/V3-STD-046/public/t1/task.json) 空间裸框架：构造07 | STD/L3 | scenario |  | original | test |
-| [V3-STD-047](cases/V3-STD-047/public/t1/task.json) 空间裸框架：构造13 | STD/L3 | scenario |  | original | test |
-| [V3-STD-048](cases/V3-STD-048/public/t1/task.json) 空间裸框架：构造16 | STD/L3 | scenario |  | original | test |
-| [V3-STD-049](cases/V3-STD-049/public/t1/task.json) 空间裸框架：构造19 | STD/L3 | scenario |  | original | test |
-| [V3-STD-050](cases/V3-STD-050/public/t1/task.json) 空间裸框架：构造22 | STD/L3 | scenario |  | original | test |
-| [V3-STD-051](cases/V3-STD-051/public/t1/task.json) 空间裸框架：构造28 | STD/L3 | scenario |  | original | test |
-| [V3-STD-052](cases/V3-STD-052/public/t1/task.json) 空间裸框架：构造31 | STD/L3 | scenario |  | original | test |
-| [V3-STD-053](cases/V3-STD-053/public/t1/task.json) 空间裸框架：构造34 | STD/L3 | scenario |  | original | test |
+| [V3-STD-045](cases/V3-STD-045/public/t1/task.json) 空间框架：构造04 | STD/L3 | scenario |  | original | test |
+| [V3-STD-046](cases/V3-STD-046/public/t1/task.json) 空间框架：构造07 | STD/L3 | scenario |  | original | test |
+| [V3-STD-047](cases/V3-STD-047/public/t1/task.json) 空间框架：构造13 | STD/L3 | scenario |  | original | test |
+| [V3-STD-048](cases/V3-STD-048/public/t1/task.json) 空间框架：构造16 | STD/L3 | scenario |  | original | test |
+| [V3-STD-049](cases/V3-STD-049/public/t1/task.json) 空间框架：构造19 | STD/L3 | scenario |  | original | test |
+| [V3-STD-050](cases/V3-STD-050/public/t1/task.json) 空间框架：构造22 | STD/L3 | scenario |  | original | test |
+| [V3-STD-051](cases/V3-STD-051/public/t1/task.json) 空间框架：构造28 | STD/L3 | scenario |  | original | test |
+| [V3-STD-052](cases/V3-STD-052/public/t1/task.json) 空间框架：构造31 | STD/L3 | scenario |  | original | test |
+| [V3-STD-053](cases/V3-STD-053/public/t1/task.json) 空间框架：构造34 | STD/L3 | scenario |  | original | test |
 | [V3-STD-054](cases/V3-STD-054/public/t1/task.json) 空间轴力杆系：构造06 | STD/L3 | scenario |  | original | test |
 | [V3-STD-055](cases/V3-STD-055/public/t1/task.json) 空间轴力杆系：构造09 | STD/L3 | scenario |  | original | test |
 | [V3-STD-056](cases/V3-STD-056/public/t1/task.json) 空间轴力杆系：构造12 | STD/L3 | scenario |  | original | test |
@@ -274,15 +274,15 @@
 | [V3-STD-068](cases/V3-STD-068/public/t1/task.json) 平面轴力桁架：构造20 | STD/L3 | scenario |  | original | test |
 | [V3-STD-069](cases/V3-STD-069/public/t1/task.json) 平面轴力桁架：构造23：模型审查与重算 | STD/L3 | scenario |  | original | test |
 | [V3-STD-070](cases/V3-STD-070/public/t1/task.json) 平面轴力桁架：构造35 | STD/L3 | scenario |  | original | test |
-| [V3-STD-071](cases/V3-STD-071/public/t1/task.json) 多跨裸框架：构造24 | STD/L4 | project | one-way | original | dev |
-| [V3-STD-072](cases/V3-STD-072/public/t1/task.json) 多跨裸框架：构造30：模型审查与重算 | STD/L4 | project | one-way | original | dev |
-| [V3-STD-073](cases/V3-STD-073/public/t1/task.json) 多跨裸框架：构造33 | STD/L4 | project | one-way | original | test |
+| [V3-STD-071](cases/V3-STD-071/public/t1/task.json) 多跨框架：构造24 | STD/L4 | project | one-way | original | dev |
+| [V3-STD-072](cases/V3-STD-072/public/t1/task.json) 多跨框架：构造30：模型审查与重算 | STD/L4 | project | one-way | original | dev |
+| [V3-STD-073](cases/V3-STD-073/public/t1/task.json) 多跨框架：构造33 | STD/L4 | project | one-way | original | test |
 | [V3-STD-074](cases/V3-STD-074/public/t1/task.json) 梁柱与双向轴力杆混合体系：构造23 | STD/L4 | project | one-way | original | test |
 | [V3-STD-075](cases/V3-STD-075/public/t1/task.json) 梁柱与双向轴力杆混合体系：构造29 | STD/L4 | project | one-way | original | test |
 | [V3-STD-076](cases/V3-STD-076/public/t1/task.json) 梁柱与双向轴力杆混合体系：构造32 | STD/L4 | project | one-way | original | test |
 | [V3-STD-077](cases/V3-STD-077/public/t1/task.json) 梁柱与双向轴力杆混合体系：构造35 | STD/L4 | project | one-way | original | test |
-| [V3-STD-078](cases/V3-STD-078/public/t1/task.json) 空间裸框架：构造10 | STD/L4 | project | one-way | original | test |
-| [V3-STD-079](cases/V3-STD-079/public/t1/task.json) 空间裸框架：构造25 | STD/L4 | project | one-way | original | test |
+| [V3-STD-078](cases/V3-STD-078/public/t1/task.json) 空间框架：构造10 | STD/L4 | project | one-way | original | test |
+| [V3-STD-079](cases/V3-STD-079/public/t1/task.json) 空间框架：构造25 | STD/L4 | project | one-way | original | test |
 | [V3-STD-080](cases/V3-STD-080/public/t1/task.json) 平面轴力桁架：构造26：模型审查与重算 | STD/L4 | project | one-way | original | test |
 | [V3-STD-081](cases/V3-STD-081/public/t1/task.json) 平面轴力桁架：构造29：模型审查与重算 | STD/L4 | project | one-way | original | test |
 | [V3-STD-082](cases/V3-STD-082/public/t1/task.json) 平面轴力桁架：构造32 | STD/L4 | project | one-way | original | test |

@@ -15,11 +15,3 @@
 + if(!corpus)throw Error('--corpus needs a directory');
 + exportV3({corpus,goldFiles:args.length?args:(process.env.SCLAW_V3_GOLD_GRADING||'').split(path.delimiter)});
 +}
---- a/viewer/v3/app.js
-+++ b/viewer/v3/app.js
-@@ -28 +28 @@
--  if(/\.png$/i.test(file.name)){const im=node('img');im.src=url;im.alt=file.name;im.loading='lazy';preview.append(im);}
-+  if(/\.(png|svg)$/i.test(file.name)){const im=node('img');im.src=url;im.alt=file.name;im.loading='lazy';preview.append(im);}
-@@ -36 +36 @@
-- const initial=t.files.find(f=>/layout-01\.png$/.test(f.name))||t.files.find(f=>/\.png$/i.test(f.name))||t.files.find(f=>f.name==='engineering-brief.md')||t.files.find(f=>f.name==='load-zones.json')||t.files.find(f=>f.name!=='task.json');if(initial)display(initial);
-+ const initial=t.files.find(f=>/layout-01\.png$/.test(f.name))||t.files.find(f=>/\.(png|svg)$/i.test(f.name))||t.files.find(f=>f.name==='engineering-brief.md')||t.files.find(f=>f.name==='load-zones.json')||t.files.find(f=>f.name!=='task.json');if(initial)display(initial);

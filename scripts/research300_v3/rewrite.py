@@ -28,7 +28,7 @@ def models(ref):
 
 def parameter_notes(params):
     labels={'analysisType':'分析类型','numModes':'计算模态数','direction':'激励或质量方向','timeStep':'时间步长（s）','duration':'时长（s）','dampingRatio':'阻尼比','groundMotionUnit':'地面加速度单位','monitorNodeIds':'监测节点','monitorElementIds':'监测构件','monitorSupportNodeIds':'监测支座节点','groundMotionFile':'地震波附件'}
-    return '分析参数：'+'；'.join(labels[k]+'为 '+(marks(v) if isinstance(v,list) else str(v)) for k,v in params.items())+'。\n'
+    return '分析参数：'+'；'.join(labels[k]+'为 '+(marks(v) if isinstance(v,list) else (number(v) if isinstance(v,(int,float)) else str(v))) for k,v in params.items())+'。\n'
 
 
 def rewrite_mm(folder,case,ref):
@@ -58,7 +58,7 @@ def rewrite_mm(folder,case,ref):
         text=natural((folder/'engineering-brief.md').read_text())
         first=text.index('\n\n')
         text='根据结构图和各结构的 structure-notes.md 建立模型；图中未标节点的交点不连接。二维部分在 X-Z 平面内，梁柱刚接，轴力杆可受拉也可受压。\n\n'+text[first+2:]
-        text=text.replace('接口表对应主体节点','图中斜线编号对应的主体节点').replace('接口表每对节点','图中斜线编号所示的每对节点').replace('主体按给定的局部参考平面','主体按 structure-notes.md 给定的局部参考平面')
+        text=text.replace('接口表对应主体节点','图中斜线编号对应的主体节点').replace('接口表对应的主体节点','图中斜线编号对应的主体节点').replace('接口表每对节点','图中斜线编号所示的每对节点').replace('主体按给定的局部参考平面','主体按 structure-notes.md 给定的局部参考平面').replace('主体采用给定的局部参考平面','主体采用 structure-notes.md 给定的局部参考平面').replace('各节点约束的全局自由度见 connection-details.json。','').replace('load-zones.json 中的分区面荷载','本说明中的分区面荷载').replace('接口表中每对节点','图中斜线编号所示的每对节点')
         notes.append(text)
         notes.append('上部梁支点的编号用斜线并列标出对应的主体节点，例如斜线左侧为上部节点，右侧为主体节点。刚接接口合并为同一节点；单向传递接口只传力，主体变形不反馈上部。\n')
     if (folder/'load-zones.json').exists():

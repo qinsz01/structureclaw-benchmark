@@ -12,6 +12,7 @@ import json
 import math
 from pathlib import Path
 import re
+import tempfile
 from .support import V2,load
 from .public_geometry import reconstruct,legacy_raster_transcription
 
@@ -91,25 +92,59 @@ def audit(edition,output):
     result={'schemaVersion':3,'manifestSha256':sha(edition/'manifest.json'),'cases':len(records),'passed':sum(r['passed'] for r in records),'failed':sum(not r['passed'] for r in records),'scope':'Public-only construction/table/raster geometry reconstruction and load/revision specification completeness. Native qualification independently checks executed physics. Font-template transcription is not external blind review.','candidateCalls':0,'rows':records}
     output=Path(output);output.mkdir(parents=True,exist_ok=False);(output/'input-audit.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n');(output/'low-level-visual-transcriptions.json').write_text(json.dumps(transcriptions,indent=2)+'\n');return result
 
+def public_drawing_check(edition):
+    """MM allows prose/specifications and pixels, never geometric source files."""
+    allowed={'task.json','engineering-brief.md','engineering-revision.md','structure-notes.md','tool-contract.md','analysis-parameters.json','design-catalog.json','excitation.csv'}
+    forbidden={'nodes','elements','coordinates','nodeCoordinates','restraints','jointPath','jointLocations','grid','coordinate_system','dimensionChains'}
+    files=0;images=0
+    def inspect(value):
+        if isinstance(value,dict):
+            assert not forbidden.intersection(value),('Geometric data leaked',forbidden.intersection(value))
+            for v in value.values():inspect(v)
+        elif isinstance(value,list):
+            for v in value:inspect(v)
+    from PIL import Image
+    for folder in sorted((edition/'cases').glob('V3-MM-*/public')):
+        for p in folder.rglob('*'):
+            if not p.is_file():continue
+            files+=1
+            if p.suffix=='.png':
+                with Image.open(p) as im:
+                    assert max(im.size)<=2000,(p,im.size)
+                    assert not im.info,('PNG metadata',p)
+                images+=1
+            else:
+                assert p.name in allowed,('Unexpected public carrier',p)
+                text=p.read_text()
+                assert '<svg' not in text and 'data:image/svg' not in text,('Vector data leaked',p)
+                if p.suffix=='.json':inspect(json.loads(text))
+                if p.name=='task.json':text=json.loads(text).get('instruction','')
+                if p.name!='tool-contract.md':assert not re.search(r'裸框架|签发|下发|作业证据|见证设计',text),('Unrevised prose',p)
+    return {'files':files,'pngs':images,'passed':True,'scope':'MM public packets: carrier allowlist, recursive geometric-key rejection, vector-text rejection, PNG dimensions and empty metadata; load positions and section dimensions remain intentional specifications.'}
+
 def audit_revision(source,edition,output):
     from .drawing_reader import specifications,zones,loads,reconstruct as drawing
     from .rewrite import models
     from .analyses import load_model,mass_model
     from .mechanics import project,rigid_project
     source=Path(source);edition=Path(edition);output=Path(output);output.mkdir(parents=True,exist_ok=True)
+    public_checks=public_drawing_check(edition)
     manifest=read(edition/'manifest.json');old_manifest=read(source/'manifest.json');records=[];proof={};checks=Counter()
     for f in manifest['files']:assert sha(edition/f['path'])==f['sha256'],f['path']
-    def compare(a,b,path=''):
+    def compare(a,b,path='',archived=False):
         if isinstance(b,dict):
-            for k,v in b.items():assert k in a,(path,k);compare(a[k],v,path+'/'+k)
+            for k,v in b.items():assert k in a,(path,k);compare(a[k],v,path+'/'+k,archived)
         elif isinstance(b,list):
             assert len(a)==len(b),(path,len(a),len(b))
-            for i,(x,y) in enumerate(zip(a,b)):compare(x,y,path+'/'+str(i))
-        elif isinstance(b,(int,float)) and not isinstance(b,bool):assert close(a,b),(path,a,b)
+            for i,(x,y) in enumerate(zip(a,b)):compare(x,y,path+'/'+str(i),archived)
+        elif isinstance(b,(int,float)) and not isinstance(b,bool):assert (close(a,b) if archived else math.isclose(a,b,rel_tol=1e-12,abs_tol=0)),(path,a,b)
         else:assert a==b,(path,a,b)
     def physical(actual,expected,key):
         for field in ['nodes','elements','materials','sections']:
-            aa={x['id']:x for x in actual[field]};ee={x['id']:x for x in expected[field]};assert aa.keys()==ee.keys(),(key,field)
+            aa={x['id']:x for x in actual[field]};ee={x['id']:x for x in expected[field]}
+            if field in ['materials','sections']:
+                used={e['material' if field=='materials' else 'section'] for e in expected['elements']};ee={k:v for k,v in ee.items() if k in used}
+            assert aa.keys()==ee.keys(),(key,field)
             fields={'nodes':['x','y','z','restraints'],'elements':['nodes','type','material','section'],'materials':['E','G','nu','rho'],'sections':['shape','properties']}[field]
             for ident,e in ee.items():
                 for k in fields:
@@ -141,29 +176,51 @@ def audit_revision(source,edition,output):
             t=c['turns'][0];public=edition/t['public'];ref=read(edition/t['private']);low=c['level'] in ['L1','L2'];rebuilt={}
             text=(public/'engineering-brief.md').read_text()
             for role,expected in models(ref).items():
-                folder=public if low else public/role;got=specifications(folder,expected['coordinate_system']['dimension']=='3d');physical(got,expected,c['id']+'/'+role)
+                folder=public if low else public/role
+                from .drawings import geometry_pages
+                title=c['id'] if low else c['id']+' '+{'primary':'主体','upper':'上部梁','structure':'结构'}[role]
+                aliases={r['upperSupport']:r['primaryJoint'] for r in ref['interface']} if role=='upper' else None
+                with tempfile.TemporaryDirectory() as temp:
+                    geometry_pages(expected,temp,title,aliases,audit=True)
+                    assert {p.name for p in Path(temp).glob('*.png')}=={p.name for p in folder.glob('drawing-*.png')},('Unexpected PNG sheets',folder)
+                    for png in Path(temp).glob('*.png'):assert png.read_bytes()==(folder/png.name).read_bytes(),('PNG rendering differs',folder,png.name)
+                    got=specifications(temp,expected['coordinate_system']['dimension']=='3d',folder)
+                    if role=='upper':interface_aliases=drawing(temp,folder)['interfaces']
+                physical(got,expected,c['id']+'/'+role)
                 proof[c['id']+'/'+role]=got.pop('dimensionChains')
                 for nid,sheets in proof[c['id']+'/'+role].items():assert set().union(*(set(v) for v in sheets.values()))>=set('xyz' if expected['coordinate_system']['dimension']=='3d' else 'xz'),(c['id'],nid,'Dimension coverage')
                 rebuilt[role]=model_for_solver(got,expected['coordinate_system']['dimension']=='3d');checks['models']+=1
             if low:
+                for node in rebuilt['structure']['nodes']:
+                    expected_node=next(n for n in ref['model']['nodes'] if n['id']==node['id'])
+                    compare(node.get('mass',0),expected_node.get('mass',0),c['id']+'/'+node['id']+'/mass')
                 actual=loads(text);expected=ref['model']['load_cases'];compare(actual,expected,c['id']+'/loads');checks['loadStates']+=1
-                combinations=[{'id':cid,'factors':{k:float(v) for v,k in re.findall(r'([+\-0-9.eE]+)×(\w+)',terms)}} for cid,terms in re.findall(r'荷载组合 (.*?)：(.*?)。',text)]
+                combinations=[{'id':cid,'factors':{k:float(v) for v,k in re.findall(r'([+\-0-9.eE]+)([A-Za-z]\w*)',terms.replace(' − ',' -').replace(' + ',' +'))}} for cid,terms in re.findall(r'荷载组合 (.*?)：(.*?)。',text)]
                 compare(combinations,ref['model']['load_combinations'],c['id']+'/combinations')
             else:
                 rules=zones(text,ref['kind']=='project');expected_rules=ref['scenarios'][0]['loadRules'] if ref['kind']=='analysis' else ref['loadRules'];compare(expected_rules,rules,c['id']+'/zoneInputs')
                 if ref['kind']=='project':
-                    aliases=drawing(public/'upper')['interfaces'];interface=[{'upperSupport':k,'primaryJoint':v} for k,v in aliases.items()];compare(interface,ref['interface'])
+                    aliases=interface_aliases;interface=[{'upperSupport':k,'primaryJoint':v} for k,v in aliases.items()];compare(interface,ref['interface'])
                     catalog=read(public/'design-catalog.json');compare(catalog['catalog'],ref['catalog']);compare(catalog['groups'],ref['designGroups'])
                     calc=rigid_project if ref['integration']=='rigid' else project
+                    originals={role:model_for_solver(model,model['coordinate_system']['dimension']=='3d') for role,model in models(ref).items()}
                     for truth in ref['truths']:
                         actual=calc(rebuilt['primary'],rebuilt['upper'],interface,rules,truth['choice'])
+                        original=calc(originals['primary'],originals['upper'],interface,ref['loadRules'],truth['choice'])
                         for key in ['primarySections','upperSections','combinedSections','primaryLoadCases','upperLoadCases','combinedLoadCases']:
                             if key in truth:
                                 # Names and display types have no mechanical
                                 # effect; section shape/properties do.
                                 if key.endswith('Sections'):
-                                    for a,b in zip(actual[key],truth[key]):compare(a['shape'],b['shape']);compare(a['properties'],b['properties'])
-                                else:compare(actual[key],truth[key],c['id']+'/'+truth['id']+'/'+key)
+                                    expected_sections={s['id']:s for s in truth[key]}
+                                    for section in actual[key]:
+                                        expected_section=expected_sections[section['id']];compare(section['shape'],expected_section['shape']);compare(section['properties'],expected_section['properties'])
+                                else:
+                                    compare(actual[key],original[key],c['id']+'/'+truth['id']+'/'+key)
+                                    # Repeating the untouched archived input can differ in
+                                    # last-bit stiffness arithmetic. Preserve the original
+                                    # archive check separately from the 1e-12 roundtrip.
+                                    compare(original[key],truth[key],c['id']+'/'+truth['id']+'/archive/'+key,archived=True)
                         checks['designLoadStates']+=1
                 elif ref['kind']=='analysis':
                     for scenario in ref['scenarios']:
@@ -187,7 +244,7 @@ def audit_revision(source,edition,output):
             import traceback
             traceback.print_exc();row['error']=repr(error)
         print(json.dumps(row,ensure_ascii=False),flush=True)
-    result={'cases':len(records),'passed':sum(r['passed'] for r in records),'checks':dict(checks),'rows':records,'scope':'Visible SVG dimensions, joint/member leaders, direction arrows, support and release symbols; printed property/load sentences; independent local stiffness arithmetic for design transfer loads. No evaluated system or model calls.'}
+    result={'publicChecks':public_checks,'cases':len(records),'passed':sum(r['passed'] for r in records),'checks':dict(checks),'rows':records,'scope':'Regenerated drawing primitives bound byte-for-byte to public PNGs; dimensions, joint/member leaders, direction arrows, support and release symbols; printed property/load sentences; independent local stiffness arithmetic for design transfer loads. Public specifications and reconstructed inputs/loads use 1e-12 relative tolerance; repeated stiffness loads are also checked against archived values with the original arithmetic tolerance (1e-10 relative, 1e-9 absolute). No evaluated system or model calls.'}
     (output/'roundtrip.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n');(output/'dimension-chains.json').write_text(json.dumps(proof,ensure_ascii=False,indent=2)+'\n')
     return result
 

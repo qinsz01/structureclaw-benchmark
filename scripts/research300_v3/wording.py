@@ -1,10 +1,33 @@
 """Chinese question wording and the non-geometric drawing specifications."""
 from collections import defaultdict
+import re
+import math
 
 DOFS=['ux','uy','uz','rx','ry','rz']
-def number(v):return str(v) if isinstance(v,int) else repr(v)
+def number(v):
+    rounded=format(v,'.12g')
+    if math.isclose(float(rounded),v,rel_tol=1e-12,abs_tol=0):return rounded
+    for divisor in range(2,100):
+        numerator=format(v*divisor,'.12g')
+        if math.isclose(float(numerator)/divisor,v,rel_tol=5e-13,abs_tol=0):return numerator+' / '+str(divisor)
+    raise ValueError('Value needs an exact engineering expression: '+repr(v))
 def marks(values):return '、'.join(values)
 def natural(text):
+    if text.startswith('依据施工轴网、构件分段、材料和名义截面建立工程子结构。'):
+        common="""按图表中的轴网、节点、构件、材料和名义截面建立模型。保留所有标注节点；没有标注节点的交叉处不连接。各节点约束的全局自由度见 connection-details.json。二维结构在 X-Z 平面内。梁柱连接为刚接；truss、brace 只传递轴力，可受拉也可受压。
+
+上部三跨梁分为 OUTER、MIDDLE 两个截面组，主体的全部截面族合为第三个设计组。三个组分别从 A、B、C 中选择一种方案，按 design-catalog.json 修改截面尺寸和全部截面性质。根据修改后的截面重新计算自重，将其显式计入 D 工况，关闭自动 self_weight。材料总体积为所有杆件 A*L 之和，单位为 m³。
+
+上部梁承受 load-zones.json 中的分区面荷载。D、Q 按水平投影面积计算；W 按实际斜面面积计算，沿向上的表面法线作用。分区按 X 坐标截断，各区宽度保持给定值；每区的总荷载不能重复施加到每根构件。上部和主体的自重各计一次。equipmentAction 是主体在 W 工况下另受的水平力，按作用位置的 X 坐标，在相邻两个接口之间线性分配。
+
+计算给定的三个荷载组合，检查全部分析节点及主体梁柱的所有杆端截面，报告控制位置。主体只有轴力杆时比较 N，含梁柱时比较 M2、M3；水平位移指标取 sqrt(ux²+uy²)。设计须满足全部约束，在可行设计中选择总体积最小者。若没有可行设计，选择最大约束利用率最小的方案。同样最优的方案均可接受。只需提交最终方案和相应求解记录，无需提交所有试算方案的完整模型。
+
+"""
+        if '连接方式：单向' in text:
+            coupling="""连接方式为单向荷载传递。先按图示支座单独计算上部的 D、Q、W 基本工况，再将四个支座的全局 Fx、Fz 反力分别取负，施加到接口表对应的主体节点。各工况分别传递，并保留主体自身荷载；主体变形不反馈给上部。上部的组合响应可由基本工况线性叠加，主体须计算全部组合。不要将上部支座反力原值作为主体节点力，也不要对传递后的荷载再次换算面荷载。transfers 填写上部支座反力。"""
+        else:
+            coupling="""四个接口采用刚接，位移和转角相容。将上部与主体合为一个模型，接口表中每对节点合并，其余节点保持独立。上部放在四个主体接口共同的 Y 平面内，X、Z 位置按上部轴网确定。平面上部接入空间主体时，其内部节点的六个自由度全部开放。上部接口不作为对地支座，对地支座只取主体原有支座。二维主体的纯轴力节点若原为消除无刚度自由度而固定 ry，则在连接上部梁的接口处开放 ry，其余主体约束保持不变。可用 P-、U- 前缀区分主体和上部节点，合并接口保留 P- 名称。空间上部构件的局部参考向量取全局 [0,0,1]，主体采用给定的局部参考平面。合并后自重只计入 D 一次，全部面荷载直接施加到上部，不再通过单独支座反力加载。计算三个组合，transfers 填写四个共同接口的 ux、uz。"""
+        text=common+coupling
     replacements={
       '按本轮签发资料建立裸框架，使用指定商业引擎计算所列带符号响应。结构化交付即可。':'按本轮资料建立裸框架，用指定的商业引擎计算要求的响应，保留正负号，并按要求提交结构化结果。',
       '按本轮局部修订单更新；未变更输入保持。若本轮仅查询，复用前轮真实作业并重新报告指定结果。':'按本轮修改说明更新模型，其余输入保持不变。如果本轮只查询结果，沿用上一轮的求解作业，重新报告本轮要求的结果。',
@@ -24,13 +47,20 @@ def natural(text):
       '按本轮签发':'按本轮给定','已签发':'给定','签发':'给定',
     }
     for a,b in replacements.items():text=text.replace(a,b)
+    for a,b in {'裸框架':'框架','下发':'给出','作业证据':'求解记录','见证设计':'所选设计','真实作业':'求解作业'}.items():text=text.replace(a,b)
     return text.strip()
 
 
 def model_notes(model):
     from .drawings import support_kind
     spatial=model['coordinate_system']['dimension']=='3d';lines=[]
-    lines.append('采用 SI 单位制，结构模型版本为 '+model['schema_version']+'。全局 Z 轴向上，X、Y 轴为水平方向；图中长度和标高的单位为 m。X0、Y0、Z0 为该视图尺寸链起点的全局坐标；固定的第三坐标见图名，同编号节点在各投影中相互对应。'+('结构在 X-Z 平面内。所有节点均约束 uy、rx、rz，平面内约束按图中支座符号确定。' if not spatial else '按空间结构分析。'))
+    lines.append('采用 SI 单位制。全局 Z 轴向上，X、Y 轴为水平方向；图中长度和标高的单位为 m。尺寸链起点处注明全局坐标，视图的固定坐标见图名；同编号节点在各投影中相互对应。'+('结构在 X-Z 平面内。所有节点均约束 uy、rx、rz，平面内约束按图中支座符号确定。' if not spatial else '按空间结构分析。'))
+    from .drawings import plan_groups
+    for group in plan_groups(model):
+        if len(group['views'])<2:continue
+        view,base=group['views'][0];base_es={tuple(base.index(n) for n in e['nodes']):e['id'] for e in view[5]}
+        for target,ids in group['views'][1:]:
+            lines.append('相同平面采用同一张图，节点编号对应：'+marks(a+'→'+b for a,b in zip(base,ids))+'；构件编号对应：'+marks(base_es[tuple(ids.index(n) for n in e['nodes'])]+'→'+e['id'] for e in target[5])+'。各层标高见立面图。')
     lines.append('图中实心点为节点，交叉处没有节点标记时不相连。杆件编号旁的引线指向该杆件，箭头由 i 端指向 j 端；空心圆表示相应杆端铰接。固定端、固定铰和滑动铰均按通常的支座符号绘制。梁柱节点未注明释放时为刚接；truss、brace 构件只传轴力，可受拉也可受压。')
     groups=defaultdict(list)
     for e in model['elements']:
@@ -48,12 +78,14 @@ def model_notes(model):
         if added:extra[added].append(n['id'])
     for ds,ids in extra.items():lines.append(f'节点 {marks(ids)} 另约束 {marks(ds)}，其余自由度按上述约定处理。')
     for m in model['materials']:
+        if m['id'] not in {e['material'] for e in model['elements']}:continue
         fields={'E':'弹性模量 E（MPa）','G':'剪切模量 G（MPa）','nu':'泊松比 ν','rho':'密度 ρ（kg/m³）'}
         s='；'.join(label+' = '+number(m[k]) for k,label in fields.items() if k in m)
         lines.append(f'材料 {m["id"]}：{m.get("name",m["id"])}，类型为 {m.get("type","custom")}；{s}。')
     for sec in model['sections']:
+        if sec['id'] not in {e['section'] for e in model['elements']}:continue
         shape=sec.get('shape',{});props=sec.get('properties',{});parts=[]
-        for k,v in shape.items():parts.append(('形状' if k=='kind' else k+'（mm）')+' = '+str(v))
+        for k,v in shape.items():parts.append(('形状' if k=='kind' else k+'（mm）')+' = '+(number(v) if isinstance(v,(int,float)) else str(v)))
         for k,v in props.items():parts.append(k+('（m²）' if k=='A' else '（m⁴）')+' = '+number(v))
         lines.append(f'截面 {sec["id"]}：'+ '；'.join(parts)+'。')
     vectors=defaultdict(list)
@@ -87,7 +119,7 @@ def load_notes(cases):
             frame='全局' if load.get('reference_frame','global')=='global' else '局部'
             extent=''
             if 'start' in load or 'end' in load:extent=f'，沿杆件从 {number(load.get("start",0))} m 到 '+(number(load['end'])+' m' if 'end' in load else 'j 端')
-            lines.append(('荷载 '+load['id']+'：' if 'id' in load else '')+target+'施加'+frame+'坐标系下的'+('均布线荷载' if kind=='distributed' else '集中荷载')+'：'+'，'.join(components)+extent+'。')
+            lines.append(('荷载 '+load['id']+'：' if 'id' in load else '')+'在'+target+' 上作用'+frame+'坐标系下的'+('均布线荷载' if kind=='distributed' else '集中荷载')+'：'+'，'.join(components)+extent+'。')
     return '\n\n'.join(lines)+'\n'
 
 
@@ -109,7 +141,9 @@ def zone_notes(rules):
 
 
 def combination_notes(combinations):
-    return '\n\n'.join('荷载组合 '+c['id']+'：'+ ' + '.join(number(v)+'×'+k for k,v in c.get('factors',{}).items())+'。' for c in combinations)+'\n'
+    def expression(factors):
+        return ''.join((' − ' if v<0 else ' + ' if i else '')+(format(abs(v),'.12g') if abs(v)!=int(abs(v)) else str(int(abs(v)))+'.0')+k for i,(k,v) in enumerate(factors.items()))
+    return '\n\n'.join('荷载组合 '+c['id']+'：'+expression(c.get('factors',{}))+'。' for c in combinations)+'\n'
 
 
 def floor_notes(metadata):

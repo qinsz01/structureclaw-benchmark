@@ -156,6 +156,6 @@ python3 -m scripts.research300_v3.audit --source corpora/research300-v3-v1 \
 python3 -m unittest scripts.research300_v3.test_drawings
 ```
 
-输出目录必须不存在。MM 采用可缩放 SVG：尺寸链、节点标记、带方向的杆线及支座、端铰符号均为可见图元，不包含隐藏坐标或连接数据。往返检查读取这些图元和中文说明，检查全部 MM 及设计选项的物理输入；每个节点的尺寸链保存在审查产物中。旧版生成方式和评分逻辑保留。
+输出目录必须不存在。MM 只公开确定性生成的 PNG，长边不超过 2000 px；缩至 1568 px 后文字高度至少 14 px，密集视图分页，相同楼层共用平面图并说明编号对应关系。往返审计在临时目录重新生成图元，先核对渲染 PNG 与题面逐字节一致，再读取尺寸链、节点/构件标记、方向、支座、端铰和中文说明。数字最多 12 位有效数字，物理输入及同次独立算术重建采用 1e-12 相对误差；重算反力与封存值的比较保留原有算术误差容限，避免把重复刚度计算的舍入漂移归为题面差异。审计同时检查公开文件的几何泄漏、PNG 元数据和尺寸。逐图视觉复查仍须另行完成。旧版生成方式和评分逻辑保留。
 
-审阅网站使用 `viewer-v3` 分支的现有网站源码。在独立构建副本中应用 `scripts/research300_v3/viewer-corpus.patch`，即可用 `node viewer/scripts/export-v3.mjs --corpus /absolute/corpus/directory` 指定题库，并预览 SVG。补丁同时保存在本分支，避免修改网站分支及其生成数据。测试和审查产物不提交。
+审阅网站使用 `viewer-v3` 分支的现有网站源码。在独立构建副本中应用 `scripts/research300_v3/viewer-corpus.patch`，即可用 `node viewer/scripts/export-v3.mjs --corpus /absolute/corpus/directory` 指定题库，并使用原有 PNG 预览。补丁同时保存在本分支，避免修改网站分支及其生成数据。测试和审查产物不提交。
