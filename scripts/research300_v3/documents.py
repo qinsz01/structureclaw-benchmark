@@ -172,3 +172,13 @@ def project_brief(ref):
     if ref['integration']=='one-way':
         return common+'''\n连接方式：单向荷载传递。上部单独按其图纸支承求解 D/Q/W 三个基本工况，将四个支座的全局 Fx/Fz 反力各取负值施加给接口表对应主体节点，分工况传递，保留主体自身荷载。主体变形不反馈上部。上部组合响应可由基本工况线性叠加；主体求解所有组合。不得把上部支座反力作为正向节点力，也不得对已传递的荷载再做一次面荷载转换。transfers 报告上部支座反力，非取负后的主体力。\n'''
     return common+'''\n连接方式：四个接口刚接，位移和转角相容。把上下部合成一个结构模型，接口表每对节点合并为同一节点，其他节点保持独立。上部位于四个主体接口相同的 Y 平面，按其 X/Z 轴网放置；平面上部嵌入空间主体时内部节点六个自由度均开放。上部接口不是对地支承，唯一对地支承来自主体。二维主体纯轴力节点原来为消除无刚度自由度而固定的 ry，在接入上部梁的接口处应开放；其他主体约束保持。可用 P-/U- 前缀消除名称冲突，接口保留 P- 名称。空间上部构件局部参考向量取全局 [0,0,1]，主体按签发参考平面。合并后自重一次计入 D，全部面荷载直接作用上部，不再通过单独支座反力二次加载。求解三个组合，transfers 报告四个共同接口的 ux/uz。\n'''
+
+
+def rewrite_drawing(folder,model,title,aliases=None):
+    from .drawings import geometry_pages
+    from .wording import model_notes
+    for path in folder.iterdir():
+        if path.suffix in ['.png','.csv','.json','.dxf']:
+            path.unlink()
+    geometry_pages(model,folder,title,aliases)
+    write(folder/'structure-notes.md',model_notes(model))

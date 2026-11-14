@@ -143,3 +143,19 @@ Python 包装层还提供 `pilot30-archive --review NEW_OUTPUT`。源码和题�
 StructureClaw 最终答复若带说明文字，`extract_structureclaw_answer.py` 可定位唯一完整 JSON 围栏中的原始结构化交付，返回原 UTF-8 文本的字节切片及起止偏移/SHA。它拒绝多围栏、重复键、无效或截断 JSON，不添加字段、数值或作业引用，不读取参考答案；完整原答复仍须封存。该格式适配不改变 v3.3 判定。
 
 `structureclaw_chat_transport.py` 按只读会话快照的 `waitingForReply` 选择新消息或既有续接接口。续接原样发送当前消息和附件，沿用服务端保存的预算；SSE 接收方须封存原始字节和投影收据。模块只投影服务端的最终 result、原澄清问题或错误事件，拒绝缺少终止标记、重复键和冲突事件，不从工具输出或参考中补写答案。契约测试可用 `python3 -m unittest scripts.research300_v3.test_structureclaw_chat_transport` 运行。
+
+## v3-v2 公开题面改版
+
+从冻结题库迁移公开题面，不重新计算或改写私有参考：
+
+```sh
+python3 -m scripts.research300_v3.build --source corpora/research300-v3-v1 \
+  --output corpora/research300-v3-v2
+python3 -m scripts.research300_v3.audit --source corpora/research300-v3-v1 \
+  --edition corpora/research300-v3-v2 --output .bench-work/drawing-audit
+python3 -m unittest scripts.research300_v3.test_drawings
+```
+
+输出目录必须不存在。MM 采用可缩放 SVG：尺寸链、节点标记、带方向的杆线及支座、端铰符号均为可见图元，不包含隐藏坐标或连接数据。往返检查读取这些图元和中文说明，检查全部 MM 及设计选项的物理输入；每个节点的尺寸链保存在审查产物中。旧版生成方式和评分逻辑保留。
+
+审阅网站使用 `viewer-v3` 分支的现有网站源码。在独立构建副本中应用 `scripts/research300_v3/viewer-corpus.patch`，即可用 `node viewer/scripts/export-v3.mjs --corpus /absolute/corpus/directory` 指定题库，并预览 SVG。补丁同时保存在本分支，避免修改网站分支及其生成数据。测试和审查产物不提交。

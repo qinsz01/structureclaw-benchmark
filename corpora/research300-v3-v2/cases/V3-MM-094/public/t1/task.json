@@ -1,0 +1,78 @@
+{
+  "caseId": "V3-MM-094",
+  "turnId": "t1",
+  "family": "MM",
+  "designedLevel": "L4",
+  "engine": "OpenSees",
+  "kind": "project",
+  "title": "桁架跨高比对用钢量影响的研究：1号分析子结构",
+  "instruction": "根据首轮资料建立模型，按规定换算荷载，完成 task.json 中的设计和分析要求。",
+  "sourceId": "SRC-PIPE-2020",
+  "answerFile": "answer.json",
+  "integration": "rigid",
+  "constraints": [
+    {
+      "id": "upperVertical",
+      "absoluteLimit": 0.01896,
+      "unit": "m",
+      "scope": "All secondary analysis joints, all issued combinations; signed max-abs uz"
+    },
+    {
+      "id": "primaryVertical",
+      "absoluteLimit": 0.01614,
+      "unit": "m",
+      "scope": "All primary analysis joints, all issued combinations; signed max-abs uz"
+    },
+    {
+      "id": "primaryLateral",
+      "absoluteLimit": 0.007724,
+      "unit": "m",
+      "scope": "All primary analysis joints, all issued combinations; max sqrt(ux^2+uy^2)"
+    },
+    {
+      "id": "primaryEndAction",
+      "absoluteLimit": 492.9,
+      "unit": "kN",
+      "scope": "All beam/column end cuts and M2/M3 components, or all axial bars when no beam/column exists; signed max-abs"
+    }
+  ],
+  "requirements": {
+    "upperSelections": [],
+    "primarySelections": [],
+    "completeEnumerationRequired": false,
+    "gravityRecalculationRequired": true,
+    "oneWayTransfer": false,
+    "combinedSelections": [
+      {
+        "kind": "combination",
+        "id": "SERVICE"
+      },
+      {
+        "kind": "combination",
+        "id": "WIND"
+      },
+      {
+        "kind": "combination",
+        "id": "REVERSE"
+      }
+    ],
+    "coupling": "Shared translations and rotations at the four issued rigid connection joints; no extra restraints."
+  },
+  "report": [
+    "design",
+    "feasible",
+    "volume",
+    "metrics",
+    "transfers",
+    "jobIdsByModel"
+  ],
+  "attachments": [
+    "design-catalog.json",
+    "engineering-brief.md",
+    "primary/drawing-01.svg",
+    "primary/structure-notes.md",
+    "tool-contract.md",
+    "upper/drawing-01.svg",
+    "upper/structure-notes.md"
+  ]
+}

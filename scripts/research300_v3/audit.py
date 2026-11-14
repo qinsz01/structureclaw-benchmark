@@ -91,5 +91,105 @@ def audit(edition,output):
     result={'schemaVersion':3,'manifestSha256':sha(edition/'manifest.json'),'cases':len(records),'passed':sum(r['passed'] for r in records),'failed':sum(not r['passed'] for r in records),'scope':'Public-only construction/table/raster geometry reconstruction and load/revision specification completeness. Native qualification independently checks executed physics. Font-template transcription is not external blind review.','candidateCalls':0,'rows':records}
     output=Path(output);output.mkdir(parents=True,exist_ok=False);(output/'input-audit.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n');(output/'low-level-visual-transcriptions.json').write_text(json.dumps(transcriptions,indent=2)+'\n');return result
 
+def audit_revision(source,edition,output):
+    from .drawing_reader import specifications,zones,loads,reconstruct as drawing
+    from .rewrite import models
+    from .analyses import load_model,mass_model
+    from .mechanics import project,rigid_project
+    source=Path(source);edition=Path(edition);output=Path(output);output.mkdir(parents=True,exist_ok=True)
+    manifest=read(edition/'manifest.json');old_manifest=read(source/'manifest.json');records=[];proof={};checks=Counter()
+    for f in manifest['files']:assert sha(edition/f['path'])==f['sha256'],f['path']
+    def compare(a,b,path=''):
+        if isinstance(b,dict):
+            for k,v in b.items():assert k in a,(path,k);compare(a[k],v,path+'/'+k)
+        elif isinstance(b,list):
+            assert len(a)==len(b),(path,len(a),len(b))
+            for i,(x,y) in enumerate(zip(a,b)):compare(x,y,path+'/'+str(i))
+        elif isinstance(b,(int,float)) and not isinstance(b,bool):assert close(a,b),(path,a,b)
+        else:assert a==b,(path,a,b)
+    def physical(actual,expected,key):
+        for field in ['nodes','elements','materials','sections']:
+            aa={x['id']:x for x in actual[field]};ee={x['id']:x for x in expected[field]};assert aa.keys()==ee.keys(),(key,field)
+            fields={'nodes':['x','y','z','restraints'],'elements':['nodes','type','material','section'],'materials':['E','G','nu','rho'],'sections':['shape','properties']}[field]
+            for ident,e in ee.items():
+                for k in fields:
+                    if k in e:compare(aa[ident].get(k),e[k],key+'/'+ident+'/'+k)
+                if field=='elements':
+                    compare(aa[ident].get('rotation_angle',0),e.get('rotation_angle',0));compare(aa[ident].get('releases',{}),e.get('releases',{}))
+        compare(actual['analysis_control'],expected['analysis_control'],key+'/analysis_control')
+        compare(actual['metadata'].get('elementReferenceVectors',{}),expected.get('metadata',{}).get('elementReferenceVectors',{}),key+'/referenceVectors')
+    def model_for_solver(got,spatial):
+        m={k:deepcopy(v) for k,v in got.items() if k!='dimensionChains'}
+        m.update(schema_version='2.2.0',unit_system='SI',coordinate_system={'dimension':'3d' if spatial else '2d','plane':None if spatial else 'xz','semantics':'global-z-up','version':1,'dof_order':['ux','uy','uz','rx','ry','rz']},load_cases=[],load_combinations=[],stories=[])
+        # Identity order is not geometry. Use the marks' natural order when
+        # evaluating the deterministic independent stiffness arithmetic.
+        for key in ['nodes','elements']:m[key].sort(key=lambda x:x['id'])
+        return m
+    for c in manifest['cases']:
+        for t in c['turns']:
+            assert (edition/t['private']).read_bytes()==(source/t['private']).read_bytes();checks['privateFiles']+=1
+            before=read(source/t['public']/'task.json');after=read(edition/t['public']/'task.json')
+            for k,v in before.items():
+                if k not in ['instruction','interactionRule','loadInput','attachments']+(['authoringBasis'] if c['family']=='MM' else []):assert after[k]==v,(c['id'],t['id'],k)
+            checks['taskContracts']+=1
+            if c['family']!='MM':
+                for f in (source/t['public']).rglob('*'):
+                    if f.is_file() and f.name!='task.json' and f.suffix!='.md':assert f.read_bytes()==(edition/t['public']/f.relative_to(source/t['public'])).read_bytes();checks['unchangedDataFiles']+=1
+        if c['family']!='MM':continue
+        row={'caseId':c['id'],'passed':False};records.append(row)
+        try:
+            t=c['turns'][0];public=edition/t['public'];ref=read(edition/t['private']);low=c['level'] in ['L1','L2'];rebuilt={}
+            text=(public/'engineering-brief.md').read_text()
+            for role,expected in models(ref).items():
+                folder=public if low else public/role;got=specifications(folder,expected['coordinate_system']['dimension']=='3d');physical(got,expected,c['id']+'/'+role)
+                proof[c['id']+'/'+role]=got.pop('dimensionChains')
+                for nid,sheets in proof[c['id']+'/'+role].items():assert set().union(*(set(v) for v in sheets.values()))>=set('xyz' if expected['coordinate_system']['dimension']=='3d' else 'xz'),(c['id'],nid,'Dimension coverage')
+                rebuilt[role]=model_for_solver(got,expected['coordinate_system']['dimension']=='3d');checks['models']+=1
+            if low:
+                actual=loads(text);expected=ref['model']['load_cases'];compare(actual,expected,c['id']+'/loads');checks['loadStates']+=1
+                combinations=[{'id':cid,'factors':{k:float(v) for v,k in re.findall(r'([+\-0-9.eE]+)×(\w+)',terms)}} for cid,terms in re.findall(r'荷载组合 (.*?)：(.*?)。',text)]
+                compare(combinations,ref['model']['load_combinations'],c['id']+'/combinations')
+            else:
+                rules=zones(text,ref['kind']=='project');expected_rules=ref['scenarios'][0]['loadRules'] if ref['kind']=='analysis' else ref['loadRules'];compare(expected_rules,rules,c['id']+'/zoneInputs')
+                if ref['kind']=='project':
+                    aliases=drawing(public/'upper')['interfaces'];interface=[{'upperSupport':k,'primaryJoint':v} for k,v in aliases.items()];compare(interface,ref['interface'])
+                    catalog=read(public/'design-catalog.json');compare(catalog['catalog'],ref['catalog']);compare(catalog['groups'],ref['designGroups'])
+                    calc=rigid_project if ref['integration']=='rigid' else project
+                    for truth in ref['truths']:
+                        actual=calc(rebuilt['primary'],rebuilt['upper'],interface,rules,truth['choice'])
+                        for key in ['primarySections','upperSections','combinedSections','primaryLoadCases','upperLoadCases','combinedLoadCases']:
+                            if key in truth:
+                                # Names and display types have no mechanical
+                                # effect; section shape/properties do.
+                                if key.endswith('Sections'):
+                                    for a,b in zip(actual[key],truth[key]):compare(a['shape'],b['shape']);compare(a['properties'],b['properties'])
+                                else:compare(actual[key],truth[key],c['id']+'/'+truth['id']+'/'+key)
+                        checks['designLoadStates']+=1
+                elif ref['kind']=='analysis':
+                    for scenario in ref['scenarios']:
+                        current=deepcopy(rules)
+                        if scenario['id']=='relocated':
+                            match=re.search(r'relocated 方案只调整 Q：以 X = (.*?) m 为界，西、东面压之比为 (.*?)，活荷载总量仍为 (.*?) kN',text);assert match
+                            current['liveRevision']=dict(zip(['splitX','westEastPressureRatio','totalLiveKN'],map(float,match.groups())))
+                        actual=load_model(rebuilt['structure'],current);compare(actual['load_cases'],scenario['model']['load_cases'],c['id']+'/'+scenario['id']+'/loads');checks['loadStates']+=1
+                else:
+                    match=re.search(r'质量由 D \+ (.*?)×Q',text);assert match
+                    actual,_=mass_model(rebuilt['structure'],rules,float(match[1]));expected={n['id']:n for n in ref['model']['nodes']}
+                    for n in actual['nodes']:compare(n.get('mass',0),expected[n['id']].get('mass',0),c['id']+'/'+n['id']+'/mass')
+                    compare(actual['load_cases'],ref['model']['load_cases'],c['id']+'/loads');checks['massStates']+=1
+                    params=read(public/'analysis-parameters.json');expected=deepcopy(ref['parameters'])
+                    if 'groundMotion' in expected:
+                        import csv
+                        values=[float(r['acceleration']) for r in csv.DictReader((public/'excitation.csv').open())];compare(values,expected.pop('groundMotion'));params.pop('groundMotionFile')
+                    compare(params,expected,c['id']+'/parameters')
+            row['passed']=True
+        except Exception as error:
+            import traceback
+            traceback.print_exc();row['error']=repr(error)
+        print(json.dumps(row,ensure_ascii=False),flush=True)
+    result={'cases':len(records),'passed':sum(r['passed'] for r in records),'checks':dict(checks),'rows':records,'scope':'Visible SVG dimensions, joint/member leaders, direction arrows, support and release symbols; printed property/load sentences; independent local stiffness arithmetic for design transfer loads. No evaluated system or model calls.'}
+    (output/'roundtrip.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n');(output/'dimension-chains.json').write_text(json.dumps(proof,ensure_ascii=False,indent=2)+'\n')
+    return result
+
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--edition',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args();r=audit(a.edition,a.output);print(json.dumps({k:v for k,v in r.items() if k!='rows'}));raise SystemExit(bool(r['failed']))
+    p=argparse.ArgumentParser();p.add_argument('--edition',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--source',type=Path);a=p.parse_args();r=audit_revision(a.source,a.edition,a.output) if a.source else audit(a.edition,a.output);print(json.dumps({k:v for k,v in r.items() if k!='rows'}));raise SystemExit(r['passed']!=r['cases'])

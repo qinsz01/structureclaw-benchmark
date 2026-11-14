@@ -104,4 +104,10 @@ def build(output,assignment):
     return summary
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--output',type=Path,required=True);p.add_argument('--assignment',type=Path,required=True);a=p.parse_args();print(json.dumps(build(a.output.resolve(),a.assignment.resolve()),ensure_ascii=False))
+    p=argparse.ArgumentParser();p.add_argument('--output',type=Path,required=True);p.add_argument('--assignment',type=Path);p.add_argument('--source',type=Path);a=p.parse_args()
+    if bool(a.source)==bool(a.assignment):p.error('Specify exactly one of --source or --assignment')
+    if a.source:
+        from .rewrite import revise
+        result=revise(a.source.resolve(),a.output.resolve())
+    else:result=build(a.output.resolve(),a.assignment.resolve())
+    print(json.dumps(result,ensure_ascii=False))

@@ -1,0 +1,96 @@
+{
+  "caseId": "V3-MM-077",
+  "turnId": "t1",
+  "family": "MM",
+  "designedLevel": "L4",
+  "engine": "OpenSees",
+  "kind": "project",
+  "title": "空间裸框架：构造05",
+  "instruction": "根据首轮资料建立模型，按规定换算荷载，完成 task.json 中的设计和分析要求。",
+  "sourceId": null,
+  "answerFile": "answer.json",
+  "integration": "one-way",
+  "constraints": [
+    {
+      "id": "upperVertical",
+      "absoluteLimit": 0.008339,
+      "unit": "m",
+      "scope": "All secondary analysis joints, all issued combinations; signed max-abs uz"
+    },
+    {
+      "id": "primaryVertical",
+      "absoluteLimit": 0.0006112,
+      "unit": "m",
+      "scope": "All primary analysis joints, all issued combinations; signed max-abs uz"
+    },
+    {
+      "id": "primaryLateral",
+      "absoluteLimit": 0.0001347,
+      "unit": "m",
+      "scope": "All primary analysis joints, all issued combinations; max sqrt(ux^2+uy^2)"
+    },
+    {
+      "id": "primaryEndAction",
+      "absoluteLimit": 96.71,
+      "unit": "kN.m",
+      "scope": "All beam/column end cuts and M2/M3 components, or all axial bars when no beam/column exists; signed max-abs"
+    }
+  ],
+  "requirements": {
+    "upperSelections": [
+      {
+        "kind": "case",
+        "id": "D"
+      },
+      {
+        "kind": "case",
+        "id": "Q"
+      },
+      {
+        "kind": "case",
+        "id": "W"
+      }
+    ],
+    "primarySelections": [
+      {
+        "kind": "combination",
+        "id": "SERVICE"
+      },
+      {
+        "kind": "combination",
+        "id": "WIND"
+      },
+      {
+        "kind": "combination",
+        "id": "REVERSE"
+      }
+    ],
+    "completeEnumerationRequired": false,
+    "gravityRecalculationRequired": true,
+    "oneWayTransfer": true
+  },
+  "report": [
+    "design",
+    "feasible",
+    "volume",
+    "metrics",
+    "transfers",
+    "jobIdsByModel"
+  ],
+  "attachments": [
+    "design-catalog.json",
+    "engineering-brief.md",
+    "primary/drawing-01.svg",
+    "primary/drawing-02.svg",
+    "primary/drawing-03.svg",
+    "primary/drawing-04.svg",
+    "primary/drawing-05.svg",
+    "primary/drawing-06.svg",
+    "primary/structure-notes.md",
+    "tool-contract.md",
+    "upper/drawing-01.svg",
+    "upper/drawing-02.svg",
+    "upper/drawing-03.svg",
+    "upper/structure-notes.md"
+  ]
+}

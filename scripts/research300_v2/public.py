@@ -49,8 +49,11 @@ def mask(node):
     return ''.join(str(int(value)) for value in values)
 
 
-def geometry_pages(model, folder, case_id, multiview=False):
-    """All three coordinates and all six boundary flags remain legible in tables."""
+def geometry_pages(model, folder, case_id, multiview=False, drawing=False):
+    """Keep frozen table sheets unless the new drawing edition is requested."""
+    if drawing:
+        from scripts.research300_v3.drawings import geometry_pages as drawing_pages
+        return drawing_pages(model, folder, case_id)
     nodes = model['nodes']
     if not 1 <= len(nodes) <= 96:
         raise ValueError('Reviewed raster layout supports 1–96 nodes')
