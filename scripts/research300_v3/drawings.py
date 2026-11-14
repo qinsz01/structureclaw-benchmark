@@ -234,14 +234,17 @@ def geometry_pages(model,folder,title,aliases=None,audit=False,visible=None):
         else:caption='梁布置图' if all(e['type']=='beam' for e in elements) else '桁架立面图' if all(e['type'] in ['truss','brace'] for e in elements) else '框架立面图'
         s.text((45,55),caption,30,INK,True)
         # The origins are ordinary drawing annotations, separate from the title.
-        if fixed in 'xyz' and value is not None:s.text((45,105),fixed.upper()+' = '+number(value)+' m',28,DIM)
-        s.text((left,base+70),hx.upper()+' = '+number(xs[0])+' m',28,DIM)
+        if fixed in 'xyz' and value is not None:
+            location=number(value)+('~'+number(group[-1][3]) if fixed=='z' and len(group)>1 else '')
+            s.text((45,105),fixed.upper()+' = '+location+' m',28,DIM)
+        if hx!='s':s.text((left,base+70),hx.upper()+' = '+number(xs[0])+' m',28,DIM)
         if vy=='z':
             origin='标高 '+elevation(ys[0]);s.text((left-260,base-55),origin,28,DIM,True)
             s.polygon([(left-70,base),(left-52,base-12),(left-88,base-12)],DIM)
         else:
             origin=vy.upper()+' = '+number(ys[0])+' m';s.text((left-face(28).getlength(origin)-55,base+70),origin,28,DIM)
         for axis,vals in [(hx,xs),(vy,ys)]:
+            if axis=='s':continue
             for j,(a,b) in enumerate(zip(vals,vals[1:])):
                 label=difference(a,b);horizontal=axis==hx
                 if horizontal:

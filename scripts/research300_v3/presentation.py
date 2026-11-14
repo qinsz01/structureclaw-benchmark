@@ -157,6 +157,8 @@ def numbering(model):
         expected={e['id']:('c' if e['type']=='column' else 'x' if ns[e['nodes'][0]]['y']==ns[e['nodes'][1]]['y'] else 'y')+str(axes['x'].index(ns[e['nodes'][0]]['x']))+'-'+str(axes['y'].index(ns[e['nodes'][0]]['y']))+'-'+str(axes['z'].index(max(ns[n]['z'] for n in e['nodes']))) for e in model['elements']}
         if all(k==v for k,v in expected.items()):result['elements']={'order':'grid-name','text':'构件编号中，c、x、y 分别表示柱、X 向梁、Y 向梁，后接较小轴序端的 X轴序-Y轴序-层号；柱取上端层号，轴序与节点编号相同。'}
     for rule in result.values():
+        if not any(ns[e['nodes'][0]]['z']!=ns[e['nodes'][1]]['z'] and any(ns[e['nodes'][0]][k]!=ns[e['nodes'][1]][k] for k in 'xy') for e in model['elements']):
+            rule['text']=rule['text'].replace('，再将斜杆按下端 X 从小到大编号','').replace('、再斜杆','').replace('和斜杆（斜杆按下端 X 从小到大）','')
         for kind in ['truss','brace']:
             if not any(e['type']==kind for e in model['elements']):rule['text']=rule['text'].replace('、再'+KINDS[kind],'').replace('及'+KINDS[kind],'')
     return result

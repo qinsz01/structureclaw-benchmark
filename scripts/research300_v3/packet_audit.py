@@ -39,7 +39,7 @@ def graphic_graph(folder,prose):
         side=re.fullmatch(r'([ABC])~([ABC]) 侧面立面图',caption)
         hx,vy=('s','z') if side else ('x','y') if '平面' in caption else ('y','z') if plane and plane.startswith('X = ') or '侧立面' in caption else ('x','z')
         fixed='side' if side else next(k for k in 'xyz' if k not in [hx,vy])
-        match=re.search(r'[XYZ] = ([+\-0-9.e]+) m',plane or '')
+        match=re.search(r'[XYZ] = ([+\-0-9.e]+)(?:~([+\-0-9.e]+))? m',plane or '')
         assert match or side,('Oblique projections require their visible joint marks',path)
         if side:
             xy=sorted({(n['x'],n['y']) for n in nodes.values()});assert len(xy)==3
@@ -47,6 +47,11 @@ def graphic_graph(folder,prose):
         coords={};chains={}
         from decimal import Decimal
         for axis,horizontal in [(hx,True),(vy,False)]:
+            if axis=='s':
+                values=sorted({p[0] for p in dots});assert len(values)==2
+                coords[axis]=dict(zip(values,[0,side_length]))
+                chains[axis]={v:['plan endpoints '+side[1]+'~'+side[2],str(coords[axis][v])] for v in values}
+                continue
             origin=next((t.text.split()[-1].replace('±','') for t in texts if axis=='z' and t.text.startswith('标高 ')),None) if axis=='z' else next(t.text.split('=')[1].split()[0] for t in texts if t.text.startswith(axis.upper()+' = '));values=sorted({p[0 if horizontal else 1] for p in dots},reverse=not horizontal);deltas=[]
             for line in lines:
                 if line.get('stroke')!=DIM or line.get('stroke-width')!='1':continue
@@ -106,7 +111,9 @@ def graphic_graph(folder,prose):
             named_edges[t.text]=matches[0]
         if '各轴相同' in caption:repeated.append((fixed,list(local.values()),[k for _,_,k in sheet_edges]))
         shared_match=re.search(r'(\d+)~(\d+) 层平面',caption)
-        if shared_match:shared.append((int(shared_match[1]),int(shared_match[2]),list(local.values()),[k for _,_,k in sheet_edges]))
+        if shared_match:
+            assert match and match[2],'Shared plans require an elevation range'
+            shared.append((int(shared_match[1]),int(shared_match[2]),list(local.values()),[k for _,_,k in sheet_edges],float(match[1]),float(match[2])))
     # Repeated elevations are located by the axis grid visible on the plan.
     for fixed,base_nodes,base_edges in repeated:
         values=sorted({n[fixed] for n in nodes.values()})
@@ -120,7 +127,8 @@ def graphic_graph(folder,prose):
                 if key in hinges:hinges[new]={mapping[n] for n in hinges[key]}
                 if key in directions:directions[new]=[mapping[n] for n in directions[key]]
     levels=sorted({n['z'] for n in nodes.values()})
-    for start,end,base_nodes,base_edges in shared:
+    for start,end,base_nodes,base_edges,low,high in shared:
+        assert end<len(levels) and math.isclose(levels[start],low,rel_tol=1e-12) and math.isclose(levels[end],high,rel_tol=1e-12),'Plan elevation range differs from elevation'
         for level in range(start+1,end+1):
             assert level<len(levels),'Shared plan requires a full dimensioned elevation'
             mapping={}
@@ -234,8 +242,8 @@ def rebuild_geometry(folder,role,fact,expected,canonical,case,ref):
             ns={n['id']:n for n in graph['nodes']};order='xyz' if e['type']=='beam' else 'zxy';e['nodes'].sort(key=lambda n:tuple(ns[n][k] for k in order))
             if e['id'] in exceptions:e['nodes'].reverse()
     else:
-        with (folder/'nodes.csv').open(newline='') as f:ns=[{'id':r['编号'],**{k:float(r[k.upper()+' (m)']) for k in 'xyz'},'restraints':decode_support(r['支座'],spatial)} for r in csv.DictReader(f) if r['所属']=={'structure':'主体','primary':'主体','upper':'上部'}[role]]
-        with (folder/'members.csv').open(newline='') as f:es=[{'id':r['编号'].replace('悬挑','overhang'),'nodes':[r['i 节点'],r['j 节点']],'type':{'梁':'beam','柱':'column','桁架杆':'truss','斜撑':'brace'}[r['类型']]} for r in csv.DictReader(f) if r['所属']=={'structure':'主体','primary':'主体','upper':'上部'}[role]]
+        with (folder/'nodes.csv').open(newline='') as f:ns=[{'id':r['编号'],**{k:float(r[k.upper()+' (m)']) for k in 'xyz'},'restraints':decode_support(r['支座'],spatial)} for r in csv.DictReader(f) if '所属' not in r or r['所属']=={'structure':'主体','primary':'主体','upper':'上部'}[role]]
+        with (folder/'members.csv').open(newline='') as f:es=[{'id':r['编号'].replace('悬挑','overhang'),'nodes':[r['i 节点'],r['j 节点']],'type':{'梁':'beam','柱':'column','桁架杆':'truss','斜撑':'brace'}[r['类型']]} for r in csv.DictReader(f) if '所属' not in r or r['所属']=={'structure':'主体','primary':'主体','upper':'上部'}[role]]
         graph={'nodes':ns,'elements':es,'supports':{},'schedule':True,'dimensionChains':{}};geometry_check(graph,expected,{},True)
     # Read the printed property sentences against the independently rebuilt graph.
     (folder/'engineering-brief.md').write_text(text)

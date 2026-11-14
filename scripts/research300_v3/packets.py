@@ -33,8 +33,9 @@ def packet_geometry(folder,case,ref,models):
         for n in model['nodes']:node_rows.append([{'structure':'主体','primary':'主体','upper':'上部'}[role],n['id'],*[number(n[k]) for k in 'xyz'],support_text(n,spatial)])
         for e in model['elements']:member_rows.append([{'structure':'主体','primary':'主体','upper':'上部'}[role],e['id'],*e['nodes'],KINDS[e['type']]])
     if node_rows:
-        write(folder/'nodes.csv',table(['所属','编号','X (m)','Y (m)','Z (m)','支座'],node_rows))
-        write(folder/'members.csv',public_wording(table(['所属','编号','i 节点','j 节点','类型'],member_rows)))
+        multiple=len({r[0] for r in node_rows})>1
+        write(folder/'nodes.csv',table((['所属'] if multiple else [])+['编号','X (m)','Y (m)','Z (m)','支座'],[r if multiple else r[1:] for r in node_rows]))
+        write(folder/'members.csv',public_wording(table((['所属'] if multiple else [])+['编号','i 节点','j 节点','类型'],[r if multiple else r[1:] for r in member_rows])))
     return facts
 
 
@@ -127,7 +128,8 @@ def initial(folder,case,ref,source):
                     notes['结构概况'].append('以下构件的 i 端与默认方向相反：'+marks(e['id'] for e in model['elements'] if not forward(e,ns))+'。')
             else:
                 notes['结构概况']=[p for p in notes['结构概况'] if ' i 端' not in p]
-                notes['结构概况'].append('节点位置和支座见 nodes.csv，构件连接及 i、j 端见 members.csv；两表的“所属”区分各子结构。')
+                multiple=sum(v['form']=='schedule' for v in facts.values())>1
+                notes['结构概况'].append('节点位置和支座见 nodes.csv，构件连接及 i、j 端见 members.csv'+('；两表的“所属”区分各子结构。' if multiple else '。'))
                 notes['支座与连接']=[p.replace('平面内约束按图示支座采用。','平面内约束按节点表采用。') for p in notes['支座与连接'] if '另约束' not in p]
             for story in ([] if f['regular'] else model.get('stories',[])):notes['结构概况'].append(f'楼层 {story["id"]} 的起始标高为 {number(story["elevation"])} m，层高为 {number(story["height"])} m。')
         if selective:notes['结构概况']+=named_positions(model,required) if not drawing and f['form']=='prose' and ('nodes' not in rules or low and rules['nodes']['order']!='grid-name') else []
@@ -176,6 +178,19 @@ def initial(folder,case,ref,source):
             bodies=[[v.strip() for v in re.split(r'(?<=。)',p[1]) if v.strip()] for p in pieces]
             common=[p for p in bodies[0] if p in bodies[1]]
             if common:sections[category]=list(dict.fromkeys(common))+[pieces[i][0]+'\n\n'+'\n\n'.join(p for p in body if p not in common) for i,body in enumerate(bodies)]+paragraphs[2:]
+    # Calculation and connection conventions apply once to the whole question.
+    rounded=[]
+    for i,p in enumerate(sections['材料与截面']):
+        rounded+=re.findall(r'本题所列截面性质[^。]+。',p)
+        sections['材料与截面'][i]=re.sub(r'本题所列截面性质[^。]+。','',p)
+    sections['材料与截面']+=list(dict.fromkeys(rounded))
+    if ref['kind']=='project':
+        for i,p in enumerate(sections['支座与连接']):sections['支座与连接'][i]=re.sub(r'(?:梁柱连接|梁端连接|柱端连接)未注明释放时为刚接。','',p)
+        types={e['type'] for m in ms.values() for e in m['elements']}
+        if types&{'beam','column'}:sections['支座与连接'].insert(0,('梁柱连接' if types>={'beam','column'} else '梁端连接' if 'beam' in types else '柱端连接')+'未注明释放时为刚接。')
+    if re.search(r'\d+ 层',str(sections)):
+        columns=any(e['type']=='column' for m in ms.values() for e in m['elements'])
+        sections['结构概况'].insert(0,'第 n 层指自下而上第 n 层柱及其顶部的梁和节点，柱底为第 0 层。' if columns else '第 n 层指自下而上第 n 个层间及其顶部的杆件和节点，最低层底为第 0 层。')
     sections['需要报告的结果'].append(report_notes(read(folder/'task.json')))
     replace(folder/'engineering-brief.md',public_wording('\n\n'.join('## '+k+'\n\n'+'\n\n'.join(p.strip() for p in v) for k,v in sections.items())+'\n'))
     return facts,canonical
@@ -233,7 +248,9 @@ def revision(folder,case,ref,source,previous):
         if ref.get('massRule'):lines.append('按本轮 D 和规定比例的 Q 重新计算 X 向参与质量及其分布。')
     if not lines:lines=['本轮只查询结果，沿用上一轮的求解作业，按答题卡报告本轮要求的结果。']
     if case['level'] in ['L1','L2']:
-        lines=[without_unused_names(p,previous['model'],required_marks(case,source.parents[3])) for p in lines]
+        first=read(source.parents[3]/case['turns'][0]['private'])['model']
+        if case['family']=='MM' or regular_geometry(first) is not None:
+            lines=[without_unused_names(p,previous['model'],required_marks(case,source.parents[3])) for p in lines]
     text=public_wording('\n\n'.join(lines)+'\n\n其余输入保持不变。\n')
     task['instruction']=text.strip();replace(folder/'task.json',task)
     replace(folder/'engineering-revision.md',text)
@@ -261,7 +278,8 @@ def public_wording(text):
     text=re.sub(r'(?<=[\u4e00-\u9fff])(?=[0-9])',' ',text)
     text=re.sub(r'(?<=[0-9])(?=[\u4e00-\u9fff])',' ',text)
     text=text.replace('所有底层节点 采用','所有底层节点采用').replace('所有节点 采用','所有节点采用')
-    text=text.replace('截面 边柱 的','边柱截面的').replace('截面 角柱 的','角柱截面的').replace('截面 中柱 的','中柱截面的')
+    text=re.sub(r'截面 ([\u4e00-\u9fff]+)',r'截面“\1”',text)
+    text=text.replace('分区 Z-西区','西区').replace('分区 Z-东区','东区')
     text=re.sub(r'\n{3,}','\n\n',text)
     text=text.replace('节点  ','节点 ').replace('构件  ','构件 ')
     text=text.replace('节点 跨中','跨中节点').replace('节点 左端支座','左端支座节点').replace('节点 右端支座','右端支座节点')

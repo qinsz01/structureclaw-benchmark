@@ -146,9 +146,16 @@ def model_notes(model,parts=False):
         levels=sorted({n['z'] for n in ns.values()});floors=[levels.index(v[0][3]) for v in group['views']];nd,ed=numbering_step(group['views'],ns)
         lines.append(f'{floors[0]}~{floors[-1]} 层共用平面图，图中标注第 {floors[0]} 层编号；每升一层，节点编号增加 {nd}，构件编号增加 {ed}，编号前缀和位数不变。各层标高见立面图。')
     ends=[]
-    if 'beam' in types:ends.append('各梁 i 端在左端' if types=={'beam'} and len({n['y'] for n in model['nodes']})==1 else '各梁 i 端在 X 较小端，X 相同时取 Y 较小端')
-    others=types-{'beam'}
-    if others:ends.append(marks(KINDS[t] for t in KINDS if t in others)+'的 i 端在下端，水平杆取 X、Y 较小端')
+    for kind in KINDS:
+        members=[e for e in model['elements'] if e['type']==kind]
+        if not members:continue
+        pairs=[[ns[n] for n in e['nodes']] for e in members]
+        horizontal=[(a,b) for a,b in pairs if a['z']==b['z']]
+        direction='X 较小端'+('，X 相同时取 Y 较小端' if any(a['x']==b['x'] and a['y']!=b['y'] for a,b in pairs if kind=='beam' or a['z']==b['z']) else '')
+        if kind=='beam':direction='左端' if types=={'beam'} and not spatial else direction
+        elif not horizontal:direction='下端'
+        elif len(horizontal)!=len(pairs):direction='下端；其中水平杆取 '+direction
+        ends.append('各'+KINDS[kind]+' i 端在'+(' ' if direction.startswith('X') else '')+direction)
     lines.append('；'.join(ends)+'。'+('图中仅在例外杆件上画出由 i 端指向 j 端的箭头。' if any(not forward(e,ns) for e in model['elements']) else ''))
 
     lines=notes['材料与截面'];groups=defaultdict(list)
@@ -172,7 +179,7 @@ def model_notes(model,parts=False):
         label=(f'矩形，宽 B = {number(shape["B"])} mm，高 H = {number(shape["H"])} mm；' if shape else '')
         lines.append(f'截面 {sec["id"]} '+('为'+label if shape else '的性质为：')+'，'.join(k+('（m²）' if k=='A' else '（m⁴）')+' = '+number(v) for k,v in props.items())+'。')
     if any(s.get('shape') for s in model['sections'] if s['id'] in {e['section'] for e in model['elements']}):
-        lines.append('矩形截面性质按尺寸计算，以上性质数值为舍入值：令 b、h 为以 m 计的宽、高，a 为两者较大值，t 为较小值，则 A = bh，Iy = bh³/12，Iz = hb³/12，J = at³[1/3 − 0.21(t/a)(1 − t⁴/(12a⁴))]。')
+        lines.append('本题所列截面性质为舍入值；矩形截面性质按尺寸计算：令 b、h 为以 m 计的宽、高，a 为两者较大值，t 为较小值，则 A = bh，Iy = bh³/12，Iz = hb³/12，J = at³[1/3 − 0.21(t/a)(1 − t⁴/(12a⁴))]。')
     vectors=defaultdict(list)
     for eid,v in model.get('metadata',{}).get('elementReferenceVectors',{}).items():vectors[tuple(v)].append(eid)
     for v,ids in vectors.items():lines.append(f'{member_groups(model,ids)}的局部参考向量为全局 [{", ".join(number(x) for x in v)}]。')

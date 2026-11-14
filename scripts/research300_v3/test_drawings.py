@@ -99,7 +99,12 @@ class Drawings(unittest.TestCase):
             folder=Path(temp);geometry_pages(model,folder,'',audit=True,visible={'nodes':set(),'elements':set()})
             self.assertEqual(len(list(folder.glob('*.png'))),4)
             graph=graphic_graph(folder,model_notes(model));geometry_check(graph,model,numbering(model),False)
-            side=next(p for p in folder.glob('*.svg') if 'B~C 侧面' in p.read_text());tree=ET.parse(side);root=tree.getroot()
+            for p in folder.glob('*.svg'):
+                text=p.read_text()
+                if '侧面立面' in text:
+                    self.assertNotIn('S =',text)
+                    self.assertNotIn('3.90512483795',text)
+            side=next(p for p in folder.glob('*.svg') if '平面图' in p.read_text());tree=ET.parse(side);root=tree.getroot()
             root.remove(next(e for e in root if e.tag.endswith('}text') and e.get('fill')==DIM and e.text[0].isdigit()));tree.write(side)
             with self.assertRaises(AssertionError):graphic_graph(folder,model_notes(model))
 

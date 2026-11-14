@@ -52,7 +52,7 @@ def reconstruct(folder,text_folder=None):
         plane=next((t.text for t in texts if t.get('x')=='45' and t.get('y')=='105'),'')
         hx,vy=('x','y') if '平面' in caption else ('y','z') if '侧立面' in caption or plane.startswith('X = ') else ('x','z')
         fixed_key=next(k for k in 'xyz' if k not in [hx,vy]);fixed_value=None
-        match=re.search(r'[XYZ] = ([+\-0-9.e]+) m',plane)
+        match=re.search(r'[XYZ] = ([+\-0-9.e]+)(?:~[+\-0-9.e]+)? m',plane)
         if match:fixed_value=float(match[1])
         mapping={};chains={}
         for axis,horizontal in [(hx,True),(vy,False)]:
@@ -332,8 +332,9 @@ def zones(text,project=False):
     # The textual rules accompanying these numbers are fixed by zone_notes;
     # numeric values are recovered from the printed sentences, never a model.
     r={'gravityMPerS2':float(re.search(r'重力加速度取 (.*?) m/s²',text)[1]),'zones':[]}
-    for ident,start,end,width,values in re.findall(r'分区 (.*?)：X 从 (.*?) m 到 (.*?) m，(?:宽度为 (.*?) m，)?D、Q、W 的面压分别为 (.*?) kN/m²。',text):
-        z={'id':ident.replace('西区','WEST').replace('东区','EAST'),'startX':float(start),'endX':float(end),**dict(zip(['D','Q','W'],map(float,values.split('、'))))}
+    for ident,start,end,width,values in re.findall(r'(?:分区 )?(西区|东区|WEST|EAST|Z-WEST|Z-EAST)：X 从 (.*?) m 到 (.*?) m，(?:宽度为 (.*?) m，)?D、Q、W 的面压分别为 (.*?) kN/m²。',text):
+        name=ident.replace('西区','WEST').replace('东区','EAST')
+        z={'id':('Z-' if project and name in ['WEST','EAST'] else '')+name,'startX':float(start),'endX':float(end),**dict(zip(['D','Q','W'],map(float,values.split('、'))))}
         if width:z['widthM']=float(width)
         r['zones'].append(z)
     if project:
