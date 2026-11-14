@@ -15,7 +15,7 @@ class Drawings(unittest.TestCase):
             with self.subTest(kind=kind),tempfile.TemporaryDirectory() as temp:
                 m=factory.build_model(kind,0);folder=Path(temp)
                 geometry_pages(m,folder,'EXAMPLE');self.assertFalse(list(folder.glob('*.svg')))
-                geometry_pages(m,folder,'EXAMPLE',audit=True);(folder/'structure-notes.md').write_text(model_notes(m))
+                geometry_pages(m,folder,'EXAMPLE',audit=True);(folder/'engineering-brief.md').write_text(model_notes(m))
                 got=specifications(folder,m['coordinate_system']['dimension']=='3d')
                 self.assertEqual({n['id'] for n in m['nodes']},{n['id'] for n in got['nodes']})
                 expected={e['id']:e['nodes'] for e in m['elements']};self.assertEqual(expected,{e['id']:e['nodes'] for e in got['elements']})
@@ -33,16 +33,39 @@ class Drawings(unittest.TestCase):
             (folder/'task.json').write_text('{}');(folder/'drawing.svg').write_text('<svg/>')
             with self.assertRaises(AssertionError):public_drawing_check(edition)
 
-    def test_short_numeric_expressions_preserve_precision(self):
+    def test_plain_numbers_and_dimension_derived_properties(self):
         from .wording import number
-        from .drawing_reader import scalar
         for value in [0.0003292800000000001,0.0017391733333333333,1.2019990123456791e-5]:
-            self.assertAlmostEqual(scalar(number(value))/value,1,delta=1e-12)
-            for part in number(value).split(' / '):self.assertLessEqual(len(part.split('e')[0].replace('.','').lstrip('0')),12)
+            self.assertNotIn('/',number(value))
+            self.assertLessEqual(len(number(value).split('e')[0].replace('.','').lstrip('0')),12)
+        with tempfile.TemporaryDirectory() as temp:
+            m=factory.build_model('space_frame',0);folder=Path(temp)
+            geometry_pages(m,folder,'EXAMPLE',audit=True);(folder/'engineering-brief.md').write_text(model_notes(m))
+            got=specifications(folder,True)
+            for section in got['sections']:
+                expected=next(s for s in m['sections'] if s['id']==section['id'])
+                for key,value in section['properties'].items():self.assertAlmostEqual(value/expected['properties'][key],1,delta=1e-12)
+
+    def test_endpoint_exceptions_and_irregular_floor_numbers(self):
+        from copy import deepcopy
+        from .drawings import forward,plan_groups
+        m=factory.build_model('space_frame',0);ns={n['id']:n for n in m['nodes']}
+        e=m['elements'][0];e['nodes'].reverse();self.assertFalse(forward(e,ns))
+        with tempfile.TemporaryDirectory() as temp:
+            folder=Path(temp);geometry_pages(m,folder,'EXAMPLE',audit=True);(folder/'engineering-brief.md').write_text(model_notes(m))
+            got=reconstruct(folder);self.assertEqual(next(x for x in got['elements'] if x['id']==e['id'])['nodes'],e['nodes'])
+        original={'coordinate_system':{'dimension':'3d'},
+                  'nodes':[{'id':f'J{2*z+x+1:03}','x':x,'y':0,'z':z,'restraints':[False]*6} for z in range(3) for x in range(2)],
+                  'elements':[{'id':f'M{z+1:03}','nodes':[f'J{2*z+1:03}',f'J{2*z+2:03}'],'type':'beam'} for z in range(3)]}
+        groups=plan_groups(original)
+        shared=next(g for g in groups if len(g['views'])>1)
+        changed=deepcopy(original);member=shared['views'][1][0][5][0]['id']
+        next(e for e in changed['elements'] if e['id']==member)['id']='IRREGULAR'
+        self.assertGreater(len(plan_groups(changed)),len(groups))
 
     def test_missing_dimension_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
-            folder=Path(temp);geometry_pages(factory.build_model('frame',0),folder,'EXAMPLE',audit=True);p=next(folder.glob('*.svg'));tree=ET.parse(p);root=tree.getroot()
+            folder=Path(temp);m=factory.build_model('frame',0);geometry_pages(m,folder,'EXAMPLE',audit=True);(folder/'engineering-brief.md').write_text(model_notes(m));p=next(folder.glob('*.svg'));tree=ET.parse(p);root=tree.getroot()
             dimension=next(e for e in root if e.tag.endswith('}text') and e.get('fill')==DIM and e.text[0].isdigit());root.remove(dimension);tree.write(p)
             with self.assertRaises((AssertionError,ValueError)):reconstruct(folder)
 

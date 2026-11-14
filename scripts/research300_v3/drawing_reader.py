@@ -8,15 +8,40 @@ import xml.etree.ElementTree as ET
 
 from .drawings import INK,NODE,DIM,MARK,SUPPORT,DOFS
 
-def scalar(text):
-    parts=text.split(' / ');return float(parts[0])/(float(parts[1]) if len(parts)>1 else 1)
+def scalar(text):return float(text)
 
 def point(el):return tuple(float(el.get(k)) for k in ['cx','cy'])
 def endpoints(el):return tuple(tuple(float(el.get(k+str(i))) for k in ['x','y']) for i in [1,2])
 def near(a,b):return math.dist(a,b)<.001
 
+def published_text(folder):
+    folder=Path(folder);path=folder/'engineering-brief.md'
+    if not path.exists():path=folder.parent/'engineering-brief.md'
+    text=path.read_text() if path.exists() else ''
+    if folder.name in ['primary','upper']:
+        role={'primary':'主体','upper':'上部梁'}[folder.name]
+        text='\n\n'.join(re.findall(r'^### '+role+r'\n(.*?)(?=^##|\Z)',text,re.M|re.S))
+    return text
+
+
+def classify(elements,nodes,text):
+    kinds={'梁':'beam','柱':'column','桁架杆':'truss','斜撑':'brace'}
+    single=re.search('所有杆件均为(梁|柱|桁架杆|斜撑)。',text)
+    for e in elements.values():
+        a,b=[nodes[n] for n in e['nodes']];vertical=all(a[k]==b[k] for k in 'xy');horizontal=a['z']==b['z']
+        if single:kind=kinds[single[1]]
+        elif '竖直杆件为柱，其余杆件为梁。' in text:kind='column' if vertical else 'beam'
+        elif '连接上下层的杆件为柱，同层杆件为梁。' in text:kind='beam' if horizontal else 'column'
+        elif '水平杆件为梁，其余杆件为桁架杆。' in text:kind='beam' if horizontal else 'truss'
+        elif '从最低标高起的竖杆为柱，其余杆件为桁架杆。' in text:kind='column' if vertical and min(a['z'],b['z'])==min(n['z'] for n in nodes.values()) else 'truss'
+        else:
+            assert '水平杆件为梁，竖直杆件为柱，其余斜杆为桁架杆。' in text
+            kind='beam' if horizontal else 'column' if vertical else 'truss'
+        e['type']=kind
+
+
 def reconstruct(folder,text_folder=None):
-    nodes={};elements={};proof={};supports={};aliases={};planes=[];releases=defaultdict(dict)
+    nodes={};elements={};proof={};supports={};aliases={};planes=[];shared=defaultdict(lambda:[set(),set()]);releases=defaultdict(dict);arrows={};prose=published_text(text_folder or folder)
     for path in sorted(Path(folder).glob('drawing-*.svg')):
         root=ET.parse(path).getroot();els=list(root)
         assert all(not any(k.startswith('data-') for k in e.attrib) for e in els)
@@ -76,6 +101,8 @@ def reconstruct(folder,text_folder=None):
                 old[k]=v
             proof.setdefault(nid,{})[path.name]={k:chains[k][p[j]] for j,k in enumerate([hx,vy])}
         if fixed_value is not None:planes.append((path.name,fixed_key,list(labels.values())))
+        shared_match=re.search(r'(\d+)~\d+ 层平面',caption)
+        if shared_match:shared[int(shared_match[1])][0].update(labels.values())
         struct=[endpoints(z) for z in lines if z.get('stroke')==INK and z.get('stroke-width')=='3']
         for text in texts:
             if text.get('fill')!=MARK:continue
@@ -86,18 +113,20 @@ def reconstruct(folder,text_folder=None):
             matches=[(a,b) for a,b in struct if any(near(anchor,(a[0]*(1-t)+b[0]*t,a[1]*(1-t)+b[1]*t)) for t in [.37,.63])]
             assert len(matches)==1,(path,text.text,matches)
             a,b=matches[0]
-            # Arrow tip is at 60% of the visible member line. Read the
-            # direction rather than relying on SVG endpoint ordering.
             polys=[z for z in els if z.tag.endswith('}polygon') and z.get('fill')==INK]
             tips=[tuple(map(float,z.get('points').split()[0].split(','))) for z in polys]
-            if not any(near(t,(a[0]*.4+b[0]*.6,a[1]*.4+b[1]*.6)) for t in tips):a,b=b,a
-            assert any(near(t,(a[0]*.4+b[0]*.6,a[1]*.4+b[1]*.6)) for t in tips)
+            directed=any(near(t,(a[0]*.4+b[0]*.6,a[1]*.4+b[1]*.6)) or near(t,(a[0]*.6+b[0]*.4,a[1]*.6+b[1]*.4)) for t in tips)
+            if directed and not any(near(t,(a[0]*.4+b[0]*.6,a[1]*.4+b[1]*.6)) for t in tips):a,b=b,a
             pair=[labels[min(labels,key=lambda p:math.dist(p,q))] for q in [a,b]]
-            if text.text in elements:assert elements[text.text]['nodes']==pair
+            if directed:
+                if text.text in arrows:assert arrows[text.text]==pair
+                arrows[text.text]=pair
+            if text.text in elements:assert sorted(elements[text.text]['nodes'])==sorted(pair)
             elements[text.text]={'id':text.text,'nodes':pair}
+            if shared_match:shared[int(shared_match[1])][1].add(text.text)
             length=math.dist(a,b);ux,uy=(b[0]-a[0])/length,(b[1]-a[1])/length
             for end,p,sign in [('i',a,1),('j',b,-1)]:
-                if any(z.tag.endswith('}circle') and z.get('stroke')==INK and z.get('r')=='5' and near(point(z),(p[0]+sign*ux*12,p[1]+sign*uy*12)) for z in els):releases[text.text][end]=True
+                if any(z.tag.endswith('}circle') and z.get('stroke')==INK and z.get('r')=='5' and near(point(z),(p[0]+sign*ux*12,p[1]+sign*uy*12)) for z in els):releases[text.text][pair[0 if end=='i' else 1]]=True
         for p,nid in labels.items():
             fixed_lines=[z for z in lines if z.get('stroke')==SUPPORT and z.get('stroke-width')=='4' and near(endpoints(z)[0],(p[0]-17,p[1]+8))]
             triangles=[z for z in els if z.tag.endswith('}polygon') and z.get('stroke')==SUPPORT and near(tuple(map(float,z.get('points').split()[0].split(','))),(p[0],p[1]+6))]
@@ -108,26 +137,32 @@ def reconstruct(folder,text_folder=None):
             if kind:
                 if nid in supports:assert supports[nid]==kind
                 supports[nid]=kind
-    note=Path(text_folder or folder)/'structure-notes.md'
-    if not note.exists():note=Path(text_folder or folder)/'engineering-brief.md'
-    text=note.read_text() if note.exists() else ''
-    for joint_pairs,member_pairs in re.findall(r'节点编号对应：(.*?)；构件编号对应：(.*?)。',text):
-        mapping=dict(pair.split('→') for pair in joint_pairs.split('、'))
-        anchors=[target for target in mapping.values() if target in nodes and any('z' in p for p in proof[target].values())]
-        assert anchors,'Shared plan needs a dimensioned elevation anchor'
-        anchor=anchors[0];elevation=nodes[anchor]['z'];chain=next(p['z'] for p in proof[anchor].values() if 'z' in p)
-        for base,target in mapping.items():
-            copied={'id':target,'x':nodes[base]['x'],'y':nodes[base]['y'],'z':elevation}
-            old=nodes.setdefault(target,copied)
-            for k in 'xyz':assert math.isclose(old[k],copied[k],rel_tol=1e-12,abs_tol=1e-12),(target,k)
-            proof.setdefault(target,{})['shared-plan']={'x':next(p['x'] for p in proof[base].values() if 'x' in p),'y':next(p['y'] for p in proof[base].values() if 'y' in p),'z':chain}
-            if base in supports:supports[target]=supports[base]
-        if member_pairs:
-            for pair in member_pairs.split('、'):
-                base,target=pair.split('→');copied={'id':target,'nodes':[mapping[n] for n in elements[base]['nodes']]}
-                if target in elements:assert elements[target]==copied
+    def shifted(ident,delta):
+        prefix,digits=re.fullmatch(r'([^0-9]*)([0-9]+)',ident).groups()
+        return prefix+str(int(digits)+delta).zfill(len(digits))
+    for start,end,nd,ed in re.findall(r'(\d+)~(\d+) 层共用平面图，图中标注第 \d+ 层编号；每升一层，节点编号增加 (\d+)，构件编号增加 (\d+)',prose):
+        start,end,nd,ed=map(int,[start,end,nd,ed]);base_nodes,base_elements=shared[start]
+        assert base_nodes and base_elements,'Shared plan has no visible base marks'
+        for step in range(1,end-start+1):
+            mapping={n:shifted(n,nd*step) for n in base_nodes}
+            anchors=sorted(target for target in mapping.values() if target in nodes and any('z' in p for p in proof[target].values()))
+            assert anchors,'Shared plan needs a dimensioned elevation anchor'
+            anchor=anchors[0];elevation=nodes[anchor]['z'];chain=next(p['z'] for p in proof[anchor].values() if 'z' in p)
+            for base,target in mapping.items():
+                copied={'id':target,'x':nodes[base]['x'],'y':nodes[base]['y'],'z':elevation}
+                old=nodes.setdefault(target,copied)
+                for k in 'xyz':assert math.isclose(old[k],copied[k],rel_tol=1e-12,abs_tol=1e-12),(target,k)
+                proof.setdefault(target,{})['shared-plan']={'x':next(p['x'] for p in proof[base].values() if 'x' in p),'y':next(p['y'] for p in proof[base].values() if 'y' in p),'z':chain}
+                if base in supports:supports[target]=supports[base]
+            for base in sorted(base_elements):
+                target=shifted(base,ed*step);copied={'id':target,'nodes':[mapping[n] for n in elements[base]['nodes']]}
+                if target in elements:assert sorted(elements[target]['nodes'])==sorted(copied['nodes'])
                 elements[target]=copied
-                if base in releases:releases[target]=dict(releases[base])
+                if base in arrows:
+                    direction=[mapping[n] for n in arrows[base]]
+                    if target in arrows:assert arrows[target]==direction
+                    arrows[target]=direction
+                if base in releases:releases[target]={mapping[n]:v for n,v in releases[base].items()}
     # A floor-plan joint inherits the elevation of its plane from a joint
     # identified on both that plan and a dimensioned elevation. This also
     # certifies observation joints lying between columns on a floor beam.
@@ -138,28 +173,71 @@ def reconstruct(folder,text_folder=None):
         for nid in ids:
             if not any(axis in p for p in proof[nid].values()):proof[nid][sheet][axis]=['same '+axis.upper()+' plane as '+anchor,*chain]
     assert all(set('xyz')<=set(n) for n in nodes.values()),'Unresolved 3D coordinates'
-    return {'nodes':list(nodes.values()),'elements':list(elements.values()),'supports':supports,'dimensionChains':proof,'interfaces':aliases,'graphicReleases':dict(releases)}
+    classify(elements,nodes,prose)
+    assert '梁的 i 端取 X 较小的一端' in prose,'Missing endpoint convention'
+    for eid,e in elements.items():
+        order='xyz' if e['type']=='beam' else 'zxy'
+        pair=sorted(e['nodes'],key=lambda n:tuple(nodes[n][k] for k in order))
+        if eid in arrows:
+            assert arrows[eid]==pair[::-1],(eid,'Unnecessary or inconsistent direction arrow')
+            pair=arrows[eid]
+        e['nodes']=pair
+    releases={eid:{('i' if n==elements[eid]['nodes'][0] else 'j'):v for n,v in ends.items()} for eid,ends in releases.items()}
+    return {'nodes':list(nodes.values()),'elements':list(elements.values()),'supports':supports,'dimensionChains':proof,'interfaces':aliases,'graphicReleases':releases}
+
 
 
 def specifications(folder,spatial,text_folder=None):
     """Parse the printed engineering sentences, then join the drawing marks."""
     folder=Path(folder);drawing=reconstruct(folder,text_folder)
     folder=Path(text_folder or folder)
-    path=folder/'structure-notes.md'
-    if not path.exists():path=folder/'engineering-brief.md'
-    text=path.read_text();nodes={n['id']:n for n in drawing['nodes']};elements={e['id']:e for e in drawing['elements']}
+    text=published_text(folder);nodes={n['id']:n for n in drawing['nodes']};elements={e['id']:e for e in drawing['elements']}
     for n in nodes.values():
         r=[False]*6 if spatial else [False,True,False,True,False,True];kind=drawing['supports'].get(n['id'])
         if kind=='fixed':r=[True]*6
         if kind=='pin':r=[True,True,True,False,False,False] if spatial else [True,True,True,True,False,True]
         if kind=='roller':r=[False,True,True,True,False,True]
         n['restraints']=r
-    for ids,dofs in re.findall(r'节点 (.*?) 另约束 (.*?)，',text):
-        for nid in ids.split('、'):
+    for ids,dofs in re.findall(r'(仅与轴力杆相连且未标支座的节点|未标支座的节点|节点 .*?)另约束 (.*?)，',text):
+        selected=[n for n in nodes if n not in drawing['supports'] and (ids=='未标支座的节点' or all(e['type'] in ['truss','brace'] for e in elements.values() if n in e['nodes']))] if '未标支座' in ids else ids[3:].strip().split('、')
+        for nid in selected:
             for d in dofs.split('、'):nodes[nid]['restraints'][DOFS.index(d)]=True
     for nid,value in re.findall(r'节点 (.*?) 的集中质量为 (.*?) t。',text):nodes[nid]['mass']=scalar(value)
-    for ids,kind,material,section,angle in re.findall(r'构件 (.*?) 为[^\n]*?（(beam|column|truss|brace)），采用材料 (.*?)、截面 (.*?)，截面转角为 (.*?)°。',text):
-        for eid in ids.split('、'):elements[eid].update(type=kind,material=material,section=section,rotation_angle=float(angle))
+    def select(description):
+        if '及' in description:return set().union(*(select(p) for p in description.split('及')))
+        match=re.fullmatch(r'除(.*?) 外的(全部.*)',description) or re.fullmatch(r'除(.*?)以外的(全部.*)',description)
+        if match:return select(match[2])-select(match[1])
+        if description.startswith('构件 '):return set(description[3:].split('、'))
+        kinds={'梁':'beam','柱':'column','桁架杆':'truss','斜撑':'brace'}
+        def vertical(e):return all(nodes[e['nodes'][0]][k]==nodes[e['nodes'][1]][k] for k in 'xy')
+        if description in ['全部杆件','竖直杆件','非竖直杆件']:
+            return {eid for eid,e in elements.items() if description=='全部杆件' or vertical(e)==(description=='竖直杆件')}
+        if description in ['中跨梁','两侧跨的梁']:
+            bearings=sorted(n['x'] for n in nodes.values() if n['id'] in ['S0','S1','S2','S3']);assert len(bearings)==4
+            return {eid for eid,e in elements.items() if (bearings[1]<sum(nodes[n]['x'] for n in e['nodes'])/2<bearings[2])==(description=='中跨梁')}
+        if description in ['角柱','边柱（不含角柱）','中柱']:
+            group=[e for e in elements.values() if e['type']=='column'];bounds={k:(min(nodes[e['nodes'][0]][k] for e in group),max(nodes[e['nodes'][0]][k] for e in group)) for k in 'xy'}
+            count={'角柱':2,'边柱（不含角柱）':1,'中柱':0}[description]
+            return {e['id'] for e in group if sum(nodes[e['nodes'][0]][k] in bounds[k] for k in 'xy')==count}
+        for label,kind in kinds.items():
+            if not description.endswith(label):continue
+            group=[e for e in elements.values() if e['type']==kind];prefix=description[:-len(label)]
+            if prefix=='全部':return {e['id'] for e in group}
+            if prefix.endswith(' 范围内的'):
+                constraints=re.findall(r'([XYZ]) = ([+\-0-9.e]+)(?:~([+\-0-9.e]+))? m',prefix)
+                assert constraints,description
+                return {e['id'] for e in group if all(float(lo)<=nodes[n][axis.lower()]<=float(hi or lo) for axis,lo,hi in constraints for n in e['nodes'])}
+            match=re.fullmatch(r'(外侧|内侧)?([XY]) 向',prefix)
+            assert match,description
+            axis=match[2].lower();other='y' if axis=='x' else 'x';edges=(min(n[other] for n in nodes.values()),max(n[other] for n in nodes.values()))
+            return {e['id'] for e in group if all(nodes[e['nodes'][0]][k]==nodes[e['nodes'][1]][k] for k in 'xyz' if k!=axis) and (not match[1] or (nodes[e['nodes'][0]][other] in edges)==(match[1]=='外侧'))}
+        raise ValueError('Unknown member description: '+description)
+    assigned=set()
+    for description,material,section,angle in re.findall(r'^([^\n]+?)采用材料 (.*?)、截面 (.*?)，截面转角为 (.*?)°。',text,re.M):
+        selected=select(description);assert selected and not assigned.intersection(selected),(folder,description)
+        assigned.update(selected)
+        for eid in selected:elements[eid].update(material=material,section=section,rotation_angle=float(angle))
+    assert assigned==elements.keys(),(folder,'Incomplete member assignments')
     for eid,end,dofs in re.findall(r'构件 (.*?) 的 (i|j) 端释放 (.*?)；',text):
         elements[eid].setdefault('releases',{})[end]={d:True for d in dofs.split('、')}
         assert drawing['graphicReleases'].get(eid,{}).get(end),(folder,eid,end,'Missing hinge symbol')
@@ -167,23 +245,28 @@ def specifications(folder,spatial,text_folder=None):
         expected={'i':True,'j':True} if e['type'] in ['truss','brace'] else {k:True for k in e.get('releases',{})}
         assert drawing['graphicReleases'].get(e['id'],{})==expected,(folder,e['id'],'Unexpected hinge symbol')
     materials=[]
-    for mid,body in re.findall(r'材料 (\S+)：([^\n]+)',text):
+    for mid,body in re.findall(r'材料 (\S+) 为([^\n]+)',text):
         m={'id':mid}
         for key,label in [('E','弹性模量 E（MPa）'),('G','剪切模量 G（MPa）'),('nu','泊松比 ν'),('rho','密度 ρ（kg/m³）')]:
             match=re.search(re.escape(label)+r' = ([+\-0-9.eE]+(?: / [0-9]+)?)',body)
             if match:m[key]=scalar(match[1])
         materials.append(m)
     sections=[]
-    for sid,body in re.findall(r'截面 (\S+)：([^\n]+)',text):
+    for sid,body in re.findall(r'截面 (\S+) (?:为|的性质为：)([^\n]+)',text):
         s={'id':sid,'shape':{},'properties':{}}
-        for key,value in re.findall(r'(形状|B（mm）|H（mm）|A（m²）|I[yz]（m⁴）|J（m⁴）) = ([^；。]+)',body):
-            if key=='形状':s['shape']['kind']=value
-            elif 'mm' in key:s['shape'][key[0]]=float(value)
-            else:s['properties'][key.split('（')[0]]=scalar(value)
+        shape=re.search(r'矩形，宽 B = (.*?) mm，高 H = (.*?) mm',body)
+        if shape:s['shape']={'kind':'rectangular','B':float(shape[1]),'H':float(shape[2])}
+        for key,value in re.findall(r'(A（m²）|I[yz]（m⁴）|J（m⁴）) = ([+\-0-9.e]+)',body):s['properties'][key.split('（')[0]]=float(value)
+        if shape:
+            assert '矩形截面性质按尺寸计算' in text
+            b,h=s['shape']['B']/1000,s['shape']['H']/1000;a,t=max(b,h),min(b,h)
+            calculated={'A':b*h,'Iy':b*h**3/12,'Iz':h*b**3/12,'J':a*t**3*(1/3-.21*t/a*(1-t**4/(12*a**4)))}
+            for key,value in calculated.items():assert format(value,'.12g')==format(s['properties'][key],'.12g'),(folder,sid,key,'Incorrect rounded section property')
+            s['properties']=calculated
         sections.append(s)
     vectors={}
-    for ids,values in re.findall(r'构件 (.*?) 的局部参考向量为全局 \[(.*?)\]',text):
-        for eid in ids.split('、'):vectors[eid]=[float(v) for v in values.split(', ')]
+    for description,values in re.findall(r'^([^\n]+?)的局部参考向量为全局 \[(.*?)\]',text,re.M):
+        for eid in select(description):vectors[eid]=[float(v) for v in values.split(', ')]
     names={'self_weight':'自动自重','rigid_floor':'刚性楼板','p_delta':'P-Δ 效应','rigid_offsets':'刚域偏移','construction_stage':'施工阶段分析'};control={}
     for k,label in names.items():
         found=re.search(label+'(开启|关闭)',text);assert found,(folder,k);control[k]=found[1]=='开启'
@@ -197,9 +280,9 @@ def specifications(folder,spatial,text_folder=None):
 def loads(text):
     cases=[];case=None
     for paragraph in text.split('\n\n'):
-        match=re.fullmatch(r'工况 (.*?)，类型为 (.*?)。',paragraph.strip())
+        match=re.fullmatch(r'工况 (.*?) 为(恒载|活载|风荷载|其他荷载)工况。',paragraph.strip())
         if match:
-            case={'id':match[1],'type':match[2],'loads':[]};cases.append(case);continue
+            case={'id':match[1],'type':{'恒载':'dead','活载':'live','风荷载':'wind','其他荷载':'other'}[match[2]],'loads':[]};cases.append(case);continue
         displacement=re.fullmatch(r'节点 (.*?) 的支座位移为 (.*?)。',paragraph.strip())
         if displacement:
             case['loads'].append({'type':'displacement','node':displacement[1],**{k:float(v) for k,v in re.findall(r'([ur][xyz]) = ([+\-0-9.eE]+) ',displacement[2])}});continue

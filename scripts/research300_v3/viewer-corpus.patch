@@ -15,3 +15,27 @@
 + if(!corpus)throw Error('--corpus needs a directory');
 + exportV3({corpus,goldFiles:args.length?args:(process.env.SCLAW_V3_GOLD_GRADING||'').split(path.delimiter)});
 +}
+--- a/viewer/index.html
++++ b/viewer/index.html
+@@ -1,18 +1,4 @@
+ <!doctype html>
+-<html lang="zh-CN">
+-  <head>
+-    <meta charset="UTF-8" />
+-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+-    <meta name="theme-color" content="#173b4a" />
+-    <meta
+-      name="description"
+-      content="Review the complete StructureClaw research-300 benchmark: 300 cases, exact public turns, frozen structural states, and numerical reference evidence."
+-    />
+-    <title>StructureClaw · Research 300</title>
+-    <link rel="icon" type="image/svg+xml" href="./mark.svg" />
+-  </head>
+-  <body>
+-    <div id="root"></div>
+-    <script type="module" src="/src/main.tsx"></script>
+-  </body>
+-</html>
++<html lang="zh-CN"><head><meta charset="UTF-8"><meta http-equiv="refresh" content="0;url=/v3/">
++<title>Research 300 · v3</title><script>location.replace('/v3/');</script></head>
++<body><a href="/v3/">打开 v3 题库</a></body></html>

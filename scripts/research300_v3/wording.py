@@ -1,16 +1,9 @@
 """Chinese question wording and the non-geometric drawing specifications."""
 from collections import defaultdict
 import re
-import math
 
 DOFS=['ux','uy','uz','rx','ry','rz']
-def number(v):
-    rounded=format(v,'.12g')
-    if math.isclose(float(rounded),v,rel_tol=1e-12,abs_tol=0):return rounded
-    for divisor in range(2,100):
-        numerator=format(v*divisor,'.12g')
-        if math.isclose(float(numerator)/divisor,v,rel_tol=5e-13,abs_tol=0):return numerator+' / '+str(divisor)
-    raise ValueError('Value needs an exact engineering expression: '+repr(v))
+def number(v):return format(v,'.12g')
 def marks(values):return '、'.join(values)
 def natural(text):
     if text.startswith('依据施工轴网、构件分段、材料和名义截面建立工程子结构。'):
@@ -51,63 +44,126 @@ def natural(text):
     return text.strip()
 
 
-def model_notes(model):
-    from .drawings import support_kind
-    spatial=model['coordinate_system']['dimension']=='3d';lines=[]
-    lines.append('采用 SI 单位制。全局 Z 轴向上，X、Y 轴为水平方向；图中长度和标高的单位为 m。尺寸链起点处注明全局坐标，视图的固定坐标见图名；同编号节点在各投影中相互对应。'+('结构在 X-Z 平面内。所有节点均约束 uy、rx、rz，平面内约束按图中支座符号确定。' if not spatial else '按空间结构分析。'))
-    from .drawings import plan_groups
+KINDS={'beam':'梁','column':'柱','truss':'桁架杆','brace':'斜撑'}
+
+
+def member_groups(model,ids):
+    """Prefer a structural description; reserve marks for isolated exceptions."""
+    ns={n['id']:n for n in model['nodes']};es=model['elements'];wanted=set(ids);candidates=[]
+    def add(label,selected):
+        selected={e['id'] for e in selected}
+        if selected and selected<=wanted:candidates.append((label,selected))
+    def vertical(e):return all(ns[e['nodes'][0]][k]==ns[e['nodes'][1]][k] for k in 'xy')
+    for kind,label in KINDS.items():
+        group=[e for e in es if e['type']==kind];add('全部'+label,group)
+        other={e['id'] for e in group}-wanted
+        if 0<len(other)<=2:add('除构件 '+marks(sorted(other))+' 外的全部'+label,[e for e in group if e['id'] in wanted])
+        elif 2<len(other)<len(wanted):
+            try:add('除'+member_groups(model,other)+'以外的全部'+label,[e for e in group if e['id'] in wanted])
+            except ValueError:pass
+        chosen=[e for e in group if e['id'] in wanted]
+        if chosen:
+            bounds={k:(min(ns[n][k] for e in chosen for n in e['nodes']),max(ns[n][k] for e in chosen for n in e['nodes'])) for k in 'xyz'}
+            selected=[e for e in group if all(bounds[k][0]<=ns[n][k]<=bounds[k][1] for n in e['nodes'] for k in 'xyz')]
+            conditions='、'.join(k.upper()+' = '+(number(lo) if lo==hi else number(lo)+'~'+number(hi))+' m' for k,(lo,hi) in bounds.items() if (lo,hi)!=(min(n[k] for n in ns.values()),max(n[k] for n in ns.values())))
+            if conditions:add(conditions+' 范围内的'+label,selected)
+        for axis in 'xy':
+            directional=[e for e in group if all(ns[e['nodes'][0]][k]==ns[e['nodes'][1]][k] for k in 'xyz' if k!=axis)]
+            add(axis.upper()+' 向'+label,directional)
+        if kind=='column' and group:
+            bounds={k:(min(ns[e['nodes'][0]][k] for e in group),max(ns[e['nodes'][0]][k] for e in group)) for k in 'xy'}
+            for count,name in [(2,'角柱'),(1,'边柱（不含角柱）'),(0,'中柱')]:
+                add(name,[e for e in group if sum(ns[e['nodes'][0]][k] in bounds[k] for k in 'xy')==count])
+        if kind=='beam' and group:
+            for axis,other in [('x','y'),('y','x')]:
+                edges=(min(n[other] for n in ns.values()),max(n[other] for n in ns.values()))
+                parallel=[e for e in group if ns[e['nodes'][0]][other]==ns[e['nodes'][1]][other] and ns[e['nodes'][0]]['z']==ns[e['nodes'][1]]['z']]
+                for outer,name in [(True,'外侧'),(False,'内侧')]:add(name+axis.upper()+' 向梁',[e for e in parallel if (ns[e['nodes'][0]][other] in edges)==outer])
+    add('全部杆件',es);add('竖直杆件',[e for e in es if vertical(e)]);add('非竖直杆件',[e for e in es if not vertical(e)])
+    bearings=sorted(n['x'] for n in ns.values() if n['id'] in ['S0','S1','S2','S3'])
+    if len(bearings)==4:
+        for middle,name in [(True,'中跨梁'),(False,'两侧跨的梁')]:add(name,[e for e in es if (bearings[1]<sum(ns[n]['x'] for n in e['nodes'])/2<bearings[2])==middle])
+    result=[];remaining=set(wanted)
+    while remaining:
+        available=[(label,group) for label,group in candidates if group<=remaining]
+        if not available:break
+        label,group=max(available,key=lambda x:(len(x[1]),-len(x[0])))
+        result.append(label);remaining-=group
+    if remaining:
+        if len(remaining)>2:raise ValueError('Member assignment needs a structural description: '+marks(sorted(remaining)))
+        result.append('构件 '+marks(sorted(remaining)))
+    return '及'.join(result)
+
+
+def model_notes(model,parts=False):
+    from .drawings import support_kind,plan_groups,numbering_step,forward
+    spatial=model['coordinate_system']['dimension']=='3d';ns={n['id']:n for n in model['nodes']}
+    notes={k:[] for k in ['结构概况','材料与截面','支座与连接','分析要求']}
+    lines=notes['结构概况']
+    lines.append('采用 SI 单位制，全局 Z 轴向上，X、Y 轴为水平方向；图中长度及标高以 m 为单位。'+('结构位于 X-Z 平面内。' if not spatial else '按空间结构分析。'))
+    types={e['type'] for e in model['elements']}
+    if len(types)==1:lines.append('所有杆件均为'+KINDS[next(iter(types))]+'。')
+    elif types=={'beam','column'}:
+        vertical=all(all(ns[e['nodes'][0]][k]==ns[e['nodes'][1]][k] for k in 'xy') for e in model['elements'] if e['type']=='column')
+        lines.append('竖直杆件为柱，其余杆件为梁。' if vertical else '连接上下层的杆件为柱，同层杆件为梁。')
+    elif types=={'beam','truss'}:lines.append('水平杆件为梁，其余杆件为桁架杆。')
+    elif types=={'column','truss'}:lines.append('从最低标高起的竖杆为柱，其余杆件为桁架杆。')
+    else:lines.append('水平杆件为梁，竖直杆件为柱，其余斜杆为桁架杆。')
     for group in plan_groups(model):
         if len(group['views'])<2:continue
-        view,base=group['views'][0];base_es={tuple(base.index(n) for n in e['nodes']):e['id'] for e in view[5]}
-        for target,ids in group['views'][1:]:
-            lines.append('相同平面采用同一张图，节点编号对应：'+marks(a+'→'+b for a,b in zip(base,ids))+'；构件编号对应：'+marks(base_es[tuple(ids.index(n) for n in e['nodes'])]+'→'+e['id'] for e in target[5])+'。各层标高见立面图。')
-    lines.append('图中实心点为节点，交叉处没有节点标记时不相连。杆件编号旁的引线指向该杆件，箭头由 i 端指向 j 端；空心圆表示相应杆端铰接。固定端、固定铰和滑动铰均按通常的支座符号绘制。梁柱节点未注明释放时为刚接；truss、brace 构件只传轴力，可受拉也可受压。')
-    groups=defaultdict(list)
-    for e in model['elements']:
-        groups[(e['type'],e['material'],e['section'],e.get('rotation_angle',0))].append(e['id'])
-    kinds={'beam':'梁','column':'柱','truss':'桁架杆','brace':'支撑杆'}
-    for (kind,mat,sec,angle),ids in groups.items():lines.append(f'构件 {marks(ids)} 为{kinds[kind]}（{kind}），采用材料 {mat}、截面 {sec}，截面转角为 {number(angle)}°。')
-    # The planar suppression of inactive DOFs is distinct from a physical
-    # support. Remaining nonstandard restraints are stated in words.
-    extra=defaultdict(list)
-    for n in model['nodes']:
-        kind=support_kind(n,spatial)
-        if kind:continue
-        base=[False]*6 if spatial else [False,True,False,True,False,True]
-        added=tuple(d for d,on,b in zip(DOFS,n['restraints'],base) if on and not b)
-        if added:extra[added].append(n['id'])
-    for ds,ids in extra.items():lines.append(f'节点 {marks(ids)} 另约束 {marks(ds)}，其余自由度按上述约定处理。')
+        levels=sorted({n['z'] for n in ns.values()});floors=[levels.index(v[0][3]) for v in group['views']];nd,ed=numbering_step(group['views'],ns)
+        lines.append(f'{floors[0]}~{floors[-1]} 层共用平面图，图中标注第 {floors[0]} 层编号；每升一层，节点编号增加 {nd}，构件编号增加 {ed}，编号前缀和位数不变。各层标高见立面图。')
+    lines.append('梁的 i 端取 X 较小的一端，X 相同时取 Y 较小的一端；其余杆件的 i 端取下端，水平时也按 X、Y 从小到大确定。'+('图中仅在例外杆件上画出由 i 端指向 j 端的箭头。' if any(not forward(e,ns) for e in model['elements']) else ''))
+    if model.get('stories'):lines.append('楼层自下而上编号为 '+marks(s['id'] for s in model['stories'])+'，均不采用刚性楼板。标高及层高见立面尺寸。')
+    lines=notes['材料与截面'];groups=defaultdict(list)
+    for e in model['elements']:groups[(e['material'],e['section'],e.get('rotation_angle',0))].append(e['id'])
+    for (mat,sec,angle),ids in groups.items():lines.append(f'{member_groups(model,ids)}采用材料 {mat}、截面 {sec}，截面转角为 {number(angle)}°。')
     for m in model['materials']:
         if m['id'] not in {e['material'] for e in model['elements']}:continue
+        label={'steel':'钢材','concrete':'混凝土'}.get(m.get('type'),'弹性材料')
+        grade=m.get('name','');grade=grade if re.fullmatch(r'(?:C|Q)[0-9]+',grade) else ''
         fields={'E':'弹性模量 E（MPa）','G':'剪切模量 G（MPa）','nu':'泊松比 ν','rho':'密度 ρ（kg/m³）'}
-        s='；'.join(label+' = '+number(m[k]) for k,label in fields.items() if k in m)
-        lines.append(f'材料 {m["id"]}：{m.get("name",m["id"])}，类型为 {m.get("type","custom")}；{s}。')
+        values='；'.join(label+' = '+number(m[k]) for k,label in fields.items() if k in m)
+        lines.append(f'材料 {m["id"]} 为{grade+label}，{values}。')
     for sec in model['sections']:
         if sec['id'] not in {e['section'] for e in model['elements']}:continue
-        shape=sec.get('shape',{});props=sec.get('properties',{});parts=[]
-        for k,v in shape.items():parts.append(('形状' if k=='kind' else k+'（mm）')+' = '+(number(v) if isinstance(v,(int,float)) else str(v)))
-        for k,v in props.items():parts.append(k+('（m²）' if k=='A' else '（m⁴）')+' = '+number(v))
-        lines.append(f'截面 {sec["id"]}：'+ '；'.join(parts)+'。')
+        shape=sec.get('shape',{});props=sec.get('properties',{})
+        label=(f'矩形，宽 B = {number(shape["B"])} mm，高 H = {number(shape["H"])} mm；' if shape else '')
+        lines.append(f'截面 {sec["id"]} '+('为'+label if shape else '的性质为：')+'，'.join(k+('（m²）' if k=='A' else '（m⁴）')+' = '+number(v) for k,v in props.items())+'。')
+    if any(s.get('shape') for s in model['sections'] if s['id'] in {e['section'] for e in model['elements']}):
+        lines.append('矩形截面性质按尺寸计算，以上性质数值为舍入值：令 b、h 为以 m 计的宽、高，a 为两者较大值，t 为较小值，则 A = bh，Iy = bh³/12，Iz = hb³/12，J = at³[1/3 − 0.21(t/a)(1 − t⁴/(12a⁴))]。')
     vectors=defaultdict(list)
     for eid,v in model.get('metadata',{}).get('elementReferenceVectors',{}).items():vectors[tuple(v)].append(eid)
-    for v,ids in vectors.items():lines.append(f'构件 {marks(ids)} 的局部参考向量为全局 [{", ".join(number(x) for x in v)}]。')
+    for v,ids in vectors.items():lines.append(f'{member_groups(model,ids)}的局部参考向量为全局 [{", ".join(number(x) for x in v)}]。')
+    lines=notes['支座与连接']
+    if not spatial:lines.append('所有节点均约束 uy、rx、rz，平面内约束按图示支座采用。')
+    lines.append('梁柱连接未注明释放时为刚接；桁架杆和斜撑只传轴力，可受拉也可受压。')
+    extra=defaultdict(list);unmarked=[]
+    for n in model['nodes']:
+        if support_kind(n,spatial):continue
+        unmarked.append(n['id']);base=[False]*6 if spatial else [False,True,False,True,False,True]
+        added=tuple(d for d,on,b in zip(DOFS,n['restraints'],base) if on and not b)
+        if added:extra[added].append(n['id'])
+    axial={nid for nid in unmarked if all(e['type'] in ['truss','brace'] for e in model['elements'] if nid in e['nodes'])}
+    for ds,ids in extra.items():lines.append(('未标支座的节点' if set(ids)==set(unmarked) else '仅与轴力杆相连且未标支座的节点' if set(ids)==axial else '节点 '+marks(ids))+f'另约束 {marks(ds)}，其余自由度按上述约定处理。')
     for e in model['elements']:
-        for end,mask in e.get('releases',{}).items():
-            lines.append(f'构件 {e["id"]} 的 {end} 端释放 {marks(k for k,v in mask.items() if v)}；未列出的端部自由度不释放。')
+        for end,mask in e.get('releases',{}).items():lines.append(f'构件 {e["id"]} 的 {end} 端释放 {marks(k for k,v in mask.items() if v)}；未列出的端部自由度不释放。')
+    lines=notes['分析要求']
     for n in model['nodes']:
         if 'mass' in n:lines.append(f'节点 {n["id"]} 的集中质量为 {number(n["mass"])} t。')
     control=model.get('analysis_control',{});names={'self_weight':'自动自重','rigid_floor':'刚性楼板','p_delta':'P-Δ 效应','rigid_offsets':'刚域偏移','construction_stage':'施工阶段分析'}
     lines.append('分析设置：'+'；'.join(names[k]+('开启' if v else '关闭') for k,v in control.items() if k in names)+'。')
     if control.get('mass_source'):lines.append('质量来源为 '+control['mass_source']+'，参与方向为 '+marks(control['mass_directions'])+'。')
     if control.get('self_weight_case_id'):lines.append('自动自重计入 '+control['self_weight_case_id']+' 工况。')
-    return '\n\n'.join(lines)+'\n'
+    return notes if parts else '\n\n'.join('## '+k+'\n\n'+'\n\n'.join(v) for k,v in notes.items())+'\n'
 
 
 def load_notes(cases):
     lines=[]
     labels={'fx':'Fx','fy':'Fy','fz':'Fz','mx':'Mx','my':'My','mz':'Mz','wx':'wx','wy':'wy','wz':'wz'}
     for case in cases:
-        lines.append(f'工况 {case["id"]}，类型为 {case.get("type","other")}。')
+        kind={'dead':'恒载','live':'活载','wind':'风荷载','other':'其他荷载'}[case.get('type','other')]
+        lines.append(f'工况 {case["id"]} 为{kind}工况。')
         for load in case['loads']:
             kind=load['type']
             if kind=='displacement':
@@ -142,34 +198,18 @@ def zone_notes(rules):
 
 def combination_notes(combinations):
     def expression(factors):
-        return ''.join((' − ' if v<0 else ' + ' if i else '')+(format(abs(v),'.12g') if abs(v)!=int(abs(v)) else str(int(abs(v)))+'.0')+k for i,(k,v) in enumerate(factors.items()))
+        return ''.join((' − ' if v<0 else ' + ' if i else '')+(number(abs(v)) if abs(v)!=int(abs(v)) else str(int(abs(v)))+'.0')+k for i,(k,v) in enumerate(factors.items()))
     return '\n\n'.join('荷载组合 '+c['id']+'：'+expression(c.get('factors',{}))+'。' for c in combinations)+'\n'
 
 
 def floor_notes(metadata):
-    lines=[]
-    for floor in metadata.get('floorAreaLoads',[]):
-        groups=defaultdict(list)
-        for e in floor['members']:groups[(e['tributaryWidthM'],e['lineLoadKNPerM'],tuple(e['globalDirection']))].append(e['member'])
-        for (width,load,direction),ids in groups.items():
-            lines.append(f'第 {floor["level"]} 层的 {floor["case"]} 工况楼面荷载：面压 {number(floor["pressureKNPerM2"])} kN/m²，只分配给 X 向梁，受荷宽度为相邻保留 Y 向跨宽的一半之和。构件 {marks(ids)} 的受荷宽度为 {number(width)} m，对应线荷载 {number(load)} kN/m，方向为全局 [{", ".join(number(v) for v in direction)}]。该线荷载已包含在上述工况荷载中，不重复施加。')
-    return '\n\n'.join(lines)+'\n' if lines else ''
+    return '\n\n'.join(f'第 {f["level"]} 层的 {f["case"]} 工况楼面面压为 {number(f["pressureKNPerM2"])} kN/m²，沿全局 -Z 作用，只分配给 X 向梁；受荷宽度为相邻保留 Y 向跨宽的一半之和。换算后的线荷载已列入上述工况，不重复施加。' for f in metadata.get('floorAreaLoads',[]))
 
 
 def report_notes(task):
-    lines=['按 task.json 的字段名提交结果，响应值保留正负号并注明单位，同时报告求解作业编号（jobId）。']
-    for q in task.get('requests',[]):
-        if 'selection' in q:
-            selection=q['selection'];loc=q['location'];where=('节点 ' if loc['kind']=='node' else '构件 ')+loc['id']
-            if 'positionM' in loc:where+=' 距 i 端 '+number(loc['positionM'])+' m 的'+('右侧' if loc['side']=='right' else '左侧')+'截面'
-            lines.append(('工况 ' if selection['kind']=='case' else '组合 ')+selection['id']+' 下，报告'+where+'的 '+q['component']+'，单位 '+q['unit']+'，结果字段为 '+q['id']+'。')
-        elif q.get('path',[None])[0]=='modes':
-            labels={'period':'周期','frequency':'频率','effectiveMass':'有效质量'};p=q['path'];lines.append(f'报告第 {p[1]+1} 阶模态的{labels[p[2]]}，单位 {q["unit"]}，结果字段为 {q["id"]}。')
-        else:
-            path='/'.join(map(str,q['path']));lines.append(f'报告结果路径 {path} 对应的响应，单位 {q["unit"]}，结果字段为 {q["id"]}。'+('在全部匹配值中取绝对值最大的值，保留原符号。' if q.get('operation')=='max_abs' else ''))
-    if task.get('requireShapes'):lines.append('同时报告所要求模态的振型。')
-    if task.get('reportMassTotal'):lines.append('报告参与质量总量。')
-    if task.get('kind')=='analysis':lines.append('对 task.json 中列出的各方案，报告全结构的竖向位移、水平位移合量和构件内力控制指标及控制位置；需要比较时，报告相对变化和各方案的求解作业编号。')
-    labels={'upperVertical':'上部全部节点的竖向位移绝对值','primaryVertical':'主体全部节点的竖向位移绝对值','primaryLateral':'主体全部节点的水平位移合量 sqrt(ux²+uy²)','primaryEndAction':'主体梁柱端截面 M2/M3 的绝对值（主体只有轴力杆时取 N 的绝对值）'}
-    for c in task.get('constraints',[]):lines.append('在全部规定组合下，'+labels[c['id']]+'不得超过 '+number(c['absoluteLimit'])+' '+c['unit']+'。报告最大绝对值时保留相应响应的原符号。')
-    return '\n\n'.join(lines)+'\n'
+    text='按 task.json 指定的字段、位置和工况提交结果，保留正负号，注明单位和求解作业编号（jobId）。'
+    if task.get('requireShapes'):text+='同时报告所要求模态的振型。'
+    if task.get('reportMassTotal'):text+='报告参与质量总量。'
+    if task.get('kind')=='analysis':text+='对各方案报告全结构的位移、内力控制指标及控制位置；要求比较时报告相对变化。'
+    if task.get('kind')=='project':text+='报告最终设计、可行性、总体积、控制指标及位置、接口传力或位移和各模型的求解记录；各项限值见 task.json。'
+    return text+'\n'

@@ -94,7 +94,7 @@ def audit(edition,output):
 
 def public_drawing_check(edition):
     """MM allows prose/specifications and pixels, never geometric source files."""
-    allowed={'task.json','engineering-brief.md','engineering-revision.md','structure-notes.md','tool-contract.md','analysis-parameters.json','design-catalog.json','excitation.csv'}
+    allowed={'task.json','engineering-brief.md','engineering-revision.md','tool-contract.md','analysis-parameters.json','design-catalog.json','excitation.csv'}
     forbidden={'nodes','elements','coordinates','nodeCoordinates','restraints','jointPath','jointLocations','grid','coordinate_system','dimensionChains'}
     files=0;images=0
     def inspect(value):
@@ -120,6 +120,10 @@ def public_drawing_check(edition):
                 if p.suffix=='.json':inspect(json.loads(text))
                 if p.name=='task.json':text=json.loads(text).get('instruction','')
                 if p.name!='tool-contract.md':assert not re.search(r'裸框架|签发|下发|作业证据|见证设计',text),('Unrevised prose',p)
+                if p.name=='engineering-brief.md':
+                    assert not re.search(r'实心点|空心圆|引线指向|节点编号对应|构件编号对应|→|Explicit elastic',text),('Legend or correspondence table',p)
+                    assert not re.search(r'构件 [^\n。]*?(?:、[^\n。]*?){2,}采用材料',text),('Member property table',p)
+                    assert not re.search(r'= [-+0-9.e]+ / [0-9]+',text),('Fractional numeric value',p)
     return {'files':files,'pngs':images,'passed':True,'scope':'MM public packets: carrier allowlist, recursive geometric-key rejection, vector-text rejection, PNG dimensions and empty metadata; load positions and section dimensions remain intentional specifications.'}
 
 def audit_revision(source,edition,output):

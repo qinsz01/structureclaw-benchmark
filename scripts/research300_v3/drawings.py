@@ -2,6 +2,7 @@
 from decimal import Decimal
 from functools import lru_cache
 import math
+import re
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
@@ -130,11 +131,36 @@ def plan_groups(model):
         signature=([(ns[n]['x'],ns[n]['y'],support_kind(ns[n],True)) for n in ordered],
                    sorted((tuple(index[n] for n in e['nodes']),str(e.get('releases',{})),e['type'] in ['truss','brace']) for e in es))
         for group in groups:
-            if group['signature']==signature:break
+            if group['signature']==signature and numbering_step(group['views']+[(view,ordered)],ns) is not None:break
         else:
             group={'signature':signature,'views':[]};groups.append(group)
         group['views'].append((view,ordered))
     return groups
+
+
+def numbering_step(views,ns):
+    if len(views)<2:return None
+    base,ids=views[0];levels=sorted({n['z'] for n in ns.values()});steps=[]
+    def delta(a,b):
+        aa=re.fullmatch(r'([^0-9]*)([0-9]+)',a);bb=re.fullmatch(r'([^0-9]*)([0-9]+)',b)
+        return int(bb[2])-int(aa[2]) if aa and bb and aa[1]==bb[1] else None
+    base_es={tuple(ids.index(n) for n in e['nodes']):e['id'] for e in base[5]}
+    for view,other in views[1:]:
+        floors=levels.index(view[3])-levels.index(base[3])
+        if floors!=len(steps)+1:return None
+        nd={delta(a,b) for a,b in zip(ids,other)}
+        ed={delta(base_es[tuple(other.index(n) for n in e['nodes'])],e['id']) for e in view[5]}
+        if len(nd)!=1 or len(ed)!=1 or None in nd|ed:return None
+        step=(next(iter(nd))/floors,next(iter(ed))/floors)
+        if any(v!=int(v) for v in step) or steps and step!=steps[0]:return None
+        steps.append(tuple(map(int,step)))
+    return steps[0]
+
+
+def forward(e,ns):
+    a,b=[ns[n] for n in e['nodes']]
+    order='xyz' if e['type']=='beam' else 'zxy'
+    return tuple(a[k] for k in order)<tuple(b[k] for k in order)
 
 
 def pages(model):
@@ -225,7 +251,7 @@ def geometry_pages(model,folder,title,aliases=None,audit=False):
             length=math.dist(a,b)
             if length<1e-8:raise ValueError('Degenerate projected member '+e['id'])
             ux,uy=(b[0]-a[0])/length,(b[1]-a[1])/length;c=(a[0]*.4+b[0]*.6,a[1]*.4+b[1]*.6)
-            s.polygon([c,(c[0]-10*ux+4*uy,c[1]-10*uy-4*ux),(c[0]-10*ux-4*uy,c[1]-10*uy+4*ux)],INK,INK)
+            if not forward(e,ns):s.polygon([c,(c[0]-10*ux+4*uy,c[1]-10*uy-4*ux),(c[0]-10*ux-4*uy,c[1]-10*uy+4*ux)],INK,INK)
             for t in range(21):
                 x=a[0]+(b[0]-a[0])*t/20;y=a[1]+(b[1]-a[1])*t/20;obstacles.append((x-7,y-7,x+7,y+7))
             release_ends={**({'i':{'axial':True},'j':{'axial':True}} if e['type'] in ['truss','brace'] else {}),**e.get('releases',{})}

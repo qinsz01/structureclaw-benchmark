@@ -176,9 +176,7 @@ def project_brief(ref):
 
 def rewrite_drawing(folder,model,title,aliases=None):
     from .drawings import geometry_pages
-    from .wording import model_notes
     for path in folder.iterdir():
         if path.suffix in ['.png','.csv','.json','.dxf']:
             path.unlink()
     geometry_pages(model,folder,title,aliases)
-    write(folder/'structure-notes.md',model_notes(model))
