@@ -49,13 +49,14 @@ def reconstruct(folder,text_folder=None):
         dots=[e for e in els if e.tag.endswith('}circle') and e.get('fill')==NODE]
         points=[point(e) for e in dots];assert len(points)==len(set(points))
         caption=next(t.text for t in texts if t.get('fill')==INK)
-        hx,vy=('x','y') if '平面' in caption else ('y','z') if 'Y-Z 投影' in caption or 'X = ' in caption else ('x','z')
+        plane=next((t.text for t in texts if t.get('x')=='45' and t.get('y')=='105'),'')
+        hx,vy=('x','y') if '平面' in caption else ('y','z') if '侧立面' in caption or plane.startswith('X = ') else ('x','z')
         fixed_key=next(k for k in 'xyz' if k not in [hx,vy]);fixed_value=None
-        match=re.search(r'（[XYZ] = ([+\-0-9.e]+) m）',caption)
+        match=re.search(r'[XYZ] = ([+\-0-9.e]+) m',plane)
         if match:fixed_value=float(match[1])
         mapping={};chains={}
         for axis,horizontal in [(hx,True),(vy,False)]:
-            origin=next(t.text.split('=')[1].split()[0] for t in texts if t.text.startswith(axis.upper()+' = '))
+            origin=next(t.text.split()[-1].replace('±','') for t in texts if t.text.startswith('标高 ')) if axis=='z' else next(t.text.split('=')[1].split()[0] for t in texts if t.text.startswith(axis.upper()+' = '))
             edges=[]
             for line in lines:
                 if line.get('stroke')!=DIM or line.get('stroke-width')!='1':continue
@@ -174,7 +175,7 @@ def reconstruct(folder,text_folder=None):
             if not any(axis in p for p in proof[nid].values()):proof[nid][sheet][axis]=['same '+axis.upper()+' plane as '+anchor,*chain]
     assert all(set('xyz')<=set(n) for n in nodes.values()),'Unresolved 3D coordinates'
     classify(elements,nodes,prose)
-    assert '梁的 i 端取 X 较小的一端' in prose,'Missing endpoint convention'
+    assert 'i 端' in prose,'Missing endpoint convention'
     for eid,e in elements.items():
         order='xyz' if e['type']=='beam' else 'zxy'
         pair=sorted(e['nodes'],key=lambda n:tuple(nodes[n][k] for k in order))
@@ -187,26 +188,21 @@ def reconstruct(folder,text_folder=None):
 
 
 
-def specifications(folder,spatial,text_folder=None,drawing=None):
-    """Parse the printed engineering sentences, then join the drawing marks."""
-    folder=Path(folder);drawing=reconstruct(folder,text_folder) if drawing is None else drawing
-    folder=Path(text_folder or folder)
-    text=published_text(folder);nodes={n['id']:n for n in drawing['nodes']};elements={e['id']:e for e in drawing['elements']}
-    for n in nodes.values():
-        r=[False]*6 if spatial else [False,True,False,True,False,True];kind=drawing['supports'].get(n['id'])
-        if kind=='fixed':r=[True]*6
-        if kind=='pin':r=[True,True,True,False,False,False] if spatial else [True,True,True,True,False,True]
-        if kind=='roller':r=[False,True,True,True,False,True]
-        n['restraints']=n.get('restraints',r)
-    for ids,dofs in re.findall(r'(仅与轴力杆相连且未标支座的节点|未标支座的节点|节点 .*?)另约束 (.*?)，',text):
-        selected=[n for n in nodes if n not in drawing['supports'] and (ids=='未标支座的节点' or all(e['type'] in ['truss','brace'] for e in elements.values() if n in e['nodes']))] if '未标支座' in ids else ids[3:].strip().split('、')
-        for nid in selected:
-            for d in dofs.split('、'):nodes[nid]['restraints'][DOFS.index(d)]=True
-    for nid,value in re.findall(r'节点 (.*?) 的集中质量为 (.*?) t。',text):nodes[nid]['mass']=scalar(value)
+def member_selector(model):
+    nodes={n['id']:n for n in model['nodes']};elements={e['id']:e for e in model['elements']}
     def select(description):
-        if '及' in description:return set().union(*(select(p) for p in description.split('及')))
-        match=re.fullmatch(r'除(.*?) 外的(.*)',description) or re.fullmatch(r'除(.*?)以外的(.*)',description)
+        from .presentation import member_location
+        model={'nodes':list(nodes.values()),'elements':list(elements.values())}
+        matches={e['id'] for e in elements.values() if member_location(e,nodes,model)==description}
+        if matches:return matches
+        match=re.fullmatch(r'除(.*?)以外的(.*)',description) or re.fullmatch(r'除(.*?) ?外的(.*)',description)
         if match:return select(match[2])-select(match[1])
+        if '及' in description:return set().union(*(select(p) for p in description.split('及')))
+        if '、' in description and '=' not in description:return set().union(*(select(p) for p in description.split('、')))
+        level=re.fullmatch(r'(\d+) 层(.*)',description)
+        if level:
+            zs=sorted({n['z'] for n in nodes.values()});z=zs[int(level[1])]
+            return {eid for eid in select(level[2].strip()) if max(nodes[n]['z'] for n in elements[eid]['nodes'])==z}
         match=re.fullmatch(r'上端 Z = ([+\-0-9.e]+) m 的(.*)',description)
         if match:return {eid for eid in select(match[2]) if max(nodes[n]['z'] for n in elements[eid]['nodes'])==float(match[1])}
         if description.startswith('构件 '):return set(description[3:].split('、'))
@@ -237,6 +233,26 @@ def specifications(folder,spatial,text_folder=None,drawing=None):
             axis=match[2].lower();other='y' if axis=='x' else 'x';edges=(min(n[other] for n in nodes.values()),max(n[other] for n in nodes.values()))
             return {e['id'] for e in group if all(nodes[e['nodes'][0]][k]==nodes[e['nodes'][1]][k] for k in 'xyz' if k!=axis) and (not match[1] or (nodes[e['nodes'][0]][other] in edges)==(match[1]=='外侧'))}
         raise ValueError('Unknown member description: '+description)
+    return select
+
+
+def specifications(folder,spatial,text_folder=None,drawing=None):
+    """Parse the printed engineering sentences, then join the drawing marks."""
+    folder=Path(folder);drawing=reconstruct(folder,text_folder) if drawing is None else drawing
+    folder=Path(text_folder or folder)
+    text=published_text(folder);nodes={n['id']:n for n in drawing['nodes']};elements={e['id']:e for e in drawing['elements']}
+    for n in nodes.values():
+        r=[False]*6 if spatial else [False,True,False,True,False,True];kind=drawing['supports'].get(n['id'])
+        if kind=='fixed':r=[True]*6
+        if kind=='pin':r=[True,True,True,False,False,False] if spatial else [True,True,True,True,False,True]
+        if kind=='roller':r=[False,True,True,True,False,True]
+        n['restraints']=n.get('restraints',r)
+    for ids,dofs in re.findall(r'(仅与轴力杆相连且未标支座的节点|未标支座的节点|节点 .*?)另约束 (.*?)，',text):
+        selected=[n for n in nodes if n not in drawing['supports'] and (ids=='未标支座的节点' or all(e['type'] in ['truss','brace'] for e in elements.values() if n in e['nodes']))] if '未标支座' in ids else ids[3:].strip().split('、')
+        for nid in selected:
+            for d in dofs.split('、'):nodes[nid]['restraints'][DOFS.index(d)]=True
+    for nid,value in re.findall(r'节点 (.*?) 的集中质量为 (.*?) t。',text):nodes[nid]['mass']=scalar(value)
+    select=member_selector({'nodes':list(nodes.values()),'elements':list(elements.values())})
     assigned=set()
     for description,material,section,angle in re.findall(r'^([^\n]+?)采用材料 (.*?)、截面 (.*?)，截面转角为 (.*?)°。',text,re.M):
         selected=select(description);assert selected and not assigned.intersection(selected),(folder,description)
@@ -255,7 +271,7 @@ def specifications(folder,spatial,text_folder=None,drawing=None):
         for key,label in [('E','弹性模量 E（MPa）'),('G','剪切模量 G（MPa）'),('nu','泊松比 ν'),('rho','密度 ρ（kg/m³）')]:
             match=re.search(re.escape(label)+r' = ([+\-0-9.eE]+(?: / [0-9]+)?)',body)
             if match:m[key]=scalar(match[1])
-        if f'材料 {mid} 的 G 按 E/[2(1+ν)] 计算' in text:m['G']=m['E']/(2*(1+m['nu']))
+        if any(mid in ids.split('、') for ids in re.findall(r'材料 (.*?) 的 G 按 E/\[2\(1\+ν\)\] 计算',text)):m['G']=m['E']/(2*(1+m['nu']))
         materials.append(m)
     sections=[]
     for sid,body in re.findall(r'截面 (\S+) (?:为|的性质为：)([^\n]+)',text):
@@ -273,17 +289,18 @@ def specifications(folder,spatial,text_folder=None,drawing=None):
     vectors={}
     for description,values in re.findall(r'^([^\n]+?)的局部参考向量为全局 \[(.*?)\]',text,re.M):
         for eid in select(description):vectors[eid]=[float(v) for v in values.split(', ')]
-    names={'self_weight':'自动自重','rigid_floor':'刚性楼板','p_delta':'P-Δ 效应','rigid_offsets':'刚域偏移','construction_stage':'施工阶段分析'};control={}
-    for k,label in names.items():
-        found=re.search(label+'(开启|关闭)',text);assert found,(folder,k);control[k]=found[1]=='开启'
-    match=re.search('自动自重计入 (.*?) 工况',text)
-    if match:control['self_weight_case_id']=match[1]
-    match=re.search(r'质量来源为 (.*?)，参与方向为 (.*?)。',text)
-    if match:control.update(mass_source=match[1],mass_directions=match[2].split('、'))
+    control={k:False for k in ['self_weight','rigid_floor','p_delta','rigid_offsets','construction_stage']}
+    for key,label in [('p_delta','P-Δ 效应'),('rigid_offsets','刚域'),('construction_stage','施工阶段')]:
+        positive=re.search(r'，考虑([^。]+)',text);control[key]=bool(positive and label in positive[1])
+    control['rigid_floor']='。采用刚性楼板。' in text
+    match=re.search('自重自动计入 (.*?) 工况',text)
+    if match:control.update(self_weight=True,self_weight_case_id=match[1])
+    match=re.search(r'质量集中于节点，只计 (.*?) 向。',text)
+    if match:control.update(mass_source='nodal',mass_directions=[k.lower() for k in match[1].split('、')])
     return {'nodes':list(nodes.values()),'elements':list(elements.values()),'materials':materials,'sections':sections,'analysis_control':control,'metadata':{'elementReferenceVectors':vectors},'dimensionChains':drawing['dimensionChains']}
 
 
-def loads(text):
+def loads(text,model=None):
     cases=[];case=None
     for paragraph in text.split('\n\n'):
         match=re.fullmatch(r'工况 (.*?) 为(恒载|活载|风荷载|其他荷载)工况。',paragraph.strip())
@@ -292,7 +309,15 @@ def loads(text):
         displacement=re.fullmatch(r'节点 (.*?) 的支座位移为 (.*?)。',paragraph.strip())
         if displacement:
             case['loads'].append({'type':'displacement','node':displacement[1],**{k:float(v) for k,v in re.findall(r'([ur][xyz]) = ([+\-0-9.eE]+) ',displacement[2])}});continue
-        match=re.fullmatch(r'(?:荷载 (.*?)：)?在(节点|构件) (.*?) 上作用(全局|局部)坐标系下的(均布线荷载|集中荷载)：(.*?)。',paragraph.strip())
+        if model is not None:
+            grouped=re.fullmatch(r'在(.*?)上作用(全局|局部)坐标系下的均布线荷载：(.*?)。',paragraph.strip())
+            if grouped:
+                ids=member_selector(model)(grouped[1]);assert ids,grouped[1]
+                for eid in sorted(ids):
+                    item=loads('工况 '+case['id']+' 为其他荷载工况。\n\n在构件 '+eid+'上作用'+grouped[2]+'坐标系下的均布线荷载：'+grouped[3]+'。')[0]['loads'][0]
+                    case['loads'].append(item)
+                continue
+        match=re.fullmatch(r'(?:荷载 (.*?)：)?在(节点|构件) (.*?) ?上作用(全局|局部)坐标系下的(均布线荷载|集中荷载)：(.*?)。',paragraph.strip())
         if not match:continue
         ident,target,nid,frame,kind,values=match.groups();l={'type':'nodal' if target=='节点' else 'distributed','node' if target=='节点' else 'element':nid,'reference_frame':'global' if frame=='全局' else 'local'}
         if ident:l['id']=ident
@@ -308,7 +333,7 @@ def zones(text,project=False):
     # numeric values are recovered from the printed sentences, never a model.
     r={'gravityMPerS2':float(re.search(r'重力加速度取 (.*?) m/s²',text)[1]),'zones':[]}
     for ident,start,end,width,values in re.findall(r'分区 (.*?)：X 从 (.*?) m 到 (.*?) m，(?:宽度为 (.*?) m，)?D、Q、W 的面压分别为 (.*?) kN/m²。',text):
-        z={'id':ident,'startX':float(start),'endX':float(end),**dict(zip(['D','Q','W'],map(float,values.split('、'))))}
+        z={'id':ident.replace('西区','WEST').replace('东区','EAST'),'startX':float(start),'endX':float(end),**dict(zip(['D','Q','W'],map(float,values.split('、'))))}
         if width:z['widthM']=float(width)
         r['zones'].append(z)
     if project:

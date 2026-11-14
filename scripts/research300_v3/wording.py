@@ -42,6 +42,7 @@ def natural(text):
     }
     for a,b in replacements.items():text=text.replace(a,b)
     for a,b in {'裸框架':'框架','下发':'给出','作业证据':'求解记录','见证设计':'所选设计','真实作业':'求解作业'}.items():text=text.replace(a,b)
+    text=re.sub(r'（ +','（',text);text=re.sub(r' +）','）',text);text=re.sub(r'。 +','。',text)
     return text.strip()
 
 
@@ -55,10 +56,20 @@ def member_groups(model,ids):
         selected={e['id'] for e in selected}
         if selected and selected<=wanted:candidates.append((label,selected))
     def vertical(e):return all(ns[e['nodes'][0]][k]==ns[e['nodes'][1]][k] for k in 'xy')
+    from .presentation import floor,member_location
+    for kind,label in KINDS.items():
+        for z in sorted({max(ns[n]['z'] for n in e['nodes']) for e in es if e['type']==kind}):
+            group=[e for e in es if e['type']==kind and max(ns[n]['z'] for n in e['nodes'])==z]
+            add(floor(z,model)+'全部'+label,group)
+            other=[e for e in group if e['id'] not in wanted]
+            if len(other)==1:add('除'+member_location(other[0],ns,model)+'外的'+floor(z,model)+'全部'+label,[e for e in group if e['id'] in wanted])
+            for axis in 'xy':add(floor(z,model)+' '+axis.upper()+' 向'+label,[e for e in group if all(ns[e['nodes'][0]][k]==ns[e['nodes'][1]][k] for k in 'xyz' if k!=axis)])
+    # Single-member descriptions use the same physical position in every section.
+    for e in es:add(member_location(e,ns,model),[e])
     for kind,label in KINDS.items():
         group=[e for e in es if e['type']==kind];add('全部'+label,group)
         other={e['id'] for e in group}-wanted
-        if 0<len(other)<=2:add('除构件 '+marks(sorted(other))+' 外的全部'+label,[e for e in group if e['id'] in wanted])
+        if 0<len(other)<=2:add('除'+marks(member_location(e,ns,model) for e in group if e['id'] in other)+'外的全部'+label,[e for e in group if e['id'] in wanted])
         elif 2<len(other)<len(wanted):
             try:add('除'+member_groups(model,other)+'以外的全部'+label,[e for e in group if e['id'] in wanted])
             except ValueError:pass
@@ -100,7 +111,7 @@ def member_groups(model,ids):
             title='上端 Z = '+number(z)+' m 的全部'+label
             add(title,group)
             other={e['id'] for e in group}-wanted
-            if 0<len(other)<=2:add('除构件 '+marks(sorted(other))+' 外的'+title,[e for e in group if e['id'] in wanted])
+            if 0<len(other)<=2:add('除'+marks(member_location(e,ns,model) for e in group if e['id'] in other)+'外的'+title,[e for e in group if e['id'] in wanted])
             if kind=='beam':
                 for axis in 'xy':
                     add('上端 Z = '+number(z)+' m 的'+axis.upper()+' 向梁',[e for e in group if all(ns[e['nodes'][0]][k]==ns[e['nodes'][1]][k] for k in 'xyz' if k!=axis)])
@@ -134,11 +145,16 @@ def model_notes(model,parts=False):
         if len(group['views'])<2:continue
         levels=sorted({n['z'] for n in ns.values()});floors=[levels.index(v[0][3]) for v in group['views']];nd,ed=numbering_step(group['views'],ns)
         lines.append(f'{floors[0]}~{floors[-1]} 层共用平面图，图中标注第 {floors[0]} 层编号；每升一层，节点编号增加 {nd}，构件编号增加 {ed}，编号前缀和位数不变。各层标高见立面图。')
-    lines.append('梁的 i 端取 X 较小的一端，X 相同时取 Y 较小的一端；其余杆件的 i 端取下端，水平时也按 X、Y 从小到大确定。'+('图中仅在例外杆件上画出由 i 端指向 j 端的箭头。' if any(not forward(e,ns) for e in model['elements']) else ''))
-    if model.get('stories'):lines.append('楼层自下而上编号为 '+marks(s['id'] for s in model['stories'])+'，均不采用刚性楼板。标高及层高见立面尺寸。')
+    ends=[]
+    if 'beam' in types:ends.append('各梁 i 端在左端' if types=={'beam'} and len({n['y'] for n in model['nodes']})==1 else '各梁 i 端在 X 较小端，X 相同时取 Y 较小端')
+    others=types-{'beam'}
+    if others:ends.append(marks(KINDS[t] for t in KINDS if t in others)+'的 i 端在下端，水平杆取 X、Y 较小端')
+    lines.append('；'.join(ends)+'。'+('图中仅在例外杆件上画出由 i 端指向 j 端的箭头。' if any(not forward(e,ns) for e in model['elements']) else ''))
+
     lines=notes['材料与截面'];groups=defaultdict(list)
     for e in model['elements']:groups[(e['material'],e['section'],e.get('rotation_angle',0))].append(e['id'])
     for (mat,sec,angle),ids in groups.items():lines.append(f'{member_groups(model,ids)}采用材料 {mat}、截面 {sec}，截面转角为 {number(angle)}°。')
+    derived=[]
     for m in model['materials']:
         if m['id'] not in {e['material'] for e in model['elements']}:continue
         label={'steel':'钢材','concrete':'混凝土'}.get(m.get('type'),'弹性材料')
@@ -147,8 +163,9 @@ def model_notes(model,parts=False):
         values='；'.join(label+' = '+number(m[k]) for k,label in fields.items() if k in m)
         lines.append(f'材料 {m["id"]} 为{grade+label}，{values}。')
         if 'G' in m and 'nu' in m and math.isclose(m['G'],m['E']/(2*(1+m['nu'])),rel_tol=1e-15,abs_tol=0):
-            lines.append(f'材料 {m["id"]} 的 G 按 E/[2(1+ν)] 计算，所列 G 为舍入核对值。')
+            derived.append(m['id'])
 
+    if derived:lines.append('材料 '+marks(derived)+' 的 G 按 E/[2(1+ν)] 计算，所列 G 为舍入核对值。')
     for sec in model['sections']:
         if sec['id'] not in {e['section'] for e in model['elements']}:continue
         shape=sec.get('shape',{});props=sec.get('properties',{})
@@ -161,7 +178,8 @@ def model_notes(model,parts=False):
     for v,ids in vectors.items():lines.append(f'{member_groups(model,ids)}的局部参考向量为全局 [{", ".join(number(x) for x in v)}]。')
     lines=notes['支座与连接']
     if not spatial:lines.append('所有节点均约束 uy、rx、rz，平面内约束按图示支座采用。')
-    lines.append('梁柱连接未注明释放时为刚接；桁架杆和斜撑只传轴力，可受拉也可受压。')
+    if types&{'beam','column'}:lines.append(('梁柱连接' if types>={'beam','column'} else '梁端连接' if 'beam' in types else '柱端连接')+'未注明释放时为刚接。')
+    if types&{'truss','brace'}:lines.append(marks(KINDS[t] for t in KINDS if t in types&{'truss','brace'})+'只传轴力，可受拉也可受压。')
     extra=defaultdict(list);unmarked=[]
     for n in model['nodes']:
         if support_kind(n,spatial):continue
@@ -175,31 +193,41 @@ def model_notes(model,parts=False):
     lines=notes['分析要求']
     for n in model['nodes']:
         if 'mass' in n:lines.append(f'节点 {n["id"]} 的集中质量为 {number(n["mass"])} t。')
-    control=model.get('analysis_control',{});names={'self_weight':'自动自重','rigid_floor':'刚性楼板','p_delta':'P-Δ 效应','rigid_offsets':'刚域偏移','construction_stage':'施工阶段分析'}
-    lines.append('分析设置：'+'；'.join(names[k]+('开启' if v else '关闭') for k,v in control.items() if k in names)+'。')
-    if control.get('mass_source'):lines.append('质量来源为 '+control['mass_source']+'，参与方向为 '+marks(control['mass_directions'])+'。')
-    if control.get('self_weight_case_id'):lines.append('自动自重计入 '+control['self_weight_case_id']+' 工况。')
+    control=model.get('analysis_control',{})
+    disabled=[label for k,label in [('p_delta','P-Δ 效应'),('rigid_offsets','刚域'),('construction_stage','施工阶段')] if not control.get(k)]
+    enabled=[label for k,label in [('p_delta','P-Δ 效应'),('rigid_offsets','刚域'),('construction_stage','施工阶段')] if control.get(k)]
+    analysis=('按线弹性小位移分析' if control.get('mass_source') else '按线弹性小位移静力分析')+('，不考虑'+marks(disabled) if disabled else '')+('，考虑'+marks(enabled) if enabled else '')
+    analysis+='，自重'+('自动计入 '+control.get('self_weight_case_id','D')+' 工况' if control.get('self_weight') else '不自动计入')+'。'
+    if spatial and (len({n['z'] for n in model['nodes']})>2 or control.get('rigid_floor')):analysis+=('采用' if control.get('rigid_floor') else '不采用')+'刚性楼板。'
+    lines.append(analysis)
+    if control.get('mass_source'):lines.append('质量集中于节点，只计 '+marks(k.upper() for k in control['mass_directions'])+' 向。')
     return notes if parts else '\n\n'.join('## '+k+'\n\n'+'\n\n'.join(v) for k,v in notes.items())+'\n'
 
 
-def load_notes(cases):
+def load_notes(cases,model=None):
     lines=[]
     labels={'fx':'Fx','fy':'Fy','fz':'Fz','mx':'Mx','my':'My','mz':'Mz','wx':'wx','wy':'wy','wz':'wz'}
     for case in cases:
         kind={'dead':'恒载','live':'活载','wind':'风荷载','other':'其他荷载'}[case.get('type','other')]
         lines.append(f'工况 {case["id"]} 为{kind}工况。')
+        grouped=[]
         for load in case['loads']:
-            kind=load['type']
+            signature={k:v for k,v in load.items() if k not in ['id','node','element']}
+            for sig,items in grouped:
+                if sig==signature and load['type']=='distributed' and model is not None and not {'start','end'}&load.keys():items.append(load);break
+            else:grouped.append((signature,[load]))
+        for signature,items in grouped:
+            load=items[0];kind=load['type']
             if kind=='displacement':
                 lines.append('节点 '+load['node']+' 的支座位移为 '+ '，'.join(k+' = '+number(v)+(' rad' if k.startswith('r') else ' m') for k,v in load.items() if k in DOFS)+'。');continue
-            target='节点 '+load['node'] if kind=='nodal' else '构件 '+load['element'];components=[]
+            target='节点 '+load['node'] if kind=='nodal' else member_groups(model,[l['element'] for l in items]) if model is not None else '构件 '+load['element'];components=[]
             for k,label in labels.items():
                 if k in load:
                     unit='kN/m' if k.startswith('w') else 'kN·m' if k.startswith('m') else 'kN';components.append(label+' = '+number(load[k])+' '+unit)
             frame='全局' if load.get('reference_frame','global')=='global' else '局部'
             extent=''
             if 'start' in load or 'end' in load:extent=f'，沿杆件从 {number(load.get("start",0))} m 到 '+(number(load['end'])+' m' if 'end' in load else 'j 端')
-            lines.append(('荷载 '+load['id']+'：' if 'id' in load else '')+'在'+target+' 上作用'+frame+'坐标系下的'+('均布线荷载' if kind=='distributed' else '集中荷载')+'：'+'，'.join(components)+extent+'。')
+            lines.append((('荷载 '+load['id']+'：' if 'id' in load else '') if model is None else '')+'在'+target+'上作用'+frame+'坐标系下的'+('均布线荷载' if kind=='distributed' else '集中荷载')+'：'+'，'.join(components)+extent+'。')
     return '\n\n'.join(lines)+'\n'
 
 
@@ -227,7 +255,9 @@ def combination_notes(combinations):
 
 
 def floor_notes(metadata):
-    return '\n\n'.join(f'第 {f["level"]} 层的 {f["case"]} 工况楼面面压为 {number(f["pressureKNPerM2"])} kN/m²，沿全局 -Z 作用，只分配给 X 向梁；受荷宽度为相邻保留 Y 向跨宽的一半之和。换算后的线荷载已列入上述工况，不重复施加。' for f in metadata.get('floorAreaLoads',[]))
+    lines=[f'第 {f["level"]} 层的 {f["case"]} 工况楼面面压为 {number(f["pressureKNPerM2"])} kN/m²，沿全局 -Z 作用，只分配给 X 向梁；受荷宽度为相邻保留 Y 向跨宽的一半之和。' for f in metadata.get('floorAreaLoads',[])]
+    if lines:lines.append('换算后的线荷载已列入上述工况，不重复施加。')
+    return '\n\n'.join(lines)
 
 
 def report_notes(task):

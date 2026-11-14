@@ -13,7 +13,8 @@ FONT='/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf'
 CJK='/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc'
 DOFS=['ux','uy','uz','rx','ry','rz']
 def number(v):return format(v,'.12g')
-def difference(a,b):return str(Decimal(str(b))-Decimal(str(a))).rstrip('0').rstrip('.') if '.' in str(Decimal(str(b))-Decimal(str(a))) else str(Decimal(str(b))-Decimal(str(a)))
+def difference(a,b):return number(float(Decimal(str(b))-Decimal(str(a))))
+
 @lru_cache(maxsize=None)
 def face(size,cjk=False):return ImageFont.truetype(CJK if cjk else FONT,size)
 def overlaps(a,b,pad=3):return a[0]<b[2]+pad and b[0]<a[2]+pad and a[1]<b[3]+pad and b[1]<a[3]+pad
@@ -89,14 +90,18 @@ def support(sheet,p,kind):
 def views(model):
     ns={n['id']:n for n in model['nodes']};elements=model['elements'];spatial=model['coordinate_system']['dimension']=='3d'
     if not spatial:
-        bearings=sorted([n for n in ns.values() if n['id'] in ['S0','S1','S2','S3']],key=lambda n:n['x'])
-        if len(bearings)==4:
-            result=[]
-            for a,b in zip(bearings,bearings[1:]):
-                ids=[n['id'] for n in ns.values() if a['x']-1e-10<=n['x']<=b['x']+1e-10]
-                result.append(('x','z','y',a['y'],ids,[e for e in elements if set(e['nodes'])<=set(ids)]))
-            return result
         return [('x','z','y',model['nodes'][0]['y'],list(ns),elements)]
+    corners=sorted({(n['x'],n['y']) for n in ns.values()})
+    levels=sorted({n['z'] for n in ns.values()})
+    if len(corners)==3 and len(ns)==3*len(levels):
+        a=min(corners);b=max(corners,key=lambda p:p[0]);c=next(p for p in corners if p not in [a,b]);corners=[a,b,c];result=[]
+        for z in levels[1:]:
+            ids=[n['id'] for n in ns.values() if n['z']==z]
+            result.append(('x','y','z',z,ids,[e for e in elements if set(e['nodes'])<=set(ids)]))
+        for i,j in [(0,1),(1,2),(2,0)]:
+            ids=[n['id'] for n in ns.values() if (n['x'],n['y']) in [corners[i],corners[j]]]
+            result.append(('s','z','side',(corners[i],corners[j],chr(65+i),chr(65+j)),ids,[e for e in elements if set(e['nodes'])<=set(ids)]))
+        return result
     result=[];covered=set()
     for hx,vy,fixed in [('x','y','z'),('x','z','y'),('y','z','x')]:
         for value in sorted({n[fixed] for n in ns.values()}):
@@ -163,33 +168,47 @@ def forward(e,ns):
     return tuple(a[k] for k in order)<tuple(b[k] for k in order)
 
 
-def pages(model):
-    ns={n['id']:n for n in model['nodes']};groups=plan_groups(model)
-    omitted={v[0][3] for g in groups for v in g['views'][1:]}
+def view_groups(model,visible=None):
+    ns={n['id']:n for n in model['nodes']};groups=[]
     for view in views(model):
         hx,vy,fixed,value,ids,es=view
-        if fixed=='z' and value in omitted:continue
-        pending=[(ids,es)]
-        while pending:
-            ids,es=pending.pop(0)
-            if (len(ids)>20 or len(es)>30) and len(es)>1:
-                axis=max([hx,vy],key=lambda k:len({ns[n][k] for n in ids}))
-                ordered=sorted(es,key=lambda e:(sum(ns[n][axis] for n in e['nodes']),e['id']))
-                for part in [ordered[:len(es)//2],ordered[len(es)//2:]]:
-                    selected=set(n for e in part for n in e['nodes'])
-                    pending.append(([n for n in ids if n in selected],part))
-                isolated=[n for n in ids if not any(n in e['nodes'] for e in es)]
-                if isolated:pending.append((isolated,[]))
-                continue
-            yield hx,vy,fixed,value,ids,es
+        if fixed=='z' and not es:continue
+        coordinates=lambda n:(ns[n][hx],ns[n][vy])
+        if hx=='s':groups.append(([view],None,True));continue
+        ordered=sorted(ids,key=coordinates);index={n:i for i,n in enumerate(ordered)}
+        signature=(hx,vy,[(coordinates(n),support_kind(ns[n],True) if vy=='z' else None) for n in ordered],sorted((tuple(index[n] for n in e['nodes']),str(e.get('releases',{})),e['type']) for e in es))
+        if fixed=='z':
+            # Elevation is omitted from a plan signature; every plan dimension remains.
+            pass
+        mark_nodes=set(ids)-{n for v in views(model) if v[1]=='z' for n in v[4]} if fixed=='z' and visible and visible.get('nodes') is not None else set(ids)
+        has_marks=visible is None or any(visible.get(k) is None or set(mark_nodes if k=='nodes' else [e['id'] for e in es])&visible[k] for k in ['nodes','elements'])
+        for old,old_signature,old_marks in groups:
+            if signature==old_signature and not has_marks and not old_marks:old.append(view);break
+        else:groups.append(([view],signature,has_marks))
+    return [g if isinstance(g,list) else g[0] for g in groups]
+
+
+def pages(model):
+    for group in view_groups(model):yield group[0]
+
+
+def elevation(value):
+    if value==0:return '±0.000'
+    label=number(value);return label+('.000' if '.' not in label else '0'*max(0,3-len(label.split('.')[1])))
 
 
 def geometry_pages(model,folder,title,aliases=None,audit=False,visible=None):
     folder=Path(folder);folder.mkdir(parents=True,exist_ok=True);ns={n['id']:n for n in model['nodes']};spatial=model['coordinate_system']['dimension']=='3d';files=[]
     def draw(view,index):
         hx,vy,fixed,value,ids,elements=view
-        nodes=[ns[n] for n in ids];xs=sorted({n[hx] for n in nodes});ys=sorted({n[vy] for n in nodes});dx=xs[-1]-xs[0];dy=ys[-1]-ys[0]
-        scale=min(1050/dx if dx else math.inf,950/dy if dy else math.inf)
+        nodes=[ns[n] for n in ids]
+        def abscissa(n):
+            if hx!='s':return n[hx]
+            a,b,_,_=value;length=math.dist(a,b);result=((n['x']-a[0])*(b[0]-a[0])+(n['y']-a[1])*(b[1]-a[1]))/length
+            return 0. if abs(result)<1e-12 else result
+        xs=sorted({abscissa(n) for n in nodes});ys=sorted({n[vy] for n in nodes});dx=xs[-1]-xs[0];dy=ys[-1]-ys[0]
+        dense=dy and min((b-a for a,b in zip(ys,ys[1:])),default=dy)*min(1050/dx if dx else math.inf,1250/dy)<45
+        scale=min((730 if dense else 1050)/dx if dx else math.inf,1250/dy if dy else math.inf)
         lanes=[];positions=[]
         for a,b in zip(xs,xs[1:]):
             mid=(a+b-2*xs[0])*scale/2;w=face(28).getlength(difference(a,b));span=(mid-w/2-8,mid+w/2+8)
@@ -198,22 +217,30 @@ def geometry_pages(model,folder,title,aliases=None,audit=False,visible=None):
             else:lane=len(lanes);lanes.append([])
             lanes[lane].append(span);positions.append(lane)
         bottom=230+48*len(lanes)
-        width=1900;height=max(850,math.ceil(dy*scale+340+bottom));s=Sheet(width,height)
-        left,base=520,height-bottom
-        def point(n):return left+(n[hx]-xs[0])*scale,base-(n[vy]-ys[0])*scale
-        caption=title+' '+('平面图' if vy=='y' else '立面图')+f' {index:02}'
-        if value is not None:
-            caption+=f'（{fixed.upper()} = {number(value)} m）'
-        else:caption+=f'（{hx.upper()}-Z 投影）'
-        if fixed=='z':
-            group=next(g for g in plan_groups(model) if g['views'][0][0][3]==value)
-            if len(group['views'])>1:
-                levels=sorted({n['z'] for n in ns.values()});floors=[levels.index(v[0][3]) for v in group['views']]
-                caption=title+f' {floors[0]}~{floors[-1]} 层平面 {index:02}（Z = {number(value)} m）'
+        width=2000;height=max(850,math.ceil(dy*scale+340+bottom));s=Sheet(width,height)
+        left,base=(1110 if dense else 520),height-bottom
+        def point(n):return left+(abscissa(n)-xs[0])*scale,base-(n[vy]-ys[0])*scale
+        group=next(g for g in groups if g[0]==view)
+        all_axes={k:sorted({n[k] for n in ns.values()}) for k in 'xyz'}
+        levels=all_axes['z']
+        if fixed=='side':caption=value[2]+'~'+value[3]+' 侧面立面图'
+        elif fixed=='z':
+            floors=[levels.index(v[3]) for v in group]
+            caption=(str(floors[0])+'~'+str(floors[-1])+' 层' if len(group)>1 else '屋面' if value==levels[-1] else str(floors[0])+' 层')+'平面图'
+        elif value is None:caption='空间杆件'+('正' if hx=='x' else '侧')+'立面图'
+        elif spatial:
+            labels=[str(all_axes[fixed].index(v[3])+1) if fixed=='x' else chr(65+all_axes[fixed].index(v[3])) for v in group]
+            caption=(labels[0]+'~'+labels[-1] if len(labels)>1 else labels[0])+' 轴立面图'+('（各轴相同）' if len(labels)>1 else '')
+        else:caption='梁布置图' if all(e['type']=='beam' for e in elements) else '桁架立面图' if all(e['type'] in ['truss','brace'] for e in elements) else '框架立面图'
         s.text((45,55),caption,30,INK,True)
+        # The origins are ordinary drawing annotations, separate from the title.
+        if fixed in 'xyz' and value is not None:s.text((45,105),fixed.upper()+' = '+number(value)+' m',28,DIM)
         s.text((left,base+70),hx.upper()+' = '+number(xs[0])+' m',28,DIM)
-        origin=vy.upper()+' = '+number(ys[0])+' m'
-        s.text((left-face(28).getlength(origin)-55,base+70),origin,28,DIM)
+        if vy=='z':
+            origin='标高 '+elevation(ys[0]);s.text((left-260,base-55),origin,28,DIM,True)
+            s.polygon([(left-70,base),(left-52,base-12),(left-88,base-12)],DIM)
+        else:
+            origin=vy.upper()+' = '+number(ys[0])+' m';s.text((left-face(28).getlength(origin)-55,base+70),origin,28,DIM)
         for axis,vals in [(hx,xs),(vy,ys)]:
             for j,(a,b) in enumerate(zip(vals,vals[1:])):
                 label=difference(a,b);horizontal=axis==hx
@@ -227,24 +254,35 @@ def geometry_pages(model,folder,title,aliases=None,audit=False,visible=None):
                     label_width=face(28).getlength(label)
                     yy=(pa+pb)/2+10
                     for lane in range(8):
-                        level=450-lane*(label_width+28)
+                        level=left-70-lane*(label_width+28)
                         box=(level-label_width-12,yy-28,level-12,yy+4)
                         if box[0]>=15 and not any(overlaps(box,bb,3) for bb in s.boxes):break
-                    else:raise ValueError('Vertical dimensions need a detail sheet')
+                    else:raise ValueError(('Vertical dimensions need space',label,xs,ys,left,s.boxes))
                     s.line((level-7,pa),(left-70,pa),DIM,1);s.line((level-7,pb),(left-70,pb),DIM,1);s.line((level,pa),(level,pb),DIM,1)
                     for y in [pa,pb]:s.line((level-6,y+5),(level+6,y-5),DIM,2)
                     s.text((level-label_width-12,yy),label,28,DIM)
-        if spatial:
+        tower_plan=vy=='y' and len({(n['x'],n['y']) for n in ns.values()})==3
+        if tower_plan:
+            corners=sorted(nodes,key=lambda n:n['x']);corners=[corners[0],corners[-1],corners[1]]
+            for j,n in enumerate(corners):
+                x,y=point(n);cx,cy=(x-65,y) if j==0 else (x+65,y) if j==1 else (x,y-65)
+                label=chr(65+j);s.circle((cx,cy),30,'#999999');s.text((cx-face(28).getlength(label)/2,cy+9),label,28,'#777777')
+        if spatial and not tower_plan:
             for axis,vals in [(hx,xs),(vy,ys)]:
-                previous=-math.inf
-                for j,v in enumerate(vals,1):
+                for j,v in enumerate(vals):
                     pos=(v-vals[0])*scale
-                    if pos-previous<85:continue
-                    previous=pos
                     if axis==hx:
-                        x=left+pos;s.line((x,215),(x,base+50),'#dddddd',1);s.circle((x,195),28,'#999999');s.text((x-24,204),axis.upper()+str(j),28,'#777777')
+                        x=left+pos
+                        label=(value[2+j] if hx=='s' else str(all_axes[axis].index(v)+1) if axis=='x' else chr(65+all_axes[axis].index(v)))
+                        s.line((x,215),(x,base+50),'#dddddd',1);s.circle((x,195),30,'#999999')
+                        s.text((x-face(28).getlength(label)/2,204),label,28,'#777777')
+                    elif axis=='y':
+                        y=base-pos;label=chr(65+all_axes[axis].index(v));s.line((left-50,y),(width-140,y),'#dddddd',1);s.circle((width-110,y),30,'#999999');s.text((width-110-face(28).getlength(label)/2,y+9),label,28,'#777777')
                     else:
-                        y=base-pos;s.line((left-50,y),(width-140,y),'#dddddd',1);s.circle((width-110,y),28,'#999999');s.text((width-134,y+9),axis.upper()+str(j),28,'#777777')
+                        y=base-pos;label=elevation(v)
+                        if j==0:continue
+                        s.line((left-40,y),(width-220,y),'#dddddd',1)
+                        s.polygon([(width-200,y),(width-182,y-12),(width-218,y-12)],DIM);s.text((width-175,y-8),label,28,DIM)
         obstacles=[]
         for e in elements:
             a,b=[point(ns[n]) for n in e['nodes']];s.line(a,b)
@@ -260,28 +298,17 @@ def geometry_pages(model,folder,title,aliases=None,audit=False,visible=None):
                     sign=1 if end=='i' else -1;p=a if end=='i' else b;s.circle((p[0]+sign*ux*12,p[1]+sign*uy*12),5,INK)
         for n in nodes:
             p=point(n);s.circle(p,4,NODE,NODE);kind=support_kind(n,spatial)
-            if kind:support(s,p,kind);obstacles.append((p[0]-25,p[1],p[0]+25,p[1]+52))
+            if kind and (vy=='z' or not any(g[0][1]=='z' for g in groups)):support(s,p,kind);obstacles.append((p[0]-25,p[1],p[0]+25,p[1]+52))
         for n in nodes:
+            if fixed=='z' and visible and visible.get('nodes') is not None and any(n['id'] in v[4] for v in views(model) if v[1]=='z'):continue
             if visible is None or visible.get('nodes') is None or n['id'] in visible['nodes']:s.label(point(n),n['id']+('/'+aliases[n['id']] if aliases and n['id'] in aliases else ''),28,NODE,obstacles)
         for e in elements:
             if visible is not None and visible.get('elements') is not None and e['id'] not in visible['elements']:continue
             a,b=[point(ns[n]) for n in e['nodes']];s.label((a[0]*.63+b[0]*.37,a[1]*.63+b[1]*.37),e['id'],28,MARK,obstacles)
         return s
-    pending=list(pages(model))
-    while pending:
-        view=pending.pop(0);index=len(files)+1
-        try:s=draw(view,index)
-        except ValueError:
-            hx,vy,fixed,value,ids,es=view
-            if len(es)<=1:raise
-            axis=max([hx,vy],key=lambda k:len({ns[n][k] for n in ids}))
-            ordered=sorted(es,key=lambda e:(sum(ns[n][axis] for n in e['nodes']),e['id']))
-            parts=[]
-            for group in [ordered[:len(es)//2],ordered[len(es)//2:]]:
-                selected=set(n for e in group for n in e['nodes'])
-                parts.append((hx,vy,fixed,value,[n for n in ids if n in selected],group))
-            pending=parts+pending
-            continue
+    groups=view_groups(model,visible)
+    for group in groups:
+        view=group[0];index=len(files)+1;s=draw(view,index)
         filename=f'drawing-{index:02}.png';render(s.root,folder/filename)
         if audit:s.save(folder/f'drawing-{index:02}.svg')
         files.append(filename)
@@ -300,7 +327,12 @@ def render(root,output):
         elif tag=='circle':
             x,y,r=[float(a[k]) for k in ['cx','cy','r']];d.ellipse((x-r,y-r,x+r,y+r),fill=None if fill=='none' else fill,outline=color,width=w)
         elif tag=='polygon':d.polygon([tuple(map(float,p.split(','))) for p in a['points'].split()],fill=None if fill=='none' else fill,outline=color,width=w)
-        elif tag=='text':d.text((float(a['x']),float(a['y'])),el.text,font=face(int(a['font-size']),a['font-family'].startswith('Noto')),fill=fill,anchor='ls')
+    # Dimension extensions stop at lettering, as on a drafted sheet.
+    for el in root:
+        if not el.tag.endswith('text'):continue
+        a=el.attrib;p=(float(a['x']),float(a['y']));font=face(int(a['font-size']),a['font-family'].startswith('Noto'))
+        box=d.textbbox(p,el.text,font=font,anchor='ls');d.rectangle((box[0]-3,box[1]-2,box[2]+3,box[3]+2),fill='white')
+        d.text(p,el.text,font=font,fill=a['fill'],anchor='ls')
     assert max(im.size)<=2000,im.size
     for el in root:
         if not el.tag.endswith('text'):continue

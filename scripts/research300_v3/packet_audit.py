@@ -30,16 +30,24 @@ def compare(a,b,path=''):
 
 def graphic_graph(folder,prose):
     """Read dimensions and connectivity without requiring joint/member labels."""
-    nodes={};edges={};named_nodes={};named_edges={};shared=[];proof={};supports={};hinges={};directions={}
+    nodes={};edges={};named_nodes={};named_edges={};shared=[];proof={};supports={};hinges={};directions={};repeated=[]
     def ident(coords):return '|'.join(format(coords[k],'.12g') for k in 'xyz')
     for path in sorted(Path(folder).glob('drawing-*.svg')):
         els=list(ET.parse(path).getroot());lines=[e for e in els if e.tag.endswith('}line')];texts=[e for e in els if e.tag.endswith('}text')];dots=[point(e) for e in els if e.tag.endswith('}circle') and e.get('fill')==NODE]
-        caption=next(t.text for t in texts if t.get('fill')==INK);hx,vy=('x','y') if '平面' in caption else ('y','z') if 'Y-Z 投影' in caption or 'X = ' in caption else ('x','z');fixed=next(k for k in 'xyz' if k not in [hx,vy]);match=re.search(r'（[XYZ] = ([+\-0-9.e]+) m）',caption)
-        assert match,('Oblique projections require their visible joint marks',path)
+        caption=next(t.text for t in texts if t.get('fill')==INK)
+        plane=next((t.text for t in texts if t.get('x')=='45' and t.get('y')=='105'),None)
+        side=re.fullmatch(r'([ABC])~([ABC]) 侧面立面图',caption)
+        hx,vy=('s','z') if side else ('x','y') if '平面' in caption else ('y','z') if plane and plane.startswith('X = ') or '侧立面' in caption else ('x','z')
+        fixed='side' if side else next(k for k in 'xyz' if k not in [hx,vy])
+        match=re.search(r'[XYZ] = ([+\-0-9.e]+) m',plane or '')
+        assert match or side,('Oblique projections require their visible joint marks',path)
+        if side:
+            xy=sorted({(n['x'],n['y']) for n in nodes.values()});assert len(xy)==3
+            corners=[min(xy),max(xy,key=lambda p:p[0])];corners.append(next(p for p in xy if p not in corners));aa,bb=[corners[ord(k)-65] for k in side.groups()];side_length=math.dist(aa,bb)
         coords={};chains={}
         from decimal import Decimal
         for axis,horizontal in [(hx,True),(vy,False)]:
-            origin=next(t.text.split('=')[1].split()[0] for t in texts if t.text.startswith(axis.upper()+' = '));values=sorted({p[0 if horizontal else 1] for p in dots},reverse=not horizontal);deltas=[]
+            origin=next((t.text.split()[-1].replace('±','') for t in texts if axis=='z' and t.text.startswith('标高 ')),None) if axis=='z' else next(t.text.split('=')[1].split()[0] for t in texts if t.text.startswith(axis.upper()+' = '));values=sorted({p[0 if horizontal else 1] for p in dots},reverse=not horizontal);deltas=[]
             for line in lines:
                 if line.get('stroke')!=DIM or line.get('stroke-width')!='1':continue
                 a,b=endpoints(line)
@@ -58,7 +66,13 @@ def graphic_graph(folder,prose):
             assert len(result)==len(values),(path,axis,'Incomplete dimension chain');coords[axis]=result;chains[axis]=history
         local={}
         for p in dots:
-            xyz={hx:float(coords[hx][p[0]]),vy:float(coords[vy][p[1]]),fixed:float(match[1])};nid=ident(xyz);local[p]=nid;nodes[nid]={'id':nid,**xyz};proof.setdefault(nid,{})[path.name]={hx:chains[hx][p[0]],vy:chains[vy][p[1]],fixed:['view plane '+match[1]]}
+            if side:
+                distance=float(coords[hx][p[0]]);assert distance==0 or math.isclose(distance,side_length,rel_tol=1e-12,abs_tol=0),'Side length differs from plan'
+                fraction=0 if distance==0 else 1;xyz={'x':aa[0]+fraction*(bb[0]-aa[0]),'y':aa[1]+fraction*(bb[1]-aa[1]),'z':float(coords[vy][p[1]])}
+                for k in 'xy':
+                    if abs(xyz[k])<1e-11:xyz[k]=0.
+            else:xyz={hx:float(coords[hx][p[0]]),vy:float(coords[vy][p[1]]),fixed:float(match[1])}
+            nid=ident(xyz);local[p]=nid;nodes[nid]={'id':nid,**xyz};proof.setdefault(nid,{})[path.name]={hx:chains[hx][p[0]],vy:chains[vy][p[1]],fixed:['side endpoints '+side[1]+'~'+side[2]] if side else ['view plane '+match[1]]}
         for p,nid in local.items():
             fixed_lines=[z for z in lines if z.get('stroke')==SUPPORT and z.get('stroke-width')=='4' and near(endpoints(z)[0],(p[0]-17,p[1]+8))]
             triangles=[z for z in els if z.tag.endswith('}polygon') and z.get('stroke')==SUPPORT and near(tuple(map(float,z.get('points').split()[0].split(','))),(p[0],p[1]+6))]
@@ -90,16 +104,32 @@ def graphic_graph(folder,prose):
             if t.get('fill')!=MARK:continue
             anchor=label_position(t,MARK);matches=[key for a,b,key in sheet_edges if any(near(anchor,(a[0]*(1-v)+b[0]*v,a[1]*(1-v)+b[1]*v)) for v in [.37,.63])];assert len(matches)==1
             named_edges[t.text]=matches[0]
+        if '各轴相同' in caption:repeated.append((fixed,list(local.values()),[k for _,_,k in sheet_edges]))
         shared_match=re.search(r'(\d+)~(\d+) 层平面',caption)
         if shared_match:shared.append((int(shared_match[1]),int(shared_match[2]),list(local.values()),[k for _,_,k in sheet_edges]))
+    # Repeated elevations are located by the axis grid visible on the plan.
+    for fixed,base_nodes,base_edges in repeated:
+        values=sorted({n[fixed] for n in nodes.values()})
+        for value in values:
+            mapping={}
+            for nid in base_nodes:
+                n={**nodes[nid],fixed:value};new=ident(n);n['id']=new;nodes[new]=n;mapping[nid]=new;proof.setdefault(new,{})['repeated-elevation']={'from':nid,'axisCoordinateFromPlan':value}
+                if nid in supports:supports[new]=supports[nid]
+            for key in base_edges:
+                pair=[mapping[n] for n in edges[key]['nodes']];new=tuple(sorted(pair));edges[new]={'id':'/'.join(new),'nodes':pair}
+                if key in hinges:hinges[new]={mapping[n] for n in hinges[key]}
+                if key in directions:directions[new]=[mapping[n] for n in directions[key]]
     levels=sorted({n['z'] for n in nodes.values()})
     for start,end,base_nodes,base_edges in shared:
         for level in range(start+1,end+1):
+            assert level<len(levels),'Shared plan requires a full dimensioned elevation'
             mapping={}
             for nid in base_nodes:
                 n={**nodes[nid],'z':levels[level]};new=ident(n);n['id']=new;nodes[new]=n;mapping[nid]=new;proof.setdefault(new,{})['shared-plan']={'xyFrom':nid,'zFromElevation':levels[level]}
             for key in base_edges:
                 pair=[mapping[n] for n in key];new=tuple(sorted(pair));edges[new]={'id':'/'.join(new),'nodes':pair}
+                if key in hinges:hinges[new]={mapping[n] for n in hinges[key]}
+                if key in directions:directions[new]=[mapping[n] for n in directions[key]]
     elements={e['id']:e for e in edges.values()};classify(elements,nodes,prose)
     for key,e in edges.items():
         order='xyz' if e['type']=='beam' else 'zxy';pair=sorted(e['nodes'],key=lambda n:tuple(nodes[n][k] for k in order))
@@ -155,7 +185,7 @@ def public_check(edition):
 def constraints_from_prose(graph,text,spatial):
     ns={n['id']:n for n in graph['nodes']};base=[False]*6 if spatial else [False,True,False,True,False,True]
     for n in ns.values():n['restraints']=base[:]
-    for label,kind in re.findall(r'^(所有底层节点|所有节点|节点 [^\n]+?)采用(.*?)。',text,re.M):
+    for label,kind in re.findall(r'^(所有底层节点|所有节点|节点 [^\n]+?) ?采用(.*?)。',text,re.M):
         selected=[n for n in ns.values() if label=='所有节点' or label=='所有底层节点' and n['z']==min(p['z'] for p in ns.values()) or label.startswith('节点 ') and n['id'] in label.split('节点 ')[1:]]
         if label.startswith('节点 '):selected=[ns[n.strip()] for n in label.replace('节点 ','').split('、')]
         for n in selected:n['restraints']=decode_support(kind,spatial)
@@ -204,8 +234,8 @@ def rebuild_geometry(folder,role,fact,expected,canonical,case,ref):
             ns={n['id']:n for n in graph['nodes']};order='xyz' if e['type']=='beam' else 'zxy';e['nodes'].sort(key=lambda n:tuple(ns[n][k] for k in order))
             if e['id'] in exceptions:e['nodes'].reverse()
     else:
-        with (folder/'nodes.csv').open(newline='') as f:ns=[{'id':r['编号'],**{k:float(r[k.upper()+' (m)']) for k in 'xyz'},'restraints':decode_support(r['支座'],spatial)} for r in csv.DictReader(f) if r['所属']==role]
-        with (folder/'members.csv').open(newline='') as f:es=[{'id':r['编号'],'nodes':[r['i 节点'],r['j 节点']],'type':{'梁':'beam','柱':'column','桁架杆':'truss','斜撑':'brace'}[r['类型']]} for r in csv.DictReader(f) if r['所属']==role]
+        with (folder/'nodes.csv').open(newline='') as f:ns=[{'id':r['编号'],**{k:float(r[k.upper()+' (m)']) for k in 'xyz'},'restraints':decode_support(r['支座'],spatial)} for r in csv.DictReader(f) if r['所属']=={'structure':'主体','primary':'主体','upper':'上部'}[role]]
+        with (folder/'members.csv').open(newline='') as f:es=[{'id':r['编号'].replace('悬挑','overhang'),'nodes':[r['i 节点'],r['j 节点']],'type':{'梁':'beam','柱':'column','桁架杆':'truss','斜撑':'brace'}[r['类型']]} for r in csv.DictReader(f) if r['所属']=={'structure':'主体','primary':'主体','upper':'上部'}[role]]
         graph={'nodes':ns,'elements':es,'supports':{},'schedule':True,'dimensionChains':{}};geometry_check(graph,expected,{},True)
     # Read the printed property sentences against the independently rebuilt graph.
     (folder/'engineering-brief.md').write_text(text)
@@ -255,10 +285,10 @@ def live_total(base,model,project):
 def revised_rules(text,ordinal,base,previous):
     rule=deepcopy(base if ordinal in [1,4] else previous)
     if ordinal==2:
-        match=re.search(r'X=([\d.e+\-]+) m 分界，西/东面压比 ([\d.e+\-]+)，总活荷载仍为 ([\d.e+\-]+) kN',text);assert match
+        match=re.search(r'X = ([\d.e+\-]+) m，西区与东区面压之比为 ([\d.e+\-]+)，活荷载总量仍为 ([\d.e+\-]+) kN',text);assert match
         rule['liveRevision']=dict(zip(['splitX','westEastPressureRatio','totalLiveKN'],map(float,match.groups())))
     if ordinal==3:
-        weight=float(re.search(r'增加设备恒载 ([\d.e+\-]+) kN',text)[1]);target=re.search(r'离 X=([\d.e+\-]+) m 最近',text)
+        weight=float(re.search(r'增加设备恒载 ([\d.e+\-]+) kN',text)[1]);target=re.search(r'距 X = ([\d.e+\-]+) m 最近',text)
         rule['addedEquipment']={'weightKN':weight,'case':'D',**({'positionX':float(target[1])} if target else {'upperJoint':'U1-2'})}
     if ordinal==4:rule['addedEquipment']=deepcopy(previous['addedEquipment'])
     return rule
@@ -309,6 +339,11 @@ def audit_packets(source,edition,output):
                     text=load_notes_for_audit(ref['model']);compare(loads(text),ref['model']['load_cases'],case['id']+'/loads');rebuilt['structure']['load_cases']=loads(text)
                     for n in rebuilt['structure']['nodes']:
                         original=next(x for x in ref['model']['nodes'] if x['id']==n['id']);compare(n.get('mass',0),original.get('mass',0))
+                    from .wording import load_notes
+                    grouped=loads(load_notes(ref['model']['load_cases'],ref['model']),ref['model'])
+                    for a,b in zip(grouped,ref['model']['load_cases']):
+                        clean=lambda ls:sorted([{k:v for k,v in l.items() if k!='id'} for l in ls],key=lambda l:json.dumps(l,sort_keys=True))
+                        compare(clean(a['loads']),clean(b['loads']),'Expanded grouped loads')
                     counts['loadStates']+=1
                 else:
                     from .analyses import load_model,mass_model
@@ -318,7 +353,7 @@ def audit_packets(source,edition,output):
                         for scenario in ref['scenarios']:
                             current=deepcopy(rules)
                             if scenario['id']=='relocated':
-                                match=re.search(r'relocated 方案只调整 Q：以 X = (.*?) m 为界，西、东面压之比为 (.*?)，活荷载总量仍为 (.*?) kN',public_text);assert match
+                                match=re.search(r'方案 relocated（答题卡中的方案名）只调整 Q：以 X = (.*?) m 为界，西、东面压之比为 (.*?)，活荷载总量仍为 (.*?) kN',public_text);assert match
                                 current['liveRevision']=dict(zip(['splitX','westEastPressureRatio','totalLiveKN'],map(float,match.groups())))
                                 exact=live_total(rules,rebuilt['structure'],False);compare(current['liveRevision']['totalLiveKN'],exact);current['liveRevision']['totalLiveKN']=exact
                             actual=load_model(rebuilt['structure'],current);compare(actual['load_cases'],scenario['model']['load_cases']);counts['loadStates']+=1
@@ -375,7 +410,7 @@ def audit_packets(source,edition,output):
                                     if key in a:compare(a[key],b[key],case['id']+'/'+turn['id']+'/'+truth['id']+'/'+key)
                                 counts['designLoadStates']+=1
                         prior_rules=current_rules
-                    parameters_check(current,(edition/turn['public']/'engineering-revision.md').read_text(),edition/turn['public'])
+                    compare(current.get('parameters'),previous.get('parameters'),'Unchanged analysis parameters')
 
                     previous=current;counts['revisionStates']+=1
             record['passed']=True

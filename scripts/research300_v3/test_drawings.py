@@ -76,6 +76,33 @@ class Drawings(unittest.TestCase):
         graph=expand_geometry(facts);rules['nodes']['sequence'][1]+=1
         with self.assertRaisesRegex(AssertionError,'Numbering expansion'):geometry_check(graph,model,rules,False)
 
+    def test_merged_views_expand_all_floors_and_axes(self):
+        from .mechanics import rename
+        from .presentation import numbering
+        from .packet_audit import graphic_graph,geometry_check
+        model=rename(factory.build_model('space_frame',30))
+        with tempfile.TemporaryDirectory() as temp:
+            folder=Path(temp);files=geometry_pages(model,folder,'',audit=True,visible={'nodes':set(),'elements':set()})
+            self.assertEqual(len(files),2)
+            prose=model_notes(model);graph=graphic_graph(folder,prose)
+            geometry_check(graph,model,numbering(model),False)
+            elevation=next(p for p in folder.glob('*.svg') if '各轴相同' in p.read_text())
+            elevation.unlink()
+            with self.assertRaises(AssertionError):geometry_check(graphic_graph(folder,prose),model,numbering(model),False)
+
+    def test_tower_side_dimensions_recover_spatial_diagonals(self):
+        from .mechanics import rename
+        from .presentation import numbering
+        from .packet_audit import graphic_graph,geometry_check
+        model=rename(factory._space_truss((6,3)))
+        with tempfile.TemporaryDirectory() as temp:
+            folder=Path(temp);geometry_pages(model,folder,'',audit=True,visible={'nodes':set(),'elements':set()})
+            self.assertEqual(len(list(folder.glob('*.png'))),4)
+            graph=graphic_graph(folder,model_notes(model));geometry_check(graph,model,numbering(model),False)
+            side=next(p for p in folder.glob('*.svg') if 'B~C 侧面' in p.read_text());tree=ET.parse(side);root=tree.getroot()
+            root.remove(next(e for e in root if e.tag.endswith('}text') and e.get('fill')==DIM and e.text[0].isdigit()));tree.write(side)
+            with self.assertRaises(AssertionError):graphic_graph(folder,model_notes(model))
+
     def test_missing_dimension_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
             folder=Path(temp);m=factory.build_model('frame',0);geometry_pages(m,folder,'EXAMPLE',audit=True);(folder/'engineering-brief.md').write_text(model_notes(m));p=next(folder.glob('*.svg'));tree=ET.parse(p);root=tree.getroot()

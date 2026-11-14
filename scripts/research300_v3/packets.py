@@ -30,21 +30,21 @@ def packet_geometry(folder,case,ref,models):
         facts[role]={'form':'drawing' if case['family']=='MM' else 'prose' if prose else 'schedule','regular':regular,'numbering':rules}
         if case['family']=='MM' or prose:continue
         spatial=model['coordinate_system']['dimension']=='3d'
-        for n in model['nodes']:node_rows.append([role,n['id'],*[number(n[k]) for k in 'xyz'],support_text(n,spatial)])
-        for e in model['elements']:member_rows.append([role,e['id'],*e['nodes'],KINDS[e['type']]])
+        for n in model['nodes']:node_rows.append([{'structure':'主体','primary':'主体','upper':'上部'}[role],n['id'],*[number(n[k]) for k in 'xyz'],support_text(n,spatial)])
+        for e in model['elements']:member_rows.append([{'structure':'主体','primary':'主体','upper':'上部'}[role],e['id'],*e['nodes'],KINDS[e['type']]])
     if node_rows:
         write(folder/'nodes.csv',table(['所属','编号','X (m)','Y (m)','Z (m)','支座'],node_rows))
-        write(folder/'members.csv',table(['所属','编号','i 节点','j 节点','类型'],member_rows))
+        write(folder/'members.csv',public_wording(table(['所属','编号','i 节点','j 节点','类型'],member_rows)))
     return facts
 
 
 def named_positions(model,required):
     ns={n['id']:n for n in model['nodes']};lines=[]
     for n in model['nodes']:
-        if n['id'] in required:lines.append(location(n)+'处的节点记为 '+n['id']+'。')
+        if n['id'] in required:lines.append(location(n,model)+'节点记为 '+n['id']+'。')
     for e in model['elements']:
-        if e['id'] in required:lines.append(member_location(e,ns)+'记为 '+e['id']+'。')
-    return lines
+        if e['id'] in required:lines.append(member_location(e,ns,model)+'记为 '+e['id']+'。')
+    return ['，'.join(line.rstrip('。') for line in lines)+'。'] if lines else []
 
 
 def required_marks(case,source):
@@ -61,17 +61,12 @@ def required_marks(case,source):
     return required
 
 
-def position(n,model):
-    if len({(p['y'],p['z']) for p in model['nodes']})==1:
-        ordered=sorted(model['nodes'],key=lambda p:p['x']);i=next(i for i,p in enumerate(ordered) if p['id']==n['id'])
-        return '（左端）' if i==0 else '（右端）' if i==len(ordered)-1 else '（梁中点）' if len(ordered)==3 else '（从左数第 '+str(i+1)+' 个节点）'
-    levels=sorted({p['z'] for p in model['nodes']});xs=sorted({p['x'] for p in model['nodes'] if p['z']==n['z']});ys=sorted({p['y'] for p in model['nodes'] if p['z']==n['z'] and p['x']==n['x']})
-    return '（标高从低到高第 '+str(levels.index(n['z'])+1)+' 排，X 从小到大第 '+str(xs.index(n['x'])+1)+' 处'+('，Y 从小到大第 '+str(ys.index(n['y'])+1)+' 处' if len(ys)>1 else '')+'）'
+def position(n,model):return location(n,model)
 
 
 def without_unused_names(text,model,required):
     ns={n['id']:n for n in model['nodes']};aliases={n['id']:position(n,model) for n in model['nodes'] if n['id'] not in required}
-    aliases.update({e['id']:'（连接节点'+position(ns[e['nodes'][0]],model)+'与'+position(ns[e['nodes'][1]],model)+'的'+KINDS[e['type']]+'）' for e in model['elements'] if e['id'] not in required})
+    aliases.update({e['id']:member_location(e,ns,model) for e in model['elements'] if e['id'] not in required})
     pattern=re.compile(r'(?<![A-Za-z0-9_-])('+ '|'.join(re.escape(k) for k in sorted(aliases,key=len,reverse=True))+r')(?![A-Za-z0-9_-])') if aliases else None
     return pattern.sub(lambda m:aliases[m[1]],text) if pattern else text
 
@@ -131,31 +126,40 @@ def initial(folder,case,ref,source):
                     ns={n['id']:n for n in model['nodes']}
                     notes['结构概况'].append('以下构件的 i 端与默认方向相反：'+marks(e['id'] for e in model['elements'] if not forward(e,ns))+'。')
             else:
-                notes['结构概况']=[p for p in notes['结构概况'] if '梁的 i 端' not in p]
+                notes['结构概况']=[p for p in notes['结构概况'] if ' i 端' not in p]
                 notes['结构概况'].append('节点位置和支座见 nodes.csv，构件连接及 i、j 端见 members.csv；两表的“所属”区分各子结构。')
                 notes['支座与连接']=[p.replace('平面内约束按图示支座采用。','平面内约束按节点表采用。') for p in notes['支座与连接'] if '另约束' not in p]
-            for story in model.get('stories',[]):notes['结构概况'].append(f'楼层 {story["id"]} 的起始标高为 {number(story["elevation"])} m，层高为 {number(story["height"])} m。')
-        if selective:notes['结构概况']+=named_positions(model,required) if not drawing and 'nodes' not in rules else []
+            for story in ([] if f['regular'] else model.get('stories',[])):notes['结构概况'].append(f'楼层 {story["id"]} 的起始标高为 {number(story["elevation"])} m，层高为 {number(story["height"])} m。')
+        if selective:notes['结构概况']+=named_positions(model,required) if not drawing and f['form']=='prose' and ('nodes' not in rules or low and rules['nodes']['order']!='grid-name') else []
+        if not drawing and f['form']=='prose' and low and 'nodes' in rules and rules['nodes']['order']=='grid-name':notes['结构概况'] += [r['text'] for r in rules.values()]
         canonical[role]=deepcopy(notes)
         for category,paragraphs in notes.items():
             text='\n\n'.join(paragraphs)
-            if selective:text=without_unused_names(text,model,required)
+            if selective and f['form']!='schedule':text=without_unused_names(text,model,required)
+            if f['form']=='schedule':
+                ns={n['id']:n for n in model['nodes']}
+                for e in model['elements']:text=text.replace(member_location(e,ns,model),'构件 '+e['id'])
             prefix='### '+{'primary':'主体','upper':'上部梁'}[role]+'\n\n' if ref['kind']=='project' else ''
             sections[category].append(prefix+text)
     if low:
-        model=ms['structure'];sections['荷载与组合']=[without_unused_names(load_notes(model['load_cases'])+'\n'+floor_notes(model.get('metadata',{})),model,required),combination_notes(model['load_combinations'])]
+        model=ms['structure'];sections['荷载与组合']=[load_notes(model['load_cases'],model)+'\n'+floor_notes(model.get('metadata',{})),combination_notes(model['load_combinations'])]
+        if facts['structure']['form']!='schedule':sections['荷载与组合'][0]=without_unused_names(sections['荷载与组合'][0],model,required)
+        else:
+            ns={n['id']:n for n in model['nodes']}
+            for e in model['elements']:sections['荷载与组合'][0]=sections['荷载与组合'][0].replace(member_location(e,ns,model),'构件 '+e['id'])
     else:
         from .wording import zone_notes
         rules=ref['scenarios'][0]['loadRules'] if ref['kind']=='analysis' else ref['loadRules']
         sections['荷载与组合'] += [zone_notes(rules),combination_notes(next(iter(ms.values()))['load_combinations'])]
         if ref['kind']=='project':
             paragraphs=old_brief.split('\n\n')
-            for category,index in [('荷载与组合',2),('分析要求',3),('支座与连接',4)]:
+            for category,index in [('分析要求',3),('支座与连接',4)]:
                 sections[category].append(paragraphs[index].replace('load-zones.json 中的分区面荷载','本节给出的分区面荷载').replace('承受 本节','承受本节').replace('接口表对应的主体节点','以下对应的主体节点').replace('接口表中每对节点','以下对应的每对节点'))
+            sections['分析要求']=[p.replace('主体只有轴力杆时比较 N，含梁柱时比较 M2、M3','主体杆件比较 N' if all(e['type'] in ['truss','brace'] for e in ms['primary']['elements']) else '主体梁柱杆端比较 M2、M3') for p in sections['分析要求']]
             sections['材料与截面'].append(design_notes(folder,ref))
             sections['支座与连接'].append('上部支点与主体节点一一对应：'+'；'.join(r['upperSupport']+' 对应 '+r['primaryJoint'] for r in ref['interface'])+'。')
         elif ref['kind']=='analysis' and len(ref['scenarios'])>1:
-            r=ref['scenarios'][1]['loadRules']['liveRevision'];sections['荷载与组合'].append(f'relocated 方案只调整 Q：以 X = {number(r["splitX"])} m 为界，西、东面压之比为 {number(r["westEastPressureRatio"])}，活荷载总量仍为 {number(r["totalLiveKN"])} kN。D、W、自重和其余输入不变。')
+            r=ref['scenarios'][1]['loadRules']['liveRevision'];sections['荷载与组合'].append(f'方案 relocated（答题卡中的方案名）只调整 Q：以 X = {number(r["splitX"])} m 为界，西、东面压之比为 {number(r["westEastPressureRatio"])}，活荷载总量仍为 {number(r["totalLiveKN"])} kN。D、W、自重和其余输入不变。')
         if ref.get('massRule'):sections['分析要求'].append('质量由 D + '+number(ref['massRule']['fractionQ'])+'×Q 的重力荷载除以 g 计算，仅用于 X 向运动。梁柱自重产生的质量按两端各一半分配；X 向固定节点不计入参与质量，不再由材料密度自动生成质量。')
     if not low:sections['荷载与组合'].append('调整活荷载分区时，总量保持初始分区值不变；所列活荷载总量为舍入核对值。')
     if ref.get('parameters'):
@@ -165,12 +169,15 @@ def initial(folder,case,ref,source):
             replace(folder/'excitation.csv',table(['时间 (s)','加速度 ('+params.get('groundMotionUnit','m/s²')+')'],[[number(i*params['timeStep']),number(v)] for i,v in enumerate(motion)]))
             params['groundMotionFile']='excitation.csv'
         sections['分析要求'].append(parameter_notes(params))
-    basis_path=source/case['turns'][0]['public']/'source-basis.json'
-    if basis_path.exists():
-        basis=read(basis_path);s=basis.get('source',basis)
-        sections['结构概况'].append('本题改编自 '+s['sourceId']+'《'+s['title']+'》（'+s['url']+'）。原工程事实及出处按 sourceId 查阅题库的 source_registry.json。本题仅作线弹性小位移杆系分析；截面、连接简化及新增边界为题设，不代表原工程完整模型或规范设计结论。')
+    if ref['kind']=='project':
+        for category,paragraphs in sections.items():
+            if len(paragraphs)<2 or not all(p.startswith('### ') for p in paragraphs[:2]):continue
+            pieces=[p.split('\n\n',1) for p in paragraphs[:2]]
+            bodies=[[v.strip() for v in re.split(r'(?<=。)',p[1]) if v.strip()] for p in pieces]
+            common=[p for p in bodies[0] if p in bodies[1]]
+            if common:sections[category]=list(dict.fromkeys(common))+[pieces[i][0]+'\n\n'+'\n\n'.join(p for p in body if p not in common) for i,body in enumerate(bodies)]+paragraphs[2:]
     sections['需要报告的结果'].append(report_notes(read(folder/'task.json')))
-    replace(folder/'engineering-brief.md','\n\n'.join('## '+k+'\n\n'+'\n\n'.join(p.strip() for p in v) for k,v in sections.items())+'\n')
+    replace(folder/'engineering-brief.md',public_wording('\n\n'.join('## '+k+'\n\n'+'\n\n'.join(p.strip() for p in v) for k,v in sections.items())+'\n'))
     return facts,canonical
 
 
@@ -212,20 +219,56 @@ def revision(folder,case,ref,source,previous):
             for c in target['load_cases']:
                 if c==old_loads[c['id']]:continue
                 # Only these revised loads are issued; all other cases persist.
-                lines.append('以以下荷载替换 '+c['id']+' 工况原有外加荷载：\n\n'+load_notes([c]).strip())
+                lines.append('以以下荷载替换 '+c['id']+' 工况原有外加荷载：\n\n'+load_notes([c],target).strip())
     task=read(folder/'task.json')
-    if not lines:lines=[task['instruction']]
+    if not lines and case['level'] not in ['L1','L2']:
+        ordinal=int(task['turnId'][1:]);rules=ref['scenarios'][0]['loadRules'] if ref['kind']=='analysis' else ref['loadRules']
+        if ordinal==2:
+            r=rules['liveRevision'];lines=[f'活荷载 Q 的分区界线改为 X = {number(r["splitX"])} m，西区与东区面压之比为 {number(r["westEastPressureRatio"])}，活荷载总量仍为 {number(r["totalLiveKN"])} kN；按受荷范围重新分配，D、W、自重和结构不变。']
+        elif ordinal==3:
+            r=rules['addedEquipment'];target=('上部梁中跨跨中节点 '+r['upperJoint']) if r.get('upperJoint') else f'屋面距 X = {number(r["positionX"])} m 最近的节点（距离相同时先取 Z 最高、再取 |Y| 最小的节点）'
+            lines=[f'在{target}增加设备恒载 {number(r["weightKN"])} kN，竖直向下，仅计入 D；保留上一轮 Q 的分区和面压。']
+        elif ordinal==4:lines=['将 Q 恢复为第 1 轮的分区及面压，保留第 3 轮的设备恒载。']
+        else:raise ValueError('Unknown revision turn')
+        if ref.get('massRule'):lines.append('按本轮 D 和规定比例的 Q 重新计算 X 向参与质量及其分布。')
+    if not lines:lines=['本轮只查询结果，沿用上一轮的求解作业，按答题卡报告本轮要求的结果。']
     if case['level'] in ['L1','L2']:
         lines=[without_unused_names(p,previous['model'],required_marks(case,source.parents[3])) for p in lines]
-    text='\n\n'.join(lines)+'\n\n其余输入保持不变。\n'
+    text=public_wording('\n\n'.join(lines)+'\n\n其余输入保持不变。\n')
+    task['instruction']=text.strip();replace(folder/'task.json',task)
     replace(folder/'engineering-revision.md',text)
     for p in list(folder.glob('*.json')):
         if p.name not in ['task.json','analysis-parameters.json']:p.unlink()
     if (source/'analysis-parameters.json').exists():
         from .rewrite import parameter_notes
-        params=read(source/'analysis-parameters.json');replace(folder/'engineering-revision.md',text+'\n'+parameter_notes(params))
+        params=read(source/'analysis-parameters.json');changed={k:v for k,v in params.items() if previous.get('parameters',{}).get(k)!=v}
+        changed.pop('groundMotion',None)
+        if changed:replace(folder/'engineering-revision.md',text+'\n'+parameter_notes(changed))
     if (folder/'analysis-parameters.json').exists():(folder/'analysis-parameters.json').unlink()
     if (source/'excitation.csv').exists():
         with (source/'excitation.csv').open(newline='') as f:rows=list(csv.DictReader(f))
         values=[float(r['acceleration']) for r in rows];step=read(source/'analysis-parameters.json')['timeStep']
         replace(folder/'excitation.csv',table(['时间 (s)','加速度 ('+params.get('groundMotionUnit','m/s²')+')'],[[number(i*step),number(v)] for i,v in enumerate(values)]))
+
+
+def public_wording(text):
+    aliases={'C_edge':'边柱','C_corner':'角柱','C_CORNER':'角柱','C_EDGE':'边柱','C_INTERIOR':'中柱','BRACE-STEEL':'斜杆钢材','TOTAL':'总荷载','overhang':'悬挑','OUTER':'边跨','MIDDLE':'中跨','WEST':'西区','EAST':'东区','equipmentAction':'设备水平力','self_weight':'自动自重','sqrt':'√'}
+    for a,b in aliases.items():text=text.replace(a,b)
+    text=re.sub(r'(?<=[\u4e00-\u9fff])(?=[A-Za-z][A-Za-z0-9_-]*[0-9])',' ',text)
+    text=re.sub(r'(?<=[A-Za-z0-9])(?=[\u4e00-\u9fff])',' ',text)
+    text=re.sub(r'(?<=[\u4e00-\u9fff])(?=[0-9]+ 层)',' ',text)
+    text=text.replace('不考虑P-','不考虑 P-')
+    text=re.sub(r'(?<=[\u4e00-\u9fff])(?=[0-9])',' ',text)
+    text=re.sub(r'(?<=[0-9])(?=[\u4e00-\u9fff])',' ',text)
+    text=text.replace('所有底层节点 采用','所有底层节点采用').replace('所有节点 采用','所有节点采用')
+    text=text.replace('截面 边柱 的','边柱截面的').replace('截面 角柱 的','角柱截面的').replace('截面 中柱 的','中柱截面的')
+    text=re.sub(r'\n{3,}','\n\n',text)
+    text=text.replace('节点  ','节点 ').replace('构件  ','构件 ')
+    text=text.replace('节点 跨中','跨中节点').replace('节点 左端支座','左端支座节点').replace('节点 右端支座','右端支座节点')
+    text=re.sub(r'（ +','（',text);text=re.sub(r' +）','）',text);text=re.sub(r'。 +','。',text)
+    # Keep a rule once even when two substructures share its conventions.
+    seen=set();parts=[]
+    for p in text.split('\n\n'):
+        if p and p in seen:continue
+        seen.add(p);parts.append(p)
+    return '\n\n'.join(parts)

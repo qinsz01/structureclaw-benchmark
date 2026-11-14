@@ -36,15 +36,15 @@ def revision_check(public,expected,base):
     task=read(public/'task.json');ordinal=int(task['turnId'][1:]);text=task['instruction']
     if ordinal in [2,3]:
         if ordinal==2:
-            match=re.search(r'X=([\d.e+\-]+) m 分界，西/东面压比 ([\d.e+\-]+)，总活荷载仍为 ([\d.e+\-]+) kN',text);assert match,'Unspecified Q revision'
+            match=re.search(r'X = ([\d.e+\-]+) m，西区与东区面压之比为 ([\d.e+\-]+)，活荷载总量仍为 ([\d.e+\-]+) kN',text);assert match,'Unspecified Q revision'
             for k,v in zip(['splitX','westEastPressureRatio','totalLiveKN'],map(float,match.groups())):assert close(expected['liveRevision'][k],v),(k,v)
-        else:assert '保留上一轮 Q 重分布' in text and expected.get('liveRevision'),'Lost Q revision'
+        else:assert '保留上一轮 Q 的分区和面压' in text and expected.get('liveRevision'),'Lost Q revision'
     else:assert not expected.get('liveRevision'),'Unexpected live revision'
     if ordinal in [3,4]:
         assert expected.get('addedEquipment'),'Lost equipment'
         if ordinal==3:
             match=re.search(r'增加设备恒载 ([\d.e+\-]+) kN',text);assert match and close(float(match[1]),expected['addedEquipment']['weightKN'])
-        else:assert '保留第3轮设备恒载' in text and '恢复为第1轮' in text
+        else:assert '保留第 3 轮的设备恒载' in text and '恢复为第 1 轮' in text
     else:assert not expected.get('addedEquipment'),'Unexpected equipment'
     for key in base:
         if key not in ['liveRevision','addedEquipment']:assert expected[key]==base[key],('Unissued input change',key)

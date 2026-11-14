@@ -28,8 +28,14 @@ def models(ref):
 
 
 def parameter_notes(params):
-    labels={'analysisType':'分析类型','numModes':'计算模态数','direction':'激励或质量方向','timeStep':'时间步长（s）','duration':'时长（s）','dampingRatio':'阻尼比','groundMotionUnit':'地面加速度单位','monitorNodeIds':'监测节点','monitorElementIds':'监测构件','monitorSupportNodeIds':'监测支座节点','groundMotionFile':'地震波附件'}
-    return '分析参数：'+'；'.join(labels[k]+'为 '+(marks(v) if isinstance(v,list) else (number(v) if isinstance(v,(int,float)) else str(v))) for k,v in params.items())+'。\n'
+    labels={'numModes':'计算前 {} 阶振型','direction':'只计 {} 向','timeStep':'时间步长 {} s','duration':'计算时长 {} s','dampingRatio':'阻尼比 {}','groundMotionUnit':'地面加速度单位为 {}','monitorNodeIds':'监测节点为 {}','monitorElementIds':'监测构件为 {}','monitorSupportNodeIds':'监测支座节点为 {}','groundMotionFile':'地震波见 {}'}
+    parts=[]
+    if 'analysisType' in params:parts.append({'modal':'模态分析','time_history':'时程分析','static':'静力分析'}[params['analysisType']])
+    for k,v in params.items():
+        if k=='analysisType':continue
+        value=marks(v) if isinstance(v,list) else number(v) if isinstance(v,(int,float)) else str(v).upper() if k=='direction' else str(v)
+        parts.append(labels[k].format(value))
+    return '，'.join(parts)+'。\n'
 
 
 
@@ -44,11 +50,14 @@ def revise(source,output):
             folder=output/turn['public'];task=read(folder/'task.json');task['instruction']=natural(task['instruction'])
             if task.get('interactionRule'):task['interactionRule']='只将本轮修改应用到上一轮确认的状态，其余输入保持不变。恢复初始值时以第1轮为准。'
             if task.get('loadInput'):task['loadInput']='按 engineering-brief.md 建立各工况荷载，面压按受荷宽度只换算一次。'
-            if case['family']=='MM' and 'authoringBasis' in task:task['authoringBasis']=[['本题的几何和支座按结构图采用；材料、截面、荷载与作者简化假定见 engineering-brief.md。原工程事实及出处按 sourceId 查阅 source_registry.json。']]
+            if case['family']=='MM' and 'authoringBasis' in task:task['authoringBasis']=[['几何和支座见结构图，材料、截面、荷载与简化假定见 engineering-brief.md。']]
             replace(folder/'task.json',task)
             ref=read(source/turn['private'])
             if turn['id']=='t1':initial(folder,case,ref,source)
             else:revision(folder,case,ref,source/turn['public'],previous)
+            task=read(folder/'task.json')
+            from .packets import public_wording
+            task['instruction']=public_wording(task['instruction'])
             previous=ref
             task['attachments']=sorted(p.relative_to(folder).as_posix() for p in folder.rglob('*') if p.is_file() and p.name!='task.json')
             replace(folder/'task.json',task)
