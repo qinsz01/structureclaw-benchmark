@@ -1,6 +1,7 @@
 """Chinese question wording and the non-geometric drawing specifications."""
 from collections import defaultdict
 import re
+import math
 
 DOFS=['ux','uy','uz','rx','ry','rz']
 def number(v):return format(v,'.12g')
@@ -83,6 +84,26 @@ def member_groups(model,ids):
     bearings=sorted(n['x'] for n in ns.values() if n['id'] in ['S0','S1','S2','S3'])
     if len(bearings)==4:
         for middle,name in [(True,'中跨梁'),(False,'两侧跨的梁')]:add(name,[e for e in es if (bearings[1]<sum(ns[n]['x'] for n in e['nodes'])/2<bearings[2])==middle])
+    chosen=[e for e in es if e['id'] in wanted]
+    bounds={k:(min(ns[n][k] for e in chosen for n in e['nodes']),max(ns[n][k] for e in chosen for n in e['nodes'])) for k in 'xyz'}
+    # Intersect structural types with the target elevation range, e.g. first-storey edge columns.
+    for kind,label in KINDS.items():
+        group=[e for e in es if e['type']==kind]
+        if kind=='column' and group:
+            xy={k:(min(ns[e['nodes'][0]][k] for e in group),max(ns[e['nodes'][0]][k] for e in group)) for k in 'xy'}
+            for count,name in [(2,'角柱'),(1,'边柱（不含角柱）'),(0,'中柱')]:
+                filtered=[e for e in group if sum(ns[e['nodes'][0]][k] in xy[k] for k in 'xy')==count and all(bounds['z'][0]<=ns[n]['z']<=bounds['z'][1] for n in e['nodes'])]
+                add('Z = '+number(bounds['z'][0])+'~'+number(bounds['z'][1])+' m 范围内的'+name,filtered)
+    for kind,label in KINDS.items():
+        for z in sorted({max(ns[n]['z'] for n in e['nodes']) for e in es if e['type']==kind}):
+            group=[e for e in es if e['type']==kind and max(ns[n]['z'] for n in e['nodes'])==z]
+            title='上端 Z = '+number(z)+' m 的全部'+label
+            add(title,group)
+            other={e['id'] for e in group}-wanted
+            if 0<len(other)<=2:add('除构件 '+marks(sorted(other))+' 外的'+title,[e for e in group if e['id'] in wanted])
+            if kind=='beam':
+                for axis in 'xy':
+                    add('上端 Z = '+number(z)+' m 的'+axis.upper()+' 向梁',[e for e in group if all(ns[e['nodes'][0]][k]==ns[e['nodes'][1]][k] for k in 'xyz' if k!=axis)])
     result=[];remaining=set(wanted)
     while remaining:
         available=[(label,group) for label,group in candidates if group<=remaining]
@@ -125,6 +146,9 @@ def model_notes(model,parts=False):
         fields={'E':'弹性模量 E（MPa）','G':'剪切模量 G（MPa）','nu':'泊松比 ν','rho':'密度 ρ（kg/m³）'}
         values='；'.join(label+' = '+number(m[k]) for k,label in fields.items() if k in m)
         lines.append(f'材料 {m["id"]} 为{grade+label}，{values}。')
+        if 'G' in m and 'nu' in m and math.isclose(m['G'],m['E']/(2*(1+m['nu'])),rel_tol=1e-15,abs_tol=0):
+            lines.append(f'材料 {m["id"]} 的 G 按 E/[2(1+ν)] 计算，所列 G 为舍入核对值。')
+
     for sec in model['sections']:
         if sec['id'] not in {e['section'] for e in model['elements']}:continue
         shape=sec.get('shape',{});props=sec.get('properties',{})

@@ -94,7 +94,7 @@ def audit(edition,output):
 
 def public_drawing_check(edition):
     """MM allows prose/specifications and pixels, never geometric source files."""
-    allowed={'task.json','engineering-brief.md','engineering-revision.md','tool-contract.md','analysis-parameters.json','design-catalog.json','excitation.csv'}
+    allowed={'task.json','engineering-brief.md','engineering-revision.md','tool-contract.md','design-options.csv','excitation.csv'}
     forbidden={'nodes','elements','coordinates','nodeCoordinates','restraints','jointPath','jointLocations','grid','coordinate_system','dimensionChains'}
     files=0;images=0
     def inspect(value):
@@ -127,130 +127,8 @@ def public_drawing_check(edition):
     return {'files':files,'pngs':images,'passed':True,'scope':'MM public packets: carrier allowlist, recursive geometric-key rejection, vector-text rejection, PNG dimensions and empty metadata; load positions and section dimensions remain intentional specifications.'}
 
 def audit_revision(source,edition,output):
-    from .drawing_reader import specifications,zones,loads,reconstruct as drawing
-    from .rewrite import models
-    from .analyses import load_model,mass_model
-    from .mechanics import project,rigid_project
-    source=Path(source);edition=Path(edition);output=Path(output);output.mkdir(parents=True,exist_ok=True)
-    public_checks=public_drawing_check(edition)
-    manifest=read(edition/'manifest.json');old_manifest=read(source/'manifest.json');records=[];proof={};checks=Counter()
-    for f in manifest['files']:assert sha(edition/f['path'])==f['sha256'],f['path']
-    def compare(a,b,path='',archived=False):
-        if isinstance(b,dict):
-            for k,v in b.items():assert k in a,(path,k);compare(a[k],v,path+'/'+k,archived)
-        elif isinstance(b,list):
-            assert len(a)==len(b),(path,len(a),len(b))
-            for i,(x,y) in enumerate(zip(a,b)):compare(x,y,path+'/'+str(i),archived)
-        elif isinstance(b,(int,float)) and not isinstance(b,bool):assert (close(a,b) if archived else math.isclose(a,b,rel_tol=1e-12,abs_tol=0)),(path,a,b)
-        else:assert a==b,(path,a,b)
-    def physical(actual,expected,key):
-        for field in ['nodes','elements','materials','sections']:
-            aa={x['id']:x for x in actual[field]};ee={x['id']:x for x in expected[field]}
-            if field in ['materials','sections']:
-                used={e['material' if field=='materials' else 'section'] for e in expected['elements']};ee={k:v for k,v in ee.items() if k in used}
-            assert aa.keys()==ee.keys(),(key,field)
-            fields={'nodes':['x','y','z','restraints'],'elements':['nodes','type','material','section'],'materials':['E','G','nu','rho'],'sections':['shape','properties']}[field]
-            for ident,e in ee.items():
-                for k in fields:
-                    if k in e:compare(aa[ident].get(k),e[k],key+'/'+ident+'/'+k)
-                if field=='elements':
-                    compare(aa[ident].get('rotation_angle',0),e.get('rotation_angle',0));compare(aa[ident].get('releases',{}),e.get('releases',{}))
-        compare(actual['analysis_control'],expected['analysis_control'],key+'/analysis_control')
-        compare(actual['metadata'].get('elementReferenceVectors',{}),expected.get('metadata',{}).get('elementReferenceVectors',{}),key+'/referenceVectors')
-    def model_for_solver(got,spatial):
-        m={k:deepcopy(v) for k,v in got.items() if k!='dimensionChains'}
-        m.update(schema_version='2.2.0',unit_system='SI',coordinate_system={'dimension':'3d' if spatial else '2d','plane':None if spatial else 'xz','semantics':'global-z-up','version':1,'dof_order':['ux','uy','uz','rx','ry','rz']},load_cases=[],load_combinations=[],stories=[])
-        # Identity order is not geometry. Use the marks' natural order when
-        # evaluating the deterministic independent stiffness arithmetic.
-        for key in ['nodes','elements']:m[key].sort(key=lambda x:x['id'])
-        return m
-    for c in manifest['cases']:
-        for t in c['turns']:
-            assert (edition/t['private']).read_bytes()==(source/t['private']).read_bytes();checks['privateFiles']+=1
-            before=read(source/t['public']/'task.json');after=read(edition/t['public']/'task.json')
-            for k,v in before.items():
-                if k not in ['instruction','interactionRule','loadInput','attachments']+(['authoringBasis'] if c['family']=='MM' else []):assert after[k]==v,(c['id'],t['id'],k)
-            checks['taskContracts']+=1
-            if c['family']!='MM':
-                for f in (source/t['public']).rglob('*'):
-                    if f.is_file() and f.name!='task.json' and f.suffix!='.md':assert f.read_bytes()==(edition/t['public']/f.relative_to(source/t['public'])).read_bytes();checks['unchangedDataFiles']+=1
-        if c['family']!='MM':continue
-        row={'caseId':c['id'],'passed':False};records.append(row)
-        try:
-            t=c['turns'][0];public=edition/t['public'];ref=read(edition/t['private']);low=c['level'] in ['L1','L2'];rebuilt={}
-            text=(public/'engineering-brief.md').read_text()
-            for role,expected in models(ref).items():
-                folder=public if low else public/role
-                from .drawings import geometry_pages
-                title=c['id'] if low else c['id']+' '+{'primary':'主体','upper':'上部梁','structure':'结构'}[role]
-                aliases={r['upperSupport']:r['primaryJoint'] for r in ref['interface']} if role=='upper' else None
-                with tempfile.TemporaryDirectory() as temp:
-                    geometry_pages(expected,temp,title,aliases,audit=True)
-                    assert {p.name for p in Path(temp).glob('*.png')}=={p.name for p in folder.glob('drawing-*.png')},('Unexpected PNG sheets',folder)
-                    for png in Path(temp).glob('*.png'):assert png.read_bytes()==(folder/png.name).read_bytes(),('PNG rendering differs',folder,png.name)
-                    got=specifications(temp,expected['coordinate_system']['dimension']=='3d',folder)
-                    if role=='upper':interface_aliases=drawing(temp,folder)['interfaces']
-                physical(got,expected,c['id']+'/'+role)
-                proof[c['id']+'/'+role]=got.pop('dimensionChains')
-                for nid,sheets in proof[c['id']+'/'+role].items():assert set().union(*(set(v) for v in sheets.values()))>=set('xyz' if expected['coordinate_system']['dimension']=='3d' else 'xz'),(c['id'],nid,'Dimension coverage')
-                rebuilt[role]=model_for_solver(got,expected['coordinate_system']['dimension']=='3d');checks['models']+=1
-            if low:
-                for node in rebuilt['structure']['nodes']:
-                    expected_node=next(n for n in ref['model']['nodes'] if n['id']==node['id'])
-                    compare(node.get('mass',0),expected_node.get('mass',0),c['id']+'/'+node['id']+'/mass')
-                actual=loads(text);expected=ref['model']['load_cases'];compare(actual,expected,c['id']+'/loads');checks['loadStates']+=1
-                combinations=[{'id':cid,'factors':{k:float(v) for v,k in re.findall(r'([+\-0-9.eE]+)([A-Za-z]\w*)',terms.replace(' − ',' -').replace(' + ',' +'))}} for cid,terms in re.findall(r'荷载组合 (.*?)：(.*?)。',text)]
-                compare(combinations,ref['model']['load_combinations'],c['id']+'/combinations')
-            else:
-                rules=zones(text,ref['kind']=='project');expected_rules=ref['scenarios'][0]['loadRules'] if ref['kind']=='analysis' else ref['loadRules'];compare(expected_rules,rules,c['id']+'/zoneInputs')
-                if ref['kind']=='project':
-                    aliases=interface_aliases;interface=[{'upperSupport':k,'primaryJoint':v} for k,v in aliases.items()];compare(interface,ref['interface'])
-                    catalog=read(public/'design-catalog.json');compare(catalog['catalog'],ref['catalog']);compare(catalog['groups'],ref['designGroups'])
-                    calc=rigid_project if ref['integration']=='rigid' else project
-                    originals={role:model_for_solver(model,model['coordinate_system']['dimension']=='3d') for role,model in models(ref).items()}
-                    for truth in ref['truths']:
-                        actual=calc(rebuilt['primary'],rebuilt['upper'],interface,rules,truth['choice'])
-                        original=calc(originals['primary'],originals['upper'],interface,ref['loadRules'],truth['choice'])
-                        for key in ['primarySections','upperSections','combinedSections','primaryLoadCases','upperLoadCases','combinedLoadCases']:
-                            if key in truth:
-                                # Names and display types have no mechanical
-                                # effect; section shape/properties do.
-                                if key.endswith('Sections'):
-                                    expected_sections={s['id']:s for s in truth[key]}
-                                    for section in actual[key]:
-                                        expected_section=expected_sections[section['id']];compare(section['shape'],expected_section['shape']);compare(section['properties'],expected_section['properties'])
-                                else:
-                                    compare(actual[key],original[key],c['id']+'/'+truth['id']+'/'+key)
-                                    # Repeating the untouched archived input can differ in
-                                    # last-bit stiffness arithmetic. Preserve the original
-                                    # archive check separately from the 1e-12 roundtrip.
-                                    compare(original[key],truth[key],c['id']+'/'+truth['id']+'/archive/'+key,archived=True)
-                        checks['designLoadStates']+=1
-                elif ref['kind']=='analysis':
-                    for scenario in ref['scenarios']:
-                        current=deepcopy(rules)
-                        if scenario['id']=='relocated':
-                            match=re.search(r'relocated 方案只调整 Q：以 X = (.*?) m 为界，西、东面压之比为 (.*?)，活荷载总量仍为 (.*?) kN',text);assert match
-                            current['liveRevision']=dict(zip(['splitX','westEastPressureRatio','totalLiveKN'],map(float,match.groups())))
-                        actual=load_model(rebuilt['structure'],current);compare(actual['load_cases'],scenario['model']['load_cases'],c['id']+'/'+scenario['id']+'/loads');checks['loadStates']+=1
-                else:
-                    match=re.search(r'质量由 D \+ (.*?)×Q',text);assert match
-                    actual,_=mass_model(rebuilt['structure'],rules,float(match[1]));expected={n['id']:n for n in ref['model']['nodes']}
-                    for n in actual['nodes']:compare(n.get('mass',0),expected[n['id']].get('mass',0),c['id']+'/'+n['id']+'/mass')
-                    compare(actual['load_cases'],ref['model']['load_cases'],c['id']+'/loads');checks['massStates']+=1
-                    params=read(public/'analysis-parameters.json');expected=deepcopy(ref['parameters'])
-                    if 'groundMotion' in expected:
-                        import csv
-                        values=[float(r['acceleration']) for r in csv.DictReader((public/'excitation.csv').open())];compare(values,expected.pop('groundMotion'));params.pop('groundMotionFile')
-                    compare(params,expected,c['id']+'/parameters')
-            row['passed']=True
-        except Exception as error:
-            import traceback
-            traceback.print_exc();row['error']=repr(error)
-        print(json.dumps(row,ensure_ascii=False),flush=True)
-    result={'publicChecks':public_checks,'cases':len(records),'passed':sum(r['passed'] for r in records),'checks':dict(checks),'rows':records,'scope':'Regenerated drawing primitives bound byte-for-byte to public PNGs; dimensions, joint/member leaders, direction arrows, support and release symbols; printed property/load sentences; independent local stiffness arithmetic for design transfer loads. Public specifications and reconstructed inputs/loads use 1e-12 relative tolerance; repeated stiffness loads are also checked against archived values with the original arithmetic tolerance (1e-10 relative, 1e-9 absolute). No evaluated system or model calls.'}
-    (output/'roundtrip.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n');(output/'dimension-chains.json').write_text(json.dumps(proof,ensure_ascii=False,indent=2)+'\n')
-    return result
+    from .packet_audit import audit_packets
+    return audit_packets(source,edition,output)
 
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--edition',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--source',type=Path);a=p.parse_args();r=audit_revision(a.source,a.edition,a.output) if a.source else audit(a.edition,a.output);print(json.dumps({k:v for k,v in r.items() if k!='rows'}));raise SystemExit(r['passed']!=r['cases'])

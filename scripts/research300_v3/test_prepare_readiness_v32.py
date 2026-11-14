@@ -56,6 +56,18 @@ class PublicDeliveryTests(unittest.TestCase):
             self.assertIn((self.edition / 'cases/V3-INT-071/public/t1' / name).read_text(), message)
         self.assertNotIn('revision 2', message)
 
+    def test_prose_project_inlines_the_brief_and_csv_without_old_json(self):
+        edition=self.root/'prose';base='cases/example/public/t1';folder=edition/base;folder.mkdir(parents=True)
+        files={'engineering-brief.md':'三跨连续梁。','design-options.csv':'方案,宽度系数,高度系数\nA,1,1\n'}
+        files['task.json']=json.dumps({'attachments':list(files)})
+        seals=[]
+        for name,text in files.items():
+            data=text.encode();(folder/name).write_bytes(data);seals.append({'path':base+'/'+name,'sha256':p.sha(data)})
+        manifest={'cases':[{'id':'example','level':'L4','turns':[{'id':'t1','public':base}]}],'files':seals}
+        (edition/'manifest.json').write_text(json.dumps(manifest))
+        delivery=p.public_delivery(edition,manifest)
+        self.assertEqual(delivery['turns'][0]['inlineVerbatim'],['engineering-brief.md','design-options.csv'])
+
     def test_image_bytes_are_copied_without_ocr_or_reencoding(self):
         delivery = p.public_delivery(self.edition, self.manifest)
         output = self.root / 'candidate'

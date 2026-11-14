@@ -105,7 +105,8 @@ def public_delivery(edition, manifest):
             present = {f['packetPath'] for f in files}
             if 'task.json' not in present or set(task['attachments']) - present:
                 raise ValueError('Missing issued public attachment: ' + case['id'] + '/' + turn['id'])
-            inline = list(INLINE) if case['level'] == 'L4' and turn['id'] == 't1' else []
+            sources = ('engineering-brief.md', 'design-options.csv') if 'design-options.csv' in present else INLINE
+            inline = list(sources) if case['level'] == 'L4' and turn['id'] == 't1' else []
             if set(inline) - present:
                 raise ValueError('Project source rule files are incomplete')
             rows.append({'caseId': case['id'], 'turnId': turn['id'], 'public': base,

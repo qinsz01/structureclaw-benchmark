@@ -187,9 +187,9 @@ def reconstruct(folder,text_folder=None):
 
 
 
-def specifications(folder,spatial,text_folder=None):
+def specifications(folder,spatial,text_folder=None,drawing=None):
     """Parse the printed engineering sentences, then join the drawing marks."""
-    folder=Path(folder);drawing=reconstruct(folder,text_folder)
+    folder=Path(folder);drawing=reconstruct(folder,text_folder) if drawing is None else drawing
     folder=Path(text_folder or folder)
     text=published_text(folder);nodes={n['id']:n for n in drawing['nodes']};elements={e['id']:e for e in drawing['elements']}
     for n in nodes.values():
@@ -197,7 +197,7 @@ def specifications(folder,spatial,text_folder=None):
         if kind=='fixed':r=[True]*6
         if kind=='pin':r=[True,True,True,False,False,False] if spatial else [True,True,True,True,False,True]
         if kind=='roller':r=[False,True,True,True,False,True]
-        n['restraints']=r
+        n['restraints']=n.get('restraints',r)
     for ids,dofs in re.findall(r'(仅与轴力杆相连且未标支座的节点|未标支座的节点|节点 .*?)另约束 (.*?)，',text):
         selected=[n for n in nodes if n not in drawing['supports'] and (ids=='未标支座的节点' or all(e['type'] in ['truss','brace'] for e in elements.values() if n in e['nodes']))] if '未标支座' in ids else ids[3:].strip().split('、')
         for nid in selected:
@@ -205,9 +205,14 @@ def specifications(folder,spatial,text_folder=None):
     for nid,value in re.findall(r'节点 (.*?) 的集中质量为 (.*?) t。',text):nodes[nid]['mass']=scalar(value)
     def select(description):
         if '及' in description:return set().union(*(select(p) for p in description.split('及')))
-        match=re.fullmatch(r'除(.*?) 外的(全部.*)',description) or re.fullmatch(r'除(.*?)以外的(全部.*)',description)
+        match=re.fullmatch(r'除(.*?) 外的(.*)',description) or re.fullmatch(r'除(.*?)以外的(.*)',description)
         if match:return select(match[2])-select(match[1])
+        match=re.fullmatch(r'上端 Z = ([+\-0-9.e]+) m 的(.*)',description)
+        if match:return {eid for eid in select(match[2]) if max(nodes[n]['z'] for n in elements[eid]['nodes'])==float(match[1])}
         if description.startswith('构件 '):return set(description[3:].split('、'))
+        match=re.fullmatch(r'Z = ([+\-0-9.e]+)~([+\-0-9.e]+) m 范围内的(角柱|边柱（不含角柱）|中柱)',description)
+        if match:return {eid for eid in select(match[3]) if all(float(match[1])<=nodes[n]['z']<=float(match[2]) for n in elements[eid]['nodes'])}
+
         kinds={'梁':'beam','柱':'column','桁架杆':'truss','斜撑':'brace'}
         def vertical(e):return all(nodes[e['nodes'][0]][k]==nodes[e['nodes'][1]][k] for k in 'xy')
         if description in ['全部杆件','竖直杆件','非竖直杆件']:
@@ -240,16 +245,17 @@ def specifications(folder,spatial,text_folder=None):
     assert assigned==elements.keys(),(folder,'Incomplete member assignments')
     for eid,end,dofs in re.findall(r'构件 (.*?) 的 (i|j) 端释放 (.*?)；',text):
         elements[eid].setdefault('releases',{})[end]={d:True for d in dofs.split('、')}
-        assert drawing['graphicReleases'].get(eid,{}).get(end),(folder,eid,end,'Missing hinge symbol')
+        assert drawing.get('graphicReleases',{}).get(eid,{}).get(end) or drawing.get('schedule'),(folder,eid,end,'Missing hinge symbol')
     for e in elements.values():
         expected={'i':True,'j':True} if e['type'] in ['truss','brace'] else {k:True for k in e.get('releases',{})}
-        assert drawing['graphicReleases'].get(e['id'],{})==expected,(folder,e['id'],'Unexpected hinge symbol')
+        assert drawing.get('graphicReleases',{}).get(e['id'],{})==expected or drawing.get('schedule'),(folder,e['id'],'Unexpected hinge symbol')
     materials=[]
     for mid,body in re.findall(r'材料 (\S+) 为([^\n]+)',text):
         m={'id':mid}
         for key,label in [('E','弹性模量 E（MPa）'),('G','剪切模量 G（MPa）'),('nu','泊松比 ν'),('rho','密度 ρ（kg/m³）')]:
             match=re.search(re.escape(label)+r' = ([+\-0-9.eE]+(?: / [0-9]+)?)',body)
             if match:m[key]=scalar(match[1])
+        if f'材料 {mid} 的 G 按 E/[2(1+ν)] 计算' in text:m['G']=m['E']/(2*(1+m['nu']))
         materials.append(m)
     sections=[]
     for sid,body in re.findall(r'截面 (\S+) (?:为|的性质为：)([^\n]+)',text):

@@ -102,7 +102,8 @@ function inspect({edition,work,caseId}){
   const frozen=manifest.files.filter(f=>f.path.startsWith(t.public+'/'));
   for(const f of frozen){const relative=f.path.slice(t.public.length+1);assert(sha(fs.readFileSync(path.join(packet,relative)))===f.sha256
    &&delivery.files.some(row=>row.path===relative&&row.sha256===f.sha256),'Public input bytes differ');}
-  const inline=c.level==='L4'&&t.id==='t1'?['design-catalog.json','engineering-brief.md','primary/section-families.json','upper/section-families.json']:[];
+  const sources=frozen.some(f=>f.path===t.public+'/design-options.csv')?['engineering-brief.md','design-options.csv']:['design-catalog.json','engineering-brief.md','primary/section-families.json','upper/section-families.json'];
+  const inline=c.level==='L4'&&t.id==='t1'?sources:[];
   assert(isDeepStrictEqual(delivery.inlineAttachments,inline),'Inline attachment list differs');
   for(const name of inline)assert(message.includes(fs.readFileSync(path.join(edition,t.public,name))),'Original L4 rules absent');
   const imageArgs=dispatch.command.flatMap((v,i)=>v==='--image'?[dispatch.command[i+1]]:[]),images=frozen.filter(f=>f.path.endsWith('.png'));

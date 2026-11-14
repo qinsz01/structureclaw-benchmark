@@ -31,7 +31,8 @@ function audit({edition,controlRoot,pinPath,pinSha256}){
    const relative=f.path.slice(t.public.length+1),bytes=fs.readFileSync(path.join(packet,relative));
    assert(sha(bytes)===f.sha256&&delivery.files.some(row=>row.path===relative&&row.sha256===f.sha256),'Public bytes differ');
   }
-  const inline=c.level==='L4'&&t.id==='t1'?['design-catalog.json','engineering-brief.md','primary/section-families.json','upper/section-families.json']:[];
+  const sources=fs.existsSync(path.join(edition,t.public,'design-options.csv'))?['engineering-brief.md','design-options.csv']:['design-catalog.json','engineering-brief.md','primary/section-families.json','upper/section-families.json'];
+  const inline=c.level==='L4'&&t.id==='t1'?sources:[];
   assert(isDeepStrictEqual(inline,delivery.inlineAttachments),'L4 inline source list differs');
   for(const name of inline)assert(message.includes(fs.readFileSync(path.join(edition,t.public,name))),'Original L4 rules not verbatim');
   const imageArgs=dispatch.command.flatMap((v,i)=>v==='--image'?[dispatch.command[i+1]]:[]);

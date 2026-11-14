@@ -184,7 +184,7 @@ def pages(model):
             yield hx,vy,fixed,value,ids,es
 
 
-def geometry_pages(model,folder,title,aliases=None,audit=False):
+def geometry_pages(model,folder,title,aliases=None,audit=False,visible=None):
     folder=Path(folder);folder.mkdir(parents=True,exist_ok=True);ns={n['id']:n for n in model['nodes']};spatial=model['coordinate_system']['dimension']=='3d';files=[]
     def draw(view,index):
         hx,vy,fixed,value,ids,elements=view
@@ -261,8 +261,10 @@ def geometry_pages(model,folder,title,aliases=None,audit=False):
         for n in nodes:
             p=point(n);s.circle(p,4,NODE,NODE);kind=support_kind(n,spatial)
             if kind:support(s,p,kind);obstacles.append((p[0]-25,p[1],p[0]+25,p[1]+52))
-        for n in nodes:s.label(point(n),n['id']+('/'+aliases[n['id']] if aliases and n['id'] in aliases else ''),28,NODE,obstacles)
+        for n in nodes:
+            if visible is None or visible.get('nodes') is None or n['id'] in visible['nodes']:s.label(point(n),n['id']+('/'+aliases[n['id']] if aliases and n['id'] in aliases else ''),28,NODE,obstacles)
         for e in elements:
+            if visible is not None and visible.get('elements') is not None and e['id'] not in visible['elements']:continue
             a,b=[point(ns[n]) for n in e['nodes']];s.label((a[0]*.63+b[0]*.37,a[1]*.63+b[1]*.37),e['id'],28,MARK,obstacles)
         return s
     pending=list(pages(model))

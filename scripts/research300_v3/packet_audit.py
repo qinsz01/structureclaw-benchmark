@@ -1,0 +1,396 @@
+"""Roundtrip the public prose facts, CSV schedules and visible drawing primitives."""
+from collections import Counter
+from copy import deepcopy
+import csv
+import hashlib
+import json
+import math
+from pathlib import Path
+import re
+import tempfile
+import xml.etree.ElementTree as ET
+
+from .drawing_reader import specifications,loads,zones,classify,endpoints,point,near
+from .drawings import INK,NODE,MARK,DIM,SUPPORT,DOFS,geometry_pages,forward
+from .presentation import expand_geometry,expand_numbering
+from .packets import initial,revision
+from .rewrite import read,models
+
+
+def compare(a,b,path=''):
+    if isinstance(b,dict):
+        assert isinstance(a,dict),(path,a,b)
+        for k,v in b.items():assert k in a,(path,k);compare(a[k],v,path+'/'+k)
+    elif isinstance(b,list):
+        assert isinstance(a,list) and len(a)==len(b),(path,len(a),len(b))
+        for i,(x,y) in enumerate(zip(a,b)):compare(x,y,path+'/'+str(i))
+    elif isinstance(b,(int,float)) and not isinstance(b,bool):assert math.isclose(a,b,rel_tol=1e-12,abs_tol=0),(path,a,b)
+    else:assert a==b,(path,a,b)
+
+
+def graphic_graph(folder,prose):
+    """Read dimensions and connectivity without requiring joint/member labels."""
+    nodes={};edges={};named_nodes={};named_edges={};shared=[];proof={};supports={};hinges={};directions={}
+    def ident(coords):return '|'.join(format(coords[k],'.12g') for k in 'xyz')
+    for path in sorted(Path(folder).glob('drawing-*.svg')):
+        els=list(ET.parse(path).getroot());lines=[e for e in els if e.tag.endswith('}line')];texts=[e for e in els if e.tag.endswith('}text')];dots=[point(e) for e in els if e.tag.endswith('}circle') and e.get('fill')==NODE]
+        caption=next(t.text for t in texts if t.get('fill')==INK);hx,vy=('x','y') if '平面' in caption else ('y','z') if 'Y-Z 投影' in caption or 'X = ' in caption else ('x','z');fixed=next(k for k in 'xyz' if k not in [hx,vy]);match=re.search(r'（[XYZ] = ([+\-0-9.e]+) m）',caption)
+        assert match,('Oblique projections require their visible joint marks',path)
+        coords={};chains={}
+        from decimal import Decimal
+        for axis,horizontal in [(hx,True),(vy,False)]:
+            origin=next(t.text.split('=')[1].split()[0] for t in texts if t.text.startswith(axis.upper()+' = '));values=sorted({p[0 if horizontal else 1] for p in dots},reverse=not horizontal);deltas=[]
+            for line in lines:
+                if line.get('stroke')!=DIM or line.get('stroke-width')!='1':continue
+                a,b=endpoints(line)
+                if horizontal:
+                    if a[1]!=b[1] or a[1]<=max(p[1] for p in dots)+70:continue
+                    candidates=[t for t in texts if t.get('fill')==DIM and re.fullmatch(r'[+\-0-9.e]+',t.text) and abs(float(t.get('y'))-(a[1]-10))<.001 and abs(float(t.get('x'))+len(t.text)*28*.602/2-(a[0]+b[0])/2)<3]
+                else:
+                    if a[0]!=b[0] or a[0]>min(p[0] for p in dots)-70:continue
+                    candidates=sorted([t for t in texts if t.get('fill')==DIM and re.fullmatch(r'[+\-0-9.e]+',t.text) and abs(float(t.get('y'))-((a[1]+b[1])/2+10))<.001 and float(t.get('x'))<a[0]],key=lambda t:abs(float(t.get('x'))+len(t.text)*28*.602+12-a[0]))[:1]
+                assert len(candidates)==1,(path,axis,a,b)
+                deltas.append((a[0 if horizontal else 1],b[0 if horizontal else 1],candidates[0].text))
+            result={values[0]:Decimal(origin)};history={values[0]:[origin]}
+            for a,b,delta in sorted(deltas,reverse=not horizontal):
+                a=min(values,key=lambda p:abs(p-a));b=min(values,key=lambda p:abs(p-b));assert a in result and b not in result
+                result[b]=result[a]+Decimal(delta);history[b]=history[a]+[delta]
+            assert len(result)==len(values),(path,axis,'Incomplete dimension chain');coords[axis]=result;chains[axis]=history
+        local={}
+        for p in dots:
+            xyz={hx:float(coords[hx][p[0]]),vy:float(coords[vy][p[1]]),fixed:float(match[1])};nid=ident(xyz);local[p]=nid;nodes[nid]={'id':nid,**xyz};proof.setdefault(nid,{})[path.name]={hx:chains[hx][p[0]],vy:chains[vy][p[1]],fixed:['view plane '+match[1]]}
+        for p,nid in local.items():
+            fixed_lines=[z for z in lines if z.get('stroke')==SUPPORT and z.get('stroke-width')=='4' and near(endpoints(z)[0],(p[0]-17,p[1]+8))]
+            triangles=[z for z in els if z.tag.endswith('}polygon') and z.get('stroke')==SUPPORT and near(tuple(map(float,z.get('points').split()[0].split(','))),(p[0],p[1]+6))]
+            kind='fixed' if fixed_lines else None
+            if triangles:kind='roller' if any(z.tag.endswith('}circle') and z.get('stroke')==SUPPORT and near(point(z),(p[0]-8,p[1]+34)) for z in els) else 'pin'
+            if kind:supports[nid]=kind
+        def label_position(text,color):
+            x,y=float(text.get('x')),float(text.get('y'));width=len(text.text)*28*.6021
+            leaders=[z for z in lines if z.get('stroke')==color and abs(endpoints(z)[1][1]-(y-14))<.001 and x-.1<=endpoints(z)[1][0]<=x+width+.2];assert len(leaders)==1
+            return endpoints(leaders[0])[0]
+        for t in texts:
+            if t.get('fill')==NODE:
+                p=label_position(t,NODE);p=min(local,key=lambda q:math.dist(q,p));name=t.text.split('/')[0]
+                assert name not in named_nodes or named_nodes[name]==local[p];named_nodes[name]=local[p]
+        sheet_edges=[]
+        for line in lines:
+            if line.get('stroke')!=INK or line.get('stroke-width')!='3':continue
+            a,b=endpoints(line);aa=min(local,key=lambda p:math.dist(p,a));bb=min(local,key=lambda p:math.dist(p,b));assert near(aa,a) and near(bb,b)
+            pair=[local[aa],local[bb]];key=tuple(sorted(pair));edges[key]={'id':'/'.join(key),'nodes':pair};sheet_edges.append((a,b,key))
+            length=math.dist(a,b);ux,uy=(b[0]-a[0])/length,(b[1]-a[1])/length
+            tips=[tuple(map(float,z.get('points').split()[0].split(','))) for z in els if z.tag.endswith('}polygon') and z.get('fill')==INK]
+            if any(near(t,(a[0]*.4+b[0]*.6,a[1]*.4+b[1]*.6)) for t in tips):directions[key]=pair
+            elif any(near(t,(a[0]*.6+b[0]*.4,a[1]*.6+b[1]*.4)) for t in tips):directions[key]=pair[::-1]
+
+            for p,nid,sign in [(a,pair[0],1),(b,pair[1],-1)]:
+                if any(z.tag.endswith('}circle') and z.get('stroke')==INK and z.get('r')=='5' and near(point(z),(p[0]+sign*ux*12,p[1]+sign*uy*12)) for z in els):hinges.setdefault(key,set()).add(nid)
+
+        for t in texts:
+            if t.get('fill')!=MARK:continue
+            anchor=label_position(t,MARK);matches=[key for a,b,key in sheet_edges if any(near(anchor,(a[0]*(1-v)+b[0]*v,a[1]*(1-v)+b[1]*v)) for v in [.37,.63])];assert len(matches)==1
+            named_edges[t.text]=matches[0]
+        shared_match=re.search(r'(\d+)~(\d+) 层平面',caption)
+        if shared_match:shared.append((int(shared_match[1]),int(shared_match[2]),list(local.values()),[k for _,_,k in sheet_edges]))
+    levels=sorted({n['z'] for n in nodes.values()})
+    for start,end,base_nodes,base_edges in shared:
+        for level in range(start+1,end+1):
+            mapping={}
+            for nid in base_nodes:
+                n={**nodes[nid],'z':levels[level]};new=ident(n);n['id']=new;nodes[new]=n;mapping[nid]=new;proof.setdefault(new,{})['shared-plan']={'xyFrom':nid,'zFromElevation':levels[level]}
+            for key in base_edges:
+                pair=[mapping[n] for n in key];new=tuple(sorted(pair));edges[new]={'id':'/'.join(new),'nodes':pair}
+    elements={e['id']:e for e in edges.values()};classify(elements,nodes,prose)
+    for key,e in edges.items():
+        order='xyz' if e['type']=='beam' else 'zxy';pair=sorted(e['nodes'],key=lambda n:tuple(nodes[n][k] for k in order))
+        if key in directions:assert directions[key]==pair[::-1],'Unnecessary direction arrow';pair=directions[key]
+        e['nodes']=pair
+
+    return {'nodes':list(nodes.values()),'elements':list(elements.values()),'namedNodes':named_nodes,'namedElements':{name:edges[k]['id'] for name,k in named_edges.items()},'dimensionChains':proof,'supports':supports,'hinges':hinges,'oriented':True}
+
+
+def geometry_check(graph,expected,rules,low):
+    """Compare geometry by physical location; separately validate every public name."""
+    en={tuple(format(n[k],'.12g') for k in 'xyz'):n for n in expected['nodes']};an={tuple(format(n[k],'.12g') for k in 'xyz'):n for n in graph['nodes']};assert en.keys()==an.keys(),'Node coordinates'
+    name_map={n['id']:en[xyz]['id'] for xyz,n in an.items()}
+    ee={frozenset(e['nodes']):e for e in expected['elements']};ae={frozenset(name_map[n] for n in e['nodes']):e for e in graph['elements']};assert ee.keys()==ae.keys(),'Member connectivity'
+    for pair,e in ae.items():assert e['type']==ee[pair]['type'],('Member type',pair)
+    if graph.get('oriented'):
+        for pair,e in ae.items():compare([name_map[n] for n in e['nodes']],ee[pair]['nodes'],'Graphic member direction')
+
+    if 'hinges' in graph and not graph.get('schedule'):
+        from .drawings import support_kind
+        spatial=expected['coordinate_system']['dimension']=='3d'
+        actual={name_map[k]:v for k,v in graph['supports'].items()};wanted={n['id']:support_kind(n,spatial) for n in expected['nodes'] if support_kind(n,spatial)};assert actual==wanted,('Graphic supports',actual,wanted)
+        for pair,e in ae.items():
+            target=ee[pair];wanted=set(target['nodes']) if target['type'] in ['truss','brace'] else {target['nodes'][0 if end=='i' else 1] for end,mask in target.get('releases',{}).items() if any(mask.values())}
+            original=tuple(sorted(e['nodes']));got={name_map[n] for n in graph['hinges'].get(original,set())};assert got==wanted,('Graphic hinges',target['id'],got,wanted)
+
+    for public,internal in graph.get('namedNodes',{}).items():assert name_map[internal]==public,('Visible node mark',public)
+    edge_map={e['id']:ee[pair]['id'] for pair,e in ae.items()}
+    for public,internal in graph.get('namedElements',{}).items():assert edge_map[internal]==public,('Visible member mark',public)
+    expanded=expand_numbering(graph['nodes'],graph['elements'],rules if not low else {})
+    for field,mapping in [('nodes',name_map),('elements',edge_map)]:
+        if field not in rules or low:continue
+        for a,b in zip(graph[field],expanded[field]):assert b['id']==mapping[a['id']],('Numbering expansion',field,a,b)
+    return name_map,edge_map
+
+
+def public_check(edition):
+    allowed={'task.json','engineering-brief.md','engineering-revision.md','tool-contract.md','nodes.csv','members.csv','design-options.csv','excitation.csv'};counts=Counter();files=[]
+    for folder in (edition/'cases').glob('*/public'):
+        case_files=[p for p in folder.rglob('*') if p.is_file()];files.append(len(case_files))
+        for p in case_files:
+            assert p.name in allowed or p.suffix=='.png',('Unexpected public carrier',p)
+            assert p.suffix!='.json' or p.name=='task.json',p
+            counts[p.suffix]+=1
+            if p.suffix=='.png':
+                from PIL import Image
+                with Image.open(p) as im:assert max(im.size)<=2000 and not im.info,p
+            if p.suffix=='.md' and p.name!='tool-contract.md':assert not re.search('裸框架|签发|下发|作业证据|见证设计|<svg',p.read_text()),p
+    import statistics
+    return {'allowed':True,'filesBySuffix':dict(counts),'perCase':{'maximum':max(files),'median':statistics.median(files),'minimum':min(files),'total':sum(files)}}
+
+
+def constraints_from_prose(graph,text,spatial):
+    ns={n['id']:n for n in graph['nodes']};base=[False]*6 if spatial else [False,True,False,True,False,True]
+    for n in ns.values():n['restraints']=base[:]
+    for label,kind in re.findall(r'^(所有底层节点|所有节点|节点 [^\n]+?)采用(.*?)。',text,re.M):
+        selected=[n for n in ns.values() if label=='所有节点' or label=='所有底层节点' and n['z']==min(p['z'] for p in ns.values()) or label.startswith('节点 ') and n['id'] in label.split('节点 ')[1:]]
+        if label.startswith('节点 '):selected=[ns[n.strip()] for n in label.replace('节点 ','').split('、')]
+        for n in selected:n['restraints']=decode_support(kind,spatial)
+    return graph
+
+
+def decode_support(text,spatial):
+    baseline=[False]*6 if spatial else [False,True,False,True,False,True]
+    if text in ['固定','固定支座']:return [True]*6
+    if text in ['铰接','铰支座']:return [True,True,True,False,False,False] if spatial else [True,True,True,True,False,True]
+    if text in ['竖向滑动','竖向滑动支座']:return [False,True,True,True,False,True]
+    if text=='自由':return baseline
+    match=re.search(r'约束 (.*?)(?:，|$)',text);assert match,('Unknown restraint',text)
+    return [d in match[1].split('、') for d in DOFS]
+
+
+def rebuild_geometry(folder,role,fact,expected,canonical,case,ref):
+    low=case['level'] in ['L1','L2'];text='\n\n'.join('\n\n'.join(v) for v in canonical.values());spatial=expected['coordinate_system']['dimension']=='3d'
+    if fact['form']=='drawing':
+        path=folder if low else folder/role
+        geometry_pages(expected,path,case['id'] if low else case['id']+' '+{'structure':'结构','primary':'主体','upper':'上部梁'}[role],{r['upperSupport']:r['primaryJoint'] for r in ref['interface']} if role=='upper' else None,audit=True,visible=fact['visible'])
+        try:graph=graphic_graph(path,text)
+        except AssertionError as e:
+            if 'Oblique projections require' not in str(e):raise
+            from .drawing_reader import reconstruct
+            # All marks are retained for nonplanar exceptional projections.
+            assert all(v is None for v in fact['visible'].values())
+            (path/'engineering-brief.md').write_text(text)
+            graph=reconstruct(path);graph['namedNodes']={n['id']:n['id'] for n in graph['nodes']};graph['namedElements']={e['id']:e['id'] for e in graph['elements']}
+        nmap,emap=geometry_check(graph,expected,fact['numbering'],low)
+        # Public unnamed geometry may use arbitrary internal names. The map
+        # below is only a physical comparison correspondence, never a label source.
+        for n in graph['nodes']:n['id']=nmap[n['id']]
+        for e in graph['elements']:e.update(id=emap[e['id']],nodes=[nmap[n] for n in e['nodes']])
+        if 'supports' in graph:graph['supports']={nmap[k]:v for k,v in graph['supports'].items()}
+        # Model notes supply additional restraints, and the images supply the standard symbols.
+        graph.setdefault('supports',{});graph['schedule']=True
+    elif fact['form']=='prose':
+        graph=expand_geometry(fact['regular']);nmap,emap=geometry_check(graph,expected,fact['numbering'],low)
+        for n in graph['nodes']:n['id']=nmap[n['id']]
+        for e in graph['elements']:e.update(id=emap[e['id']],nodes=[nmap[n] for n in e['nodes']])
+        graph=constraints_from_prose(graph,text,spatial);graph.update(supports={},schedule=True,dimensionChains={})
+        if '以下构件的 i 端与默认方向相反' in text:exceptions=set(re.search('以下构件的 i 端与默认方向相反：(.*?)。',text)[1].split('、'))
+        else:exceptions=set()
+        for e in graph['elements']:
+            ns={n['id']:n for n in graph['nodes']};order='xyz' if e['type']=='beam' else 'zxy';e['nodes'].sort(key=lambda n:tuple(ns[n][k] for k in order))
+            if e['id'] in exceptions:e['nodes'].reverse()
+    else:
+        with (folder/'nodes.csv').open(newline='') as f:ns=[{'id':r['编号'],**{k:float(r[k.upper()+' (m)']) for k in 'xyz'},'restraints':decode_support(r['支座'],spatial)} for r in csv.DictReader(f) if r['所属']==role]
+        with (folder/'members.csv').open(newline='') as f:es=[{'id':r['编号'],'nodes':[r['i 节点'],r['j 节点']],'type':{'梁':'beam','柱':'column','桁架杆':'truss','斜撑':'brace'}[r['类型']]} for r in csv.DictReader(f) if r['所属']==role]
+        graph={'nodes':ns,'elements':es,'supports':{},'schedule':True,'dimensionChains':{}};geometry_check(graph,expected,{},True)
+    # Read the printed property sentences against the independently rebuilt graph.
+    (folder/'engineering-brief.md').write_text(text)
+    got=specifications(folder,spatial,folder,drawing=graph)
+    for field in ['nodes','elements','materials','sections']:
+        actual={x['id']:x for x in got[field]};wanted={x['id']:x for x in expected[field]}
+        if field in ['materials','sections']:
+            used={e['material' if field=='materials' else 'section'] for e in expected['elements']};wanted={k:v for k,v in wanted.items() if k in used}
+        assert actual.keys()==wanted.keys(),field
+        keys={'nodes':['x','y','z','restraints'],'elements':['nodes','type','material','section'],'materials':['E','G','nu','rho'],'sections':['shape','properties']}[field]
+        for ident,row in wanted.items():
+            for key in keys:
+                if key in row:compare(actual[ident].get(key),row[key],case['id']+'/'+role+'/'+ident+'/'+key)
+            if field=='elements':
+                compare(actual[ident].get('rotation_angle',0),row.get('rotation_angle',0));compare(actual[ident].get('releases',{}),row.get('releases',{}))
+    compare(got['analysis_control'],expected['analysis_control']);compare(got['metadata']['elementReferenceVectors'],expected.get('metadata',{}).get('elementReferenceVectors',{}))
+    # Direction exception arrows must survive even when an element label is omitted.
+    if fact['form']=='drawing':
+        from .drawings import views
+        arrow_count=sum(1 for p in path.glob('drawing-*.svg') for e in ET.parse(p).getroot() if e.tag.endswith('}polygon') and e.get('fill')==INK)
+        assert bool(arrow_count)==any(not forward(e,{n['id']:n for n in expected['nodes']}) for e in expected['elements'])
+    return got
+
+
+def physical_model(actual,expected,label):
+    for field,keys in [('nodes',['x','y','z','restraints']),('elements',['nodes','type','material','section']),('materials',['E','G','nu','rho']),('sections',['shape','properties'])]:
+        aa={x['id']:x for x in actual[field]};bb={x['id']:x for x in expected[field]}
+        if field in ['materials','sections']:
+            used={e['material' if field=='materials' else 'section'] for e in expected['elements']};bb={k:v for k,v in bb.items() if k in used}
+        assert set(bb)<=set(aa),(label,field)
+        if field in ['nodes','elements']:assert aa.keys()==bb.keys(),(label,field)
+        for ident,row in bb.items():
+            for key in keys:
+                if key in row:compare(aa[ident].get(key),row[key],label+'/'+ident+'/'+key)
+            if field=='nodes':compare(aa[ident].get('mass',0),row.get('mass',0),label+'/'+ident+'/mass')
+            if field=='elements':
+                compare(aa[ident].get('rotation_angle',0),row.get('rotation_angle',0));compare(aa[ident].get('releases',{}),row.get('releases',{}))
+    for key in ['analysis_control','load_cases','load_combinations']:compare(actual[key],expected[key],label+'/'+key)
+
+
+def live_total(base,model,project):
+    if project:return sum((z['endX']-z['startX'])*z['widthM']*z['Q'] for z in base['zones'])
+    from .analyses import areas
+    return sum(a*z['Q'] for a,z in zip(areas(model,base),base['zones']))
+
+
+def revised_rules(text,ordinal,base,previous):
+    rule=deepcopy(base if ordinal in [1,4] else previous)
+    if ordinal==2:
+        match=re.search(r'X=([\d.e+\-]+) m 分界，西/东面压比 ([\d.e+\-]+)，总活荷载仍为 ([\d.e+\-]+) kN',text);assert match
+        rule['liveRevision']=dict(zip(['splitX','westEastPressureRatio','totalLiveKN'],map(float,match.groups())))
+    if ordinal==3:
+        weight=float(re.search(r'增加设备恒载 ([\d.e+\-]+) kN',text)[1]);target=re.search(r'离 X=([\d.e+\-]+) m 最近',text)
+        rule['addedEquipment']={'weightKN':weight,'case':'D',**({'positionX':float(target[1])} if target else {'upperJoint':'U1-2'})}
+    if ordinal==4:rule['addedEquipment']=deepcopy(previous['addedEquipment'])
+    return rule
+
+
+def parameters_check(ref,text,folder):
+    if not ref.get('parameters'):return
+    from .rewrite import parameter_notes
+    params=deepcopy(ref['parameters']);motion=params.pop('groundMotion',None)
+    if motion is not None:
+        params['groundMotionFile']='excitation.csv'
+        with (folder/'excitation.csv').open(newline='') as f:rows=list(csv.DictReader(f))
+        values=[list(r.values()) for r in rows];compare([float(v[1]) for v in values],motion,'Ground motion')
+        compare([float(v[0]) for v in values],[i*params['timeStep'] for i in range(len(motion))],'Time steps')
+    assert parameter_notes(params).strip() in text,'Unspecified analysis parameters'
+
+
+def audit_packets(source,edition,output):
+    source,edition,output=map(Path,[source,edition,output]);output.mkdir(parents=True,exist_ok=True);manifest=read(edition/'manifest.json');records=[];counts=Counter();proof={}
+    for row in manifest['files']:assert hashlib.sha256((edition/row['path']).read_bytes()).hexdigest()==row['sha256'],row['path']
+    for case in manifest['cases']:
+        record={'caseId':case['id'],'passed':False};records.append(record)
+        try:
+            first=case['turns'][0];ref=read(source/first['private']);low=case['level'] in ['L1','L2'];rebuilt={}
+            with tempfile.TemporaryDirectory() as temp:
+                folder=Path(temp);(folder/'task.json').write_bytes((edition/first['public']/'task.json').read_bytes())
+                src=source/first['public']
+                if (src/'engineering-brief.md').exists():(folder/'engineering-brief.md').write_bytes((src/'engineering-brief.md').read_bytes())
+                facts,canonical=initial(folder,case,ref,source)
+                # Byte-bind every public engineering carrier before using its facts.
+                for p in folder.rglob('*'):
+                    if p.is_file() and p.name!='task.json':assert p.read_bytes()==(edition/first['public']/p.relative_to(folder)).read_bytes(),('Public fact binding',case['id'],p.name)
+                public_text=(folder/'engineering-brief.md').read_text();record['forms']={k:v['form'] for k,v in facts.items()}
+                expected_models=deepcopy(models(ref))
+                if not low:
+                    for m in expected_models.values():
+                        for n in m['nodes']:n.pop('mass',None)
+                for role,expected in expected_models.items():
+                    role_folder=folder/('audit-'+role);role_folder.mkdir()
+                    for p in folder.glob('*.csv'):(role_folder/p.name).write_bytes(p.read_bytes())
+                    got=rebuild_geometry(role_folder,role,facts[role],expected,canonical[role],case,ref);proof[case['id']+'/'+role]=got.pop('dimensionChains');counts['models']+=1
+                    if facts[role]['form']=='drawing':
+                        graphic_folder=role_folder if low else role_folder/role;printed=edition/first['public'] if low else edition/first['public']/role
+                        for png in graphic_folder.glob('drawing-*.png'):assert png.read_bytes()==(printed/png.name).read_bytes(),('Audit primitive/PNG binding',case['id'],png.name)
+                    for key in ['nodes','elements']:got[key].sort(key=lambda n:next(i for i,x in enumerate(expected[key]) if x['id']==n['id']))
+                    model={**deepcopy(expected),**got,'load_cases':[],'load_combinations':deepcopy(expected['load_combinations'])};rebuilt[role]=model
+                if low:
+                    text=load_notes_for_audit(ref['model']);compare(loads(text),ref['model']['load_cases'],case['id']+'/loads');rebuilt['structure']['load_cases']=loads(text)
+                    for n in rebuilt['structure']['nodes']:
+                        original=next(x for x in ref['model']['nodes'] if x['id']==n['id']);compare(n.get('mass',0),original.get('mass',0))
+                    counts['loadStates']+=1
+                else:
+                    from .analyses import load_model,mass_model
+                    rules=zones(public_text,ref['kind']=='project');expected_rules=ref['scenarios'][0]['loadRules'] if ref['kind']=='analysis' else ref['loadRules']
+                    for k,v in rules.items():compare(expected_rules[k],v,case['id']+'/load-rule/'+k)
+                    if ref['kind']=='analysis':
+                        for scenario in ref['scenarios']:
+                            current=deepcopy(rules)
+                            if scenario['id']=='relocated':
+                                match=re.search(r'relocated 方案只调整 Q：以 X = (.*?) m 为界，西、东面压之比为 (.*?)，活荷载总量仍为 (.*?) kN',public_text);assert match
+                                current['liveRevision']=dict(zip(['splitX','westEastPressureRatio','totalLiveKN'],map(float,match.groups())))
+                                exact=live_total(rules,rebuilt['structure'],False);compare(current['liveRevision']['totalLiveKN'],exact);current['liveRevision']['totalLiveKN']=exact
+                            actual=load_model(rebuilt['structure'],current);compare(actual['load_cases'],scenario['model']['load_cases']);counts['loadStates']+=1
+                    elif ref['kind'] in ['modal','transient']:
+                        fraction=float(re.search(r'质量由 D \+ (.*?)×Q',public_text)[1]);actual,_=mass_model(rebuilt['structure'],rules,fraction);compare(actual['load_cases'],ref['model']['load_cases'])
+                        for a,b in zip(actual['nodes'],ref['model']['nodes']):compare(a.get('mass',0),b.get('mass',0))
+                        counts['massStates']+=1
+                    else:
+                        from .mechanics import project,rigid_project
+                        calc=rigid_project if ref['integration']=='rigid' else project
+                        for truth in ref['truths']:
+                            a=calc(rebuilt['primary'],rebuilt['upper'],ref['interface'],rules,truth['choice']);b=calc(expected_models['primary'],expected_models['upper'],ref['interface'],expected_rules,truth['choice'])
+                            for key in ['primarySections','upperSections','combinedSections','primaryLoadCases','upperLoadCases','combinedLoadCases']:
+                                if key in a:
+                                    if key.endswith('Sections'):
+                                        for aa in a[key]:
+                                            bb=next(x for x in b[key] if x['id']==aa['id']);compare(aa['shape'],bb['shape']);compare(aa['properties'],bb['properties'])
+                                    else:compare(a[key],b[key],case['id']+'/'+truth['id']+'/'+key)
+                            counts['designLoadStates']+=1
+                previous=ref;state=rebuilt.get('structure');history={'t1':deepcopy(state)};prior_rules=rules if not low else None
+                parameters_check(ref,public_text,edition/first['public'])
+                for turn in case['turns']:
+                    assert (source/turn['private']).read_bytes()==(edition/turn['private']).read_bytes();counts['privateFiles']+=1
+                    task=read(edition/turn['public']/'task.json');old_task=read(source/turn['public']/'task.json')
+                    for k,v in old_task.items():
+                        if k not in ['instruction','attachments','interactionRule','loadInput']+(['authoringBasis'] if case['family']=='MM' else []):assert task[k]==v,(case['id'],turn['id'],k)
+                    assert task['attachments']==sorted(p.relative_to(edition/turn['public']).as_posix() for p in (edition/turn['public']).rglob('*') if p.is_file() and p.name!='task.json');counts['taskContracts']+=1
+                    if turn['id']=='t1':continue
+                    current=read(source/turn['private']);revision_folder=folder/turn['id'];revision_folder.mkdir();(revision_folder/'task.json').write_bytes((edition/turn['public']/'task.json').read_bytes());revision(revision_folder,case,current,source/turn['public'],previous)
+                    for p in revision_folder.iterdir():
+                        if p.is_file() and p.name!='task.json':assert p.read_bytes()==(edition/turn['public']/p.name).read_bytes(),('Revision binding',case['id'],turn['id'])
+                    if low:
+                        from scripts.research300_v2.audit import apply_change
+                        if (source/turn['public']/'change-order.json').exists():
+                            state,_=apply_change(state,read(source/turn['public']/'change-order.json'),history);physical_model(state,current['model'],case['id']+'/'+turn['id'])
+                        else:physical_model(state,current['model'],case['id']+'/'+turn['id'])
+                    else:
+                        from .audit import revision_check
+                        base=ref['scenarios'][0]['loadRules'] if ref['kind']=='analysis' else ref['loadRules'];new=current['scenarios'][0]['loadRules'] if current['kind']=='analysis' else current['loadRules'];revision_check(edition/turn['public'],new,base)
+                        current_rules=revised_rules(task['instruction'],int(turn['id'][1:]),rules,prior_rules)
+                        if current_rules.get('liveRevision'):
+                            exact=live_total(rules,rebuilt.get('structure'),ref['kind']=='project');compare(current_rules['liveRevision']['totalLiveKN'],exact);current_rules['liveRevision']['totalLiveKN']=exact
+                        for key,value in current_rules.items():compare(new[key],value,case['id']+'/'+turn['id']+'/'+key)
+                        if current['kind']=='analysis':
+                            from .analyses import load_model
+                            got=load_model(rebuilt['structure'],current_rules);physical_model(got,current['scenarios'][0]['model'],case['id']+'/'+turn['id'])
+                        elif current['kind'] in ['modal','transient']:
+                            from .analyses import mass_model
+                            got,_=mass_model(rebuilt['structure'],current_rules,current['massRule']['fractionQ']);physical_model(got,current['model'],case['id']+'/'+turn['id'])
+                        else:
+                            for truth in current['truths']:
+                                a=calc(rebuilt['primary'],rebuilt['upper'],current['interface'],current_rules,truth['choice']);b=calc(expected_models['primary'],expected_models['upper'],current['interface'],new,truth['choice'])
+                                for key in ['primaryLoadCases','upperLoadCases','combinedLoadCases']:
+                                    if key in a:compare(a[key],b[key],case['id']+'/'+turn['id']+'/'+truth['id']+'/'+key)
+                                counts['designLoadStates']+=1
+                        prior_rules=current_rules
+                    parameters_check(current,(edition/turn['public']/'engineering-revision.md').read_text(),edition/turn['public'])
+
+                    previous=current;counts['revisionStates']+=1
+            record['passed']=True
+        except Exception as error:
+            import traceback
+            traceback.print_exc();record['error']=repr(error)
+        print(json.dumps(record,ensure_ascii=False),flush=True)
+    result={'cases':len(records),'passed':sum(r['passed'] for r in records),'checks':dict(counts),'publicFiles':public_check(edition),'rows':records,'scope':'Public carrier bytes bound to regenerated prose facts/visible PNG primitives; regular geometry and numbering independently expanded, CSV and printed properties read; all turns checked. Relative tolerance 1e-12. No solver/SUT/model execution.'}
+    (output/'roundtrip.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n');(output/'dimension-chains.json').write_text(json.dumps(proof,ensure_ascii=False,indent=2)+'\n');return result
+
+
+def load_notes_for_audit(model):
+    from .wording import load_notes
+    return load_notes(model['load_cases'])
+
+if __name__=='__main__':
+    import argparse
+    p=argparse.ArgumentParser();p.add_argument('--source',type=Path,required=True);p.add_argument('--edition',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args();r=audit_packets(a.source,a.edition,a.output);print(json.dumps({k:v for k,v in r.items() if k!='rows'}));raise SystemExit(r['passed']!=r['cases'])

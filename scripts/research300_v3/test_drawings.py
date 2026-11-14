@@ -63,6 +63,19 @@ class Drawings(unittest.TestCase):
         next(e for e in changed['elements'] if e['id']==member)['id']='IRREGULAR'
         self.assertGreater(len(plan_groups(changed)),len(groups))
 
+    def test_regular_geometry_and_numbering_cannot_drop_connections(self):
+        from .mechanics import rename
+        from .presentation import regular_geometry,expand_geometry,numbering
+        from .packet_audit import geometry_check
+        model=rename(factory.build_model('frame',23));facts=regular_geometry(model)
+        self.assertIsNotNone(facts)
+        graph=expand_geometry(facts);rules=numbering(model)
+        geometry_check(graph,model,rules,False)
+        graph['elements'].pop()
+        with self.assertRaisesRegex(AssertionError,'Member connectivity'):geometry_check(graph,model,rules,False)
+        graph=expand_geometry(facts);rules['nodes']['sequence'][1]+=1
+        with self.assertRaisesRegex(AssertionError,'Numbering expansion'):geometry_check(graph,model,rules,False)
+
     def test_missing_dimension_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
             folder=Path(temp);m=factory.build_model('frame',0);geometry_pages(m,folder,'EXAMPLE',audit=True);(folder/'engineering-brief.md').write_text(model_notes(m));p=next(folder.glob('*.svg'));tree=ET.parse(p);root=tree.getroot()
