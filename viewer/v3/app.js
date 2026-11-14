@@ -1,50 +1,62 @@
+import {mountReference,mountDrawing} from '../src/v3-reference';
+import './style.css';
+
+async function start(){
 const $=id=>document.getElementById(id);
 const origin={'original':'原创','source-adapted':'工程/文献改编','legacy-commercial':'保留商业题核'};
-const bank=await fetch('catalogue.json').then(r=>{if(!r.ok)throw Error('题库目录不可用');return r.json();});
-const full=bank.candidate.validationScope==='full-suite',hasAnswer=c=>c.turns.some(t=>t.candidate&&(t.candidate.answerPresent??Boolean(t.candidate.answer)));
-$('candidate-score').textContent=`${bank.candidate.passed} / ${bank.candidate.turns}`;
-$('candidate-label').textContent=`Codex${full?'全量验证':'开发试测'}通过轮次 · ${bank.candidate.cases}题`;
-$('candidate-notice').textContent=full?`当前展示新版300题的Codex全量验证，含此前240道留出题。${bank.candidate.evaluationRevision==='v3.1'?`采用v3.1复核评分；冻结首评${bank.candidate.initialPassed}/560轮通过的记录已保留。`:''}未通过项保留实际交付和评分原因。StructureClaw正式对比尚未运行。此页含全部轮次与候选作答，仅用于维护者审查。`:`当前展示${bank.candidate.cases}道开发题、${bank.candidate.turns}轮实际作答，不能据此认定其余题目的表现或难度区分度。StructureClaw正式对比尚未运行。此页含全部轮次，仅用于维护者审查。`;
-let chosen=null,turnIndex=0,assetVersion=0;
+const data='../research300-v3/';
+const bank=await fetch(data+'catalogue.json').then(r=>{if(!r.ok)throw Error('题库目录不可用，请先运行 npm run data:v3');return r.json();});
+let chosen=null,turnIndex=0,assetVersion=0,referenceVersion=0,disposeReference=()=>{},disposeDrawing=()=>{};
+let maintainer=localStorage.getItem('research-maintainer')==='true';
 function node(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
+function json(label,value){const detail=node('details');detail.append(node('summary',label),node('pre',JSON.stringify(value,null,2)));return detail;}
+function locationTurn(){return new URLSearchParams(location.hash.split('?')[1]).get('turn');}
+function save(){history.replaceState(null,'',`#${chosen.id}?turn=${chosen.turns[turnIndex].id}`);}
 function showTurn(){
- const c=chosen,t=c.turns[turnIndex],panel=$('detail');panel.replaceChildren();assetVersion++;
- panel.append(node('div',`${c.id} · ${c.family} / ${c.level} · ${c.engine} · ${c.analysis}${c.integration?' · '+c.integration:''}`,'meta'),node('h2',c.title));
+ disposeReference();disposeReference=()=>{};disposeDrawing();disposeDrawing=()=>{};
+ const c=chosen,t=c.turns[turnIndex],panel=$('detail');panel.replaceChildren();assetVersion++;const referenceToken=++referenceVersion;
+ $('maintainer').setAttribute('aria-pressed',String(maintainer));
+ panel.append(node('div',`${c.id} · ${c.family} / ${c.level} · ${c.engine} · ${c.analysis} · ${c.inputMode}${c.integration?' · '+c.integration:''}`,'meta'),node('h2',c.title));
  panel.append(node('p',`${origin[c.origin]}${c.sourceId?' · '+c.sourceId:''} · ${c.split} · ${c.turns.length}轮`,'muted'));
- const nav=node('div',undefined,'turns');c.turns.forEach((t,i)=>{const b=node('button',t.id);b.setAttribute('aria-pressed',String(i===turnIndex));b.onclick=()=>{turnIndex=i;showTurn();};nav.append(b);});panel.append(nav);
- panel.append(node('h3','本轮公开任务'),node('p',t.task.instruction,'instruction'));
- const task=node('details');task.append(node('summary','查看完整任务要求'),node('pre',JSON.stringify(t.task,null,2)));panel.append(task);
- panel.append(node('h3','公开附件'));
+ const nav=node('div',undefined,'turns');c.turns.forEach((turn,i)=>{const b=node('button',turn.id);b.setAttribute('aria-pressed',String(i===turnIndex));b.onclick=()=>{turnIndex=i;save();showTurn();};nav.append(b);});panel.append(nav);
+ panel.append(node('h3','本轮公开任务'),node('p',t.task.instruction,'instruction'),json('查看完整任务要求',t.task));
+ panel.append(node('h3','本轮全部公开输入'));
  const attachments=node('div',undefined,'attachments'),preview=node('div',undefined,'preview');
  async function display(file){
-  const token=++assetVersion,url=t.base+'/'+file;preview.replaceChildren();const link=node('a','单独打开 '+file,'document-link');link.href=url;link.target='_blank';link.rel='noopener';preview.append(link);
-  if(/\.png$/i.test(file)){const im=node('img');im.src=url;im.alt=file;im.loading='lazy';preview.append(im);}
+  disposeDrawing();disposeDrawing=()=>{};
+  const token=++assetVersion,url=data+file.path;preview.replaceChildren();const link=node('a','单独打开 / 下载 '+file.name,'document-link');link.href=url;link.target='_blank';link.rel='noopener';preview.append(link);
+  if(/\.png$/i.test(file.name)){const im=node('img');im.src=url;im.alt=file.name;im.loading='lazy';preview.append(im);}
+  else if(/\.dxf$/i.test(file.name)){const host=node('div');preview.append(host);disposeDrawing=mountDrawing(host,url);}
   else{try{const r=await fetch(url);if(!r.ok)throw Error('附件不可用');const text=await r.text();if(token===assetVersion)preview.append(node('pre',text));}catch(error){if(token===assetVersion)preview.append(node('p',error.message));}}
  }
- (t.task.attachments||[]).forEach(file=>{const b=node('button',file);b.onclick=()=>display(file);attachments.append(b);});panel.append(attachments,preview);
- const files=t.task.attachments||[];
- const initial=(c.family==='MM'?files.find(f=>/layout-01\.png$/.test(f))||files.find(f=>/\.png$/i.test(f)):null)||files.find(f=>f==='engineering-brief.md')||files.find(f=>f==='load-zones.json');if(initial)display(initial);
- panel.append(node('h3','Codex实际作答'));
- if(t.candidate){panel.append(node('span',`${t.candidate.passed?'通过':'未通过'} · 本轮${t.candidate.jobs}次工具执行 · ${Math.round(t.candidate.seconds)}秒`,'status'));
-  if(t.candidate.answerPresent??Boolean(t.candidate.answer)){
-   if(t.candidate.answerFile){const link=node('a','下载原始作答文件','document-link');link.href=t.candidate.answerFile;link.download=t.candidate.answerFile.split('/').at(-1);panel.append(link);}
-   panel.append(node('pre',t.candidate.answerRaw??JSON.stringify(t.candidate.answer,null,2)));
-  }
-  else panel.append(node('p','未收集到结构化交付。记录状态：'+t.candidate.status,'muted'));
-  if(t.candidate.failures?.length||t.candidate.error){const detail=node('details');detail.append(node('summary','查看未通过原因'),node('pre',JSON.stringify(t.candidate.failures?.length?t.candidate.failures:t.candidate.error,null,2)));panel.append(detail);}
+ function fileButtons(files,parent,prefix=''){for(const file of files){const b=node('button',prefix+file.name);b.onclick=()=>display(file);parent.append(b);}}
+ fileButtons(t.files,attachments);panel.append(attachments);
+ if(turnIndex>0){const previous=node('details'),files=node('div',undefined,'attachments');previous.append(node('summary','前轮公开资料（修订单未变更部分沿用；按轮次查阅）'));for(const turn of c.turns.slice(0,turnIndex))fileButtons(turn.files,files,turn.id+' / ');previous.append(files);panel.append(previous);}
+ panel.append(preview);
+ const initial=t.files.find(f=>/layout-01\.png$/.test(f.name))||t.files.find(f=>/\.png$/i.test(f.name))||t.files.find(f=>f.name==='engineering-brief.md')||t.files.find(f=>f.name==='load-zones.json')||t.files.find(f=>f.name!=='task.json');if(initial)display(initial);
+ panel.append(node('h3','标准答案 · 模型与参考结果'));
+ const download=node('a','下载本轮原始标准答案 JSON','document-link');download.href=data+t.reference;download.download=t.id+'.json';panel.append(download);
+ const reference=node('div','正在读取标准答案…');panel.append(reference);
+ fetch(data+t.reference).then(r=>{if(!r.ok)throw Error('标准答案不可用');return r.json();}).then(value=>{if(referenceToken===referenceVersion){reference.replaceChildren();disposeReference=mountReference(reference,value,c.id+'-'+t.id,t.derivedReference);}}).catch(error=>{if(referenceToken===referenceVersion)reference.textContent=error.message;});
+ if(maintainer){
+  panel.append(node('h3','标准答案正例核查（外部可选叠加）'));
+  if(!t.goldChecks.length)panel.append(node('p','未提供本轮正例核查结果。','muted'));
+  for(const check of t.goldChecks){panel.append(node('p',`${check.source} · ${check.passed?'通过':'失败'}${check.revision?' · '+check.revision:''}`,'status'),json('核查原因与记录',check));}
+  panel.append(json('题库文件绑定',{manifestSha256:bank.manifestSha256,referenceSha256:t.referenceSha256,files:t.files}));
  }
- else panel.append(node('p','本轮尚未进行新版候选测试。维护者已知模型预检通过，不计为Codex作答或候选成绩。','muted'));
 }
-function select(c){chosen=c;turnIndex=0;history.replaceState(null,'','#'+c.id);showTurn();renderList();}
+function select(c){chosen=c;turnIndex=0;save();showTurn();renderList();}
 function renderList(){
- const query=$('search').value.trim().toLowerCase(),family=$('family').value,level=$('level').value,state=$('candidate').value;
- const list=bank.cases.filter(c=>(!query||[c.id,c.title,c.sourceId].join(' ').toLowerCase().includes(query))&&(!family||c.family===family)&&(!level||c.level===level)&&(!state||(state==='tested'?hasAnswer(c):state==='failed'?c.turns.some(t=>t.candidate&&!t.candidate.passed):state==='passed'?c.turns.every(t=>t.candidate?.passed):!hasAnswer(c))));
- $('count').textContent=list.length+' / 300题';$('cases').replaceChildren();
- for(const c of list){const b=node('button',undefined,'case');b.setAttribute('aria-current',String(chosen?.id===c.id));b.append(node('strong',`${c.id} · ${c.level}`),node('span',c.title,'case-title'),node('small',`${c.family} · ${c.engine} · ${origin[c.origin]}`),node('small',hasAnswer(c)?`已有Codex${full?'全量':'开发'}作答`:c.turns.some(t=>t.candidate)?'已有评测记录，尚无结构化作答':'尚未候选测试'));b.onclick=()=>select(c);$('cases').append(b);}
+ const query=$('search').value.trim().toLowerCase();
+ const list=bank.cases.filter(c=>(!query||[c.id,c.title,c.sourceId,c.family,c.engine,c.inputMode,...c.turns.map(t=>t.task.instruction)].join(' ').toLowerCase().includes(query))&&['family','level','engine','analysis','inputMode'].every(key=>!$(key).value||c[key]===$(key).value));
+ $('count').textContent=list.length+' / '+bank.cases.length+'题';$('cases').replaceChildren();
+ for(const c of list){const b=node('button',undefined,'case');b.setAttribute('aria-current',String(chosen?.id===c.id));b.append(node('strong',`${c.id} · ${c.level}`),node('span',c.title,'case-title'),node('small',`${c.family} · ${c.engine} · ${c.analysis} · ${c.inputMode}`));b.onclick=()=>select(c);$('cases').append(b);}
 }
-for(const id of ['search','family','level','candidate'])$(id).addEventListener(id==='search'?'input':'change',renderList);
-chosen=bank.cases.find(c=>c.id===location.hash.slice(1))||bank.cases.find(c=>c.level==='L4'&&c.turns.some(t=>t.candidate));showTurn();renderList();
-window.addEventListener('hashchange',()=>{
- const next=bank.cases.find(c=>c.id===location.hash.slice(1));
- if(next&&next!==chosen){chosen=next;turnIndex=0;showTurn();renderList();}
-});
+for(const id of ['engine','analysis','inputMode'])for(const value of [...new Set(bank.cases.map(c=>c[id]))].sort()){const option=node('option',value);option.value=value;$(id).append(option);}
+for(const id of ['search','family','level','engine','analysis','inputMode'])$(id).addEventListener(id==='search'?'input':'change',renderList);
+$('maintainer').onclick=()=>{maintainer=!maintainer;localStorage.setItem('research-maintainer',String(maintainer));showTurn();};
+function readLocation(){chosen=bank.cases.find(c=>c.id===location.hash.slice(1).split('?')[0])||bank.cases[0];turnIndex=Math.max(0,chosen.turns.findIndex(t=>t.id===locationTurn()));showTurn();renderList();}
+readLocation();window.addEventListener('hashchange',readLocation);
+
+}
+start().catch(error=>{document.getElementById('detail').textContent=error.message;});

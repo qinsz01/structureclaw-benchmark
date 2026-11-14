@@ -68,3 +68,31 @@ npm run test:browser
 ```
 
 Data tests verify all cases, states, turns, attachments, units, scope, provenance, and research-only output. Browser tests visit all 300 cases and 420 turns and exercise clarification isolation, state changes, query units, commercial precision, image/DXF attachments, exports, mobile layout, WebGL fallback, and a static subdirectory. Screenshots and downloaded verification artifacts are written to ignored `test-results/`.
+
+## v3：300 题 / 560 轮维护者审阅
+
+复用现有目录、Three.js 模型与 DXF 查看器，入口为 `/v3/index.html`（旧 `/research300-v3/index.html` 自动跳转）。支持题族、等级、引擎、分析类型、输入方式筛选和搜索；逐轮显示原始任务与全部公开文件，并可查阅前轮沿用资料。标准答案包括荷载、支座、请求值与原始容差、模态/时程参数、各场景模型与结果，以及 L4 的模板、目录、设计组、约束、27 个方案、可行性、最优方案和参考值。方案视图使用记录中的截面与荷载；刚接题的主/上部视图标明为模板，组合视图使用该方案的完整记录。
+
+v3 导出仅依赖 `corpora/research300-v3-v1`，逐文件校验哈希并原样复制公开输入及私有标准答案，不依赖旧审查目录。生成数据已忽略，不提交。所有页面含标准答案，仅供维护者本地使用，不得提供给任何被评测模型，不得发布到公网。
+
+```sh
+cd viewer
+npm ci
+npm run dev
+# http://127.0.0.1:4173/v3/index.html
+```
+
+只生成、启动 v3 可用 `npm run dev:v3`，端口同为 4173。独立静态构建（目录按本地需要选择，必须在 git 外）：
+
+```sh
+npm run build:v3 -- --outDir /absolute/path/to/reviewer-dist
+python3 -m http.server 4174 --bind 127.0.0.1 --directory /absolute/path/to/reviewer-dist
+# http://127.0.0.1:4174/v3/index.html
+```
+
+可选正例核查文件以位置参数传给导出器，或用 `SCLAW_V3_GOLD_GRADING`（多个路径在 Linux 以 `:` 分隔）传入。缺失文件自动略过，不影响生成。初始、calibrated、assumed、official 和 numeric 记录分别保留，开启「维护者模式」查看每轮通过/失败及原因；不将它们标作候选成绩或无条件预检通过。
+
+```sh
+node scripts/export-v3.mjs /path/to/combined-grading.json /path/to/combined-grading2.json
+# 需要在构建时保留叠加，请把路径通过环境变量传给 npm run build:v3。
+```

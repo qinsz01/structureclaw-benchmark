@@ -482,7 +482,7 @@ export function ResearchApp() {
           </span>
         </a>
         <div className="research-header-actions">
-          <a className="research-text-link" href={`${import.meta.env.BASE_URL}research300-v3/index.html`}>
+          <a className="research-text-link" href={`${import.meta.env.BASE_URL}v3/index.html`}>
             {z ? '工程综合版 v3' : 'Engineering edition v3'}
           </a>
           <span>{z ? '工程基准浏览器' : 'Engineering benchmark explorer'}</span>

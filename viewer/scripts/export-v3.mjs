@@ -2,69 +2,81 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import {fileURLToPath} from 'node:url';
+import quantities from '../../lib/requested-quantities.cjs';
+import {parseDxf} from './dxf.mjs';
 
 const viewer=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-const root=path.dirname(viewer),edition=path.join(root,'corpora/research300-v3-v1');
-const legacyReview=path.join(root,'docs/implementation/reviews/research300-v3-20261028');
-const fullReview=path.join(root,'docs/implementation/reviews/research300-v3-codex-full-20261028');
-const full=fs.existsSync(path.join(fullReview,'codex-full.json'))&&fs.existsSync(path.join(fullReview,'catalogue.xlsx'));
-const review=full?fullReview:legacyReview;
-const reviewed=full&&fs.existsSync(path.join(review,'codex-full-reviewed.json'));
-const output=path.join(viewer,'public/research300-v3');
+const edition=path.join(path.dirname(viewer),'corpora/research300-v3-v1');
 const read=file=>JSON.parse(fs.readFileSync(file,'utf8'));
-const manifest=read(path.join(edition,'manifest.json'));
-const hashes=new Map(manifest.files.map(r=>[r.path,r.sha256]));
-const reports=(full?[reviewed?'codex-full-reviewed.json':'codex-full.json']:['codex-development12.json','codex-rigid-supplement.json']).map(n=>read(path.join(review,n)));
-if(reviewed&&reports[0].evaluationRevision!=='v3.1')throw Error('Unknown full-suite scoring revision');
-const manifestHash=crypto.createHash('sha256').update(fs.readFileSync(path.join(edition,'manifest.json'))).digest('hex');
-if(reports.some(r=>r.manifestSha256!==manifestHash))throw Error('Candidate grade belongs to another edition');
-const grades=reports.flatMap(r=>r.rows);
-const byTurn=new Map(grades.map(r=>[r.caseId+'/'+r.turnId,r]));
-const executions=full?new Map(read(path.join(review,'execution-index.json')).rows.map(r=>[r.caseId+'/'+r.turnId,r])):new Map();
-const integrity=full?new Map(read(path.join(review,'answer-integrity.json')).files.filter(r=>r.present).map(r=>[r.caseId+'/'+r.turnId,r])):new Map();
-const issuedTurns=new Set(manifest.cases.flatMap(c=>c.turns.map(t=>c.id+'/'+t.id)));
-if(grades.some(r=>!issuedTurns.has(r.caseId+'/'+r.turnId)))throw Error('Candidate grade references an unknown turn');
-const copies=[];
-const answerCopies=[];
-function submission(file,key){
- if(!fs.existsSync(file)){if(full&&integrity.has(key))throw Error('Recorded candidate answer is missing: '+key);return {answer:null,answerPresent:false};}
- if(fs.lstatSync(file).isSymbolicLink())throw Error('Symlink in candidate answer');
- const bytes=fs.readFileSync(file),raw=bytes.toString('utf8'),digest=crypto.createHash('sha256').update(bytes).digest('hex');
- if(full&&integrity.get(key)?.sha256!==digest)throw Error('Candidate answer binding differs: '+key);
- let answer=null,validJson=true;try{answer=JSON.parse(raw);}catch{validJson=false;}
- const target='codex-answers/'+key+'.json';answerCopies.push([file,target]);
- return {answer,answerRaw:raw,answerPresent:true,answerValidJson:validJson,answerFile:target};
-}
-function collect(folder,relative){
- for(const entry of fs.readdirSync(folder,{withFileTypes:true})){
-  const source=path.join(folder,entry.name),name=relative+'/'+entry.name;
-  if(entry.isSymbolicLink())throw Error('Symlink in public packet');
-  if(entry.isDirectory())collect(source,name);
-  else{const expected=hashes.get(name),actual=crypto.createHash('sha256').update(fs.readFileSync(source)).digest('hex');if(!expected||actual!==expected)throw Error('Public packet binding differs: '+name);copies.push([source,name]);}
+const digest=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
+
+// Preserve each optional grading variant independently; never call these candidate scores.
+export function goldChecks(files,issuedTurns){
+ const checks=new Map();
+ for(const file of files.filter(Boolean)){
+  if(!fs.existsSync(file))continue;
+  function visit(value,route=[]){
+   if(!value||typeof value!=='object')return;
+   if(Array.isArray(value.rows)){
+    const seen=new Set();
+    for(const row of value.rows){
+     const key=row.caseId+'/'+row.turnId;
+     if(!issuedTurns.has(key)||seen.has(key)||typeof row.passed!=='boolean')throw Error('Invalid gold-control turn: '+key);
+     seen.add(key);
+     const result=row.result||{};
+     const check={source:path.basename(file)+':'+route.join('.'),passed:row.passed,
+      outcome:row.outcome||row.status,revision:result.evaluationRevision,nativeReadback:row.nativeReadback,
+      reasons:[row.error,row.failures,result.reviewReasons,result.metrics?.filter(m=>m.pass===false),row.comparisons?.filter(c=>c.passed===false)].filter(v=>v&&(!Array.isArray(v)||v.length))};
+     if(!checks.has(key))checks.set(key,[]);
+     checks.get(key).push(check);
+    }
+   }
+   for(const [key,child]of Object.entries(value))if(key!=='rows'&&!Array.isArray(child))visit(child,[...route,key]);
+  }
+  visit(read(file));
  }
+ return checks;
 }
-const cases=manifest.cases.map(c=>{
- const turns=c.turns.map(t=>{
-  collect(path.join(edition,t.public),t.public);const key=c.id+'/'+t.id,grade=byTurn.get(key),run=executions.get(key),answerFile=path.join(review,'codex-answers',c.id,t.id+'.json');
-  return {id:t.id,base:t.public,task:read(path.join(edition,t.public,'task.json')),
-   candidate:grade?{passed:grade.passed,seconds:run?.elapsedSeconds??grade.elapsedSeconds??0,jobs:run?.currentNativeJobs??grade.currentNativeJobs??0,
-    status:grade.status||(grade.passed?'passed':'scored-failure'),failures:grade.failures||[],error:grade.error||'',
-    ...submission(answerFile,key)}:null};
- });
- return {id:c.id,family:c.family,level:c.level,engine:c.engine,analysis:c.analysis,
-  integration:c.integration||'',origin:c.origin,sourceId:c.sourceId||'',title:c.title,split:c.split,turns};
-});
-if(cases.length!==300||cases.reduce((n,c)=>n+c.turns.length,0)!==560||grades.length!==(full?560:22)||byTurn.size!==grades.length)throw Error('V3 review counts differ');
-if(fs.existsSync(output)&&fs.lstatSync(output).isSymbolicLink())throw Error('Unsafe review output');
-fs.rmSync(output,{recursive:true,force:true});fs.mkdirSync(output,{recursive:true});
-for(const [source,name]of copies){const target=path.join(output,name);fs.mkdirSync(path.dirname(target),{recursive:true});fs.copyFileSync(source,target);}
-for(const [source,name]of answerCopies){const target=path.join(output,name);fs.mkdirSync(path.dirname(target),{recursive:true});fs.copyFileSync(source,target);}
-for(const name of ['index.html','app.js','style.css'])fs.copyFileSync(path.join(viewer,'v3',name),path.join(output,name));
-fs.copyFileSync(path.join(review,'catalogue.xlsx'),path.join(output,'catalogue.xlsx'));
-fs.writeFileSync(path.join(output,'catalogue.json'),JSON.stringify({summary:manifest.summary,cases,
- candidate:{cases:new Set(grades.map(r=>r.caseId)).size,turns:grades.length,passed:grades.filter(r=>r.passed).length,
-  validationScope:full?'full-suite':'development',evaluationRevision:reports[0].evaluationRevision||'frozen-first-grade',
-  initialPassed:full?read(path.join(review,'codex-full.json')).passed:grades.filter(r=>r.passed).length,
-  formalComparisonScore:false},preflight:{turns:560,passed:560,jobs:1993},
- reviewerOnly:true,note:'维护者浏览页面，包含全部轮次与候选作答；不得用作候选模型输入。'}));
-console.log(JSON.stringify({v3Cases:cases.length,turns:560,candidateTurns:grades.length,publicFiles:copies.length}));
+
+export function exportV3({output=path.join(viewer,'public/research300-v3'),goldFiles=(process.env.SCLAW_V3_GOLD_GRADING||'').split(path.delimiter)}={}){
+ output=path.resolve(output);
+ const root=path.dirname(viewer);
+ if(output!==path.join(viewer,'public/research300-v3')&&(root===output||root.startsWith(output+path.sep)||output.startsWith(root+path.sep)))throw Error('Unsafe v3 output');
+ for(let dir=output;dir!==path.dirname(dir);dir=path.dirname(dir))if(fs.existsSync(dir)&&fs.lstatSync(dir).isSymbolicLink())throw Error('Symlink in v3 output');
+ const manifest=read(path.join(edition,'manifest.json'));
+ const hashes=new Map(manifest.files.map(row=>[row.path,row.sha256]));
+ const issued=new Set(manifest.cases.flatMap(c=>c.turns.map(t=>c.id+'/'+t.id)));
+ const checks=goldChecks(goldFiles,issued),copies=new Map();
+ function bound(name){
+  if(path.isAbsolute(name)||name.split('/').includes('..'))throw Error('Unsafe corpus path');
+  const source=path.join(edition,name);
+  for(let dir=source;dir!==edition;dir=path.dirname(dir))if(fs.lstatSync(dir).isSymbolicLink())throw Error('Symlink in corpus');
+  const bytes=fs.readFileSync(source);
+  if(!hashes.has(name)||digest(bytes)!==hashes.get(name))throw Error('Corpus binding differs: '+name);
+  copies.set(name,source);return bytes;
+ }
+ const cases=manifest.cases.map(c=>({...c,turns:c.turns.map(t=>{
+  const files=manifest.files.filter(f=>f.path.startsWith(t.public+'/')).map(f=>({name:f.path.slice(t.public.length+1),path:f.path,sha256:f.sha256}));
+  for(const f of files)bound(f.path);
+  const task=JSON.parse(bound(t.public+'/task.json'));
+  if(task.attachments.some(name=>!files.some(f=>f.name===name)))throw Error('Missing public attachment');
+  const reference=JSON.parse(bound(t.private));
+  const derived=reference.derived?.length?quantities.evaluateDerivedQuantities(reference.requests,reference.derived):{pass:true,values:[]};
+  if(!derived.pass)throw Error('Invalid derived reference: '+derived.failures.join('; '));
+  return {id:t.id,base:t.public,task,files,reference:t.private,referenceSha256:hashes.get(t.private),derivedReference:derived.values,goldChecks:checks.get(c.id+'/'+t.id)||[]};
+ })}));
+ const turns=cases.reduce((n,c)=>n+c.turns.length,0);
+ if(cases.length!==300||turns!==560)throw Error('V3 corpus counts differ');
+ // Validate all bindings before replacing generated output. Originals stay byte-for-byte intact.
+ fs.rmSync(output,{recursive:true,force:true});fs.mkdirSync(output,{recursive:true});
+ for(const [name,source]of copies){
+  const target=path.join(output,name);fs.mkdirSync(path.dirname(target),{recursive:true});fs.copyFileSync(source,target);
+  if(/\.dxf$/i.test(name))fs.writeFileSync(target+'.json',JSON.stringify(parseDxf(fs.readFileSync(source,'utf8'))));
+ }
+ fs.writeFileSync(path.join(output,'catalogue.json'),JSON.stringify({summary:manifest.summary,cases,manifestSha256:digest(fs.readFileSync(path.join(edition,'manifest.json'))),reviewerOnly:true,note:'维护者审阅：含标准答案，不得作为被评测模型输入。'}));
+ // Keep existing bookmarked entry URLs working in dev and static builds.
+ fs.writeFileSync(path.join(output,'index.html'),'<!doctype html><meta charset="utf-8"><title>v3 审阅</title><a href="../v3/index.html">打开 v3 审阅网站</a><script>location.replace("../v3/index.html"+location.hash)</script>');
+ const result={v3Cases:cases.length,turns,files:copies.size,goldTurns:checks.size};
+ console.log(JSON.stringify(result));return result;
+}
+if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url))exportV3({goldFiles:process.argv.length>2?process.argv.slice(2):(process.env.SCLAW_V3_GOLD_GRADING||'').split(path.delimiter)});

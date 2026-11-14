@@ -1,6 +1,6 @@
 import { exactJson } from './research-response';
 const base = new URL('./data/', document.baseURI).href;
-export const dataUrl = (path: string) => base + path;
+export const dataUrl = (path: string) => new URL(path, base).href;
 const cache = new Map<string, Promise<unknown>>();
 export function fetchData<T>(path: string): Promise<T> {
   if (!cache.has(path))

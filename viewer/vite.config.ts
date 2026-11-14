@@ -7,6 +7,7 @@ export default defineConfig({
   preview: { port: 4173, strictPort: true },
   build: {
     rollupOptions: {
+      input: { main: 'index.html', v3: 'v3/index.html' },
       output: { manualChunks: { three: ['three', 'three/addons/controls/OrbitControls.js'] } },
     },
   },
