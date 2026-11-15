@@ -21,6 +21,7 @@ def natural(text):
             coupling="""连接方式为单向荷载传递。先按图示支座单独计算上部的 D、Q、W 基本工况，再将四个支座的全局 Fx、Fz 反力分别取负，施加到接口表对应的主体节点。各工况分别传递，并保留主体自身荷载；主体变形不反馈给上部。上部的组合响应可由基本工况线性叠加，主体须计算全部组合。不要将上部支座反力原值作为主体节点力，也不要对传递后的荷载再次换算面荷载。transfers 填写上部支座反力。"""
         else:
             coupling="""四个接口采用刚接，位移和转角相容。将上部与主体合为一个模型，接口表中每对节点合并，其余节点保持独立。上部放在四个主体接口共同的 Y 平面内，X、Z 位置按上部轴网确定。平面上部接入空间主体时，其内部节点的六个自由度全部开放。上部接口不作为对地支座，对地支座只取主体原有支座。二维主体的纯轴力节点若原为消除无刚度自由度而固定 ry，则在连接上部梁的接口处开放 ry，其余主体约束保持不变。可用 P-、U- 前缀区分主体和上部节点，合并接口保留 P- 名称。空间上部构件的局部参考向量取全局 [0,0,1]，主体采用给定的局部参考平面。合并后自重只计入 D 一次，全部面荷载直接施加到上部，不再通过单独支座反力加载。计算三个组合，transfers 填写四个共同接口的 ux、uz。"""
+        coupling=coupling.replace('空间上部构件的局部参考向量取全局 [0,0,1]，主体采用给定的局部参考平面。','')
         text=common+coupling
     replacements={
       '按本轮签发资料建立裸框架，使用指定商业引擎计算所列带符号响应。结构化交付即可。':'按本轮资料建立裸框架，用指定的商业引擎计算要求的响应，保留正负号，并按要求提交结构化结果。',
@@ -127,7 +128,18 @@ def member_groups(model,ids):
     return '及'.join(result)
 
 
-def model_notes(model,parts=False):
+def section_basis(section,model):
+    """Recover a dimensioned rectangle or a declared inertia multiplier."""
+    if section.get('shape'):return section['shape'],1
+    p=section['properties']
+    for base in model['sections']:
+        if not base.get('shape'):continue
+        q=base['properties'];factor=p['Iy']/q['Iy']
+        if all(math.isclose(p[k],q[k],rel_tol=1e-12) for k in ['A','J']) and math.isclose(p['Iz']/q['Iz'],factor,rel_tol=1e-12):return base['shape'],factor
+    return None,None
+
+
+def model_notes(model,parts=False,density=False):
     from .drawings import support_kind,plan_groups,numbering_step,forward
     spatial=model['coordinate_system']['dimension']=='3d';ns={n['id']:n for n in model['nodes']}
     notes={k:[] for k in ['结构概况','材料与截面','支座与连接','分析要求']}
@@ -159,30 +171,31 @@ def model_notes(model,parts=False):
     lines.append('；'.join(ends)+'。'+('图中仅在例外杆件上画出由 i 端指向 j 端的箭头。' if any(not forward(e,ns) for e in model['elements']) else ''))
 
     lines=notes['材料与截面'];groups=defaultdict(list)
-    for e in model['elements']:groups[(e['material'],e['section'],e.get('rotation_angle',0))].append(e['id'])
-    for (mat,sec,angle),ids in groups.items():lines.append(f'{member_groups(model,ids)}采用材料 {mat}、截面 {sec}，截面转角为 {number(angle)}°。')
-    derived=[]
+    for e in model['elements']:groups[(e['material'],e['section'])].append(e['id'])
+    for (mat,sec),ids in groups.items():lines.append(f'{member_groups(model,ids)}采用材料 {mat}、截面 {sec}。')
     for m in model['materials']:
         if m['id'] not in {e['material'] for e in model['elements']}:continue
         label={'steel':'钢材','concrete':'混凝土'}.get(m.get('type'),'弹性材料')
         grade=m.get('name','');grade=grade if re.fullmatch(r'(?:C|Q)[0-9]+',grade) else ''
         fields={'E':'弹性模量 E（MPa）','G':'剪切模量 G（MPa）','nu':'泊松比 ν','rho':'密度 ρ（kg/m³）'}
-        values='；'.join(label+' = '+number(m[k]) for k,label in fields.items() if k in m)
+        implicit='G' in m and 'nu' in m and math.isclose(m['G'],m['E']/(2*(1+m['nu'])),rel_tol=1e-12)
+        values='；'.join(label+' = '+number(m[k]) for k,label in fields.items() if k in m and not (k=='G' and implicit) and not (k=='rho' and not (density or model.get('analysis_control',{}).get('self_weight'))))
         lines.append(f'材料 {m["id"]} 为{grade+label}，{values}。')
-        if 'G' in m and 'nu' in m and math.isclose(m['G'],m['E']/(2*(1+m['nu'])),rel_tol=1e-15,abs_tol=0):
-            derived.append(m['id'])
-
-    if derived:lines.append('材料 '+marks(derived)+' 的 G 按 E/[2(1+ν)] 计算，所列 G 为舍入核对值。')
     for sec in model['sections']:
         if sec['id'] not in {e['section'] for e in model['elements']}:continue
-        shape=sec.get('shape',{});props=sec.get('properties',{})
-        label=(f'矩形，宽 B = {number(shape["B"])} mm，高 H = {number(shape["H"])} mm；' if shape else '')
-        lines.append(f'截面 {sec["id"]} '+('为'+label if shape else '的性质为：')+'，'.join(k+('（m²）' if k=='A' else '（m⁴）')+' = '+number(v) for k,v in props.items())+'。')
-    if any(s.get('shape') for s in model['sections'] if s['id'] in {e['section'] for e in model['elements']}):
-        lines.append('本题所列截面性质为舍入值；矩形截面性质按尺寸计算：令 b、h 为以 m 计的宽、高，a 为两者较大值，t 为较小值，则 A = bh，Iy = bh³/12，Iz = hb³/12，J = at³[1/3 − 0.21(t/a)(1 − t⁴/(12a⁴))]。')
-    vectors=defaultdict(list)
-    for eid,v in model.get('metadata',{}).get('elementReferenceVectors',{}).items():vectors[tuple(v)].append(eid)
-    for v,ids in vectors.items():lines.append(f'{member_groups(model,ids)}的局部参考向量为全局 [{", ".join(number(x) for x in v)}]。')
+        shape,factor=section_basis(sec,model)
+        if shape:
+            size=f'{number(shape["B"])} × {number(shape["H"])} mm'
+            lines.append(f'截面 {sec["id"]} '+(f'为矩形，宽 × 高为 {size}。' if sec.get('shape') else f'按 {size} 矩形取值，惯性矩取矩形截面值的 {number(factor)} 倍。'))
+        else:lines.append(f'截面 {sec["id"]} 的性质为：'+'，'.join(k+('（m²）' if k=='A' else '（m⁴）')+' = '+number(v) for k,v in sec['properties'].items())+'。')
+    if spatial and any(section_basis(s,model)[0] for s in model['sections'] if s['id'] in {e['section'] for e in model['elements']}):
+        lines.append('矩形截面的扭转常数按 J = at³[1/3 − 0.21(t/a)(1 − t⁴/(12a⁴))] 计算，a、t 分别为以 m 计的长、短边。')
+    rotated=defaultdict(list)
+    for e in model['elements']:
+        if e.get('rotation_angle',0):rotated[e['rotation_angle']].append(e['id'])
+    for angle,ids in rotated.items():
+        assert angle==90,'Review non-quarter-turn section orientation'
+        lines.append(f'{member_groups(model,ids)}截面转 90°，长边横放。')
     lines=notes['支座与连接']
     if not spatial:lines.append('所有节点均约束 uy、rx、rz，平面内约束按图示支座采用。')
     if types&{'beam','column'}:lines.append(('梁柱连接' if types>={'beam','column'} else '梁端连接' if 'beam' in types else '柱端连接')+'未注明释放时为刚接。')

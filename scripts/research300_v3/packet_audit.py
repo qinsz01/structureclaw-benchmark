@@ -210,6 +210,28 @@ def decode_support(text,spatial):
     return [d in match[1].split('、') for d in DOFS]
 
 
+def orientation_check(actual,expected):
+    """Compare stiffness tensors, allowing physically immaterial local axes."""
+    def tensor(model,e):
+        ns={n['id']:n for n in model['nodes']};a,b=[ns[n] for n in e['nodes']]
+        unit=lambda v:[x/math.sqrt(sum(t*t for t in v)) for x in v]
+        cross=lambda a,b:[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
+        x=unit([b[k]-a[k] for k in 'xyz'])
+        if model.get('coordinate_system',expected['coordinate_system'])['dimension']=='2d':y=[0,1,0]
+        else:
+            reference=model.get('metadata',{}).get('elementReferenceVectors',{}).get(e['id'],[1,0,0] if abs(x[2])>.9 else [0,0,1])
+            y=unit(cross(reference,x))
+        z=cross(x,y);angle=math.radians(e.get('rotation_angle',0));c,s=math.cos(angle),math.sin(angle)
+        y,z=([c*a+s*b for a,b in zip(y,z)],[-s*a+c*b for a,b in zip(y,z)])
+        p=next(sec['properties'] for sec in model['sections'] if sec['id']==e['section'])
+        return [p['Iy']*y[i]*y[j]+p['Iz']*z[i]*z[j] for i in range(3) for j in range(3)]
+    es={e['id']:e for e in actual['elements']}
+    for e in expected['elements']:
+        if e['type'] not in ['beam','column']:continue
+        a,b=tensor(actual,es[e['id']]),tensor(expected,e);scale=max(map(abs,b))
+        assert max(abs(x-y) for x,y in zip(a,b))<=scale*1e-12,(e['id'],'Section stiffness orientation')
+
+
 def rebuild_geometry(folder,role,fact,expected,canonical,case,ref):
     low=case['level'] in ['L1','L2'];text='\n\n'.join('\n\n'.join(v) for v in canonical.values());spatial=expected['coordinate_system']['dimension']=='3d'
     if fact['form']=='drawing':
@@ -256,10 +278,11 @@ def rebuild_geometry(folder,role,fact,expected,canonical,case,ref):
         keys={'nodes':['x','y','z','restraints'],'elements':['nodes','type','material','section'],'materials':['E','G','nu','rho'],'sections':['shape','properties']}[field]
         for ident,row in wanted.items():
             for key in keys:
-                if key in row:compare(actual[ident].get(key),row[key],case['id']+'/'+role+'/'+ident+'/'+key)
+                if field=='materials' and key=='rho' and key not in actual[ident]:assert low and not expected['analysis_control'].get('self_weight')
+                elif key in row:compare(actual[ident].get(key),row[key],case['id']+'/'+role+'/'+ident+'/'+key)
             if field=='elements':
-                compare(actual[ident].get('rotation_angle',0),row.get('rotation_angle',0));compare(actual[ident].get('releases',{}),row.get('releases',{}))
-    compare(got['analysis_control'],expected['analysis_control']);compare(got['metadata']['elementReferenceVectors'],expected.get('metadata',{}).get('elementReferenceVectors',{}))
+                compare(actual[ident].get('releases',{}),row.get('releases',{}))
+    compare(got['analysis_control'],expected['analysis_control']);orientation_check(got,expected)
     # Direction exception arrows must survive even when an element label is omitted.
     if fact['form']=='drawing':
         from .drawings import views
@@ -277,11 +300,13 @@ def physical_model(actual,expected,label):
         if field in ['nodes','elements']:assert aa.keys()==bb.keys(),(label,field)
         for ident,row in bb.items():
             for key in keys:
-                if key in row:compare(aa[ident].get(key),row[key],label+'/'+ident+'/'+key)
+                if field=='materials' and key=='rho' and key not in aa[ident]:assert not expected['analysis_control'].get('self_weight') and expected['analysis_control'].get('mass_source','nodal')=='nodal'
+                elif key in row:compare(aa[ident].get(key),row[key],label+'/'+ident+'/'+key)
             if field=='nodes':compare(aa[ident].get('mass',0),row.get('mass',0),label+'/'+ident+'/mass')
             if field=='elements':
-                compare(aa[ident].get('rotation_angle',0),row.get('rotation_angle',0));compare(aa[ident].get('releases',{}),row.get('releases',{}))
+                compare(aa[ident].get('releases',{}),row.get('releases',{}))
     for key in ['analysis_control','load_cases','load_combinations']:compare(actual[key],expected[key],label+'/'+key)
+    orientation_check(actual,expected)
 
 
 def live_total(base,model,project):

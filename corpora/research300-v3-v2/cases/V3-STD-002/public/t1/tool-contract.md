@@ -115,20 +115,9 @@ The case-local task.json and this contract define the required delivery.
 requests may additionally define the operands of derived outputs. No expected
 numerical value, tolerance, winning scheme or required issue identity is provided.
 
-Reconstruct the initial model from model-convention.json, member/material/section
-schedules, the issued geometry, loads, combinations and analysis controls.
-materials.json preserves full material records; materials.csv gives the main
-values with explicit units. node-extra.json, element-extra.json and
-model-extra.json, when present, carry additional issued attributes. metadata.json
-contains explicit local reference vectors and other issued model conventions.
-For MM tasks, the complete node coordinate and six-restraint schedules are issued
-as PNG sheets or DXF rather than a coordinate CSV/JSON. Source-adapted tasks also
-provide project facts and declared assumptions, which may state dimensions,
-heights or support conditions: these are source-assisted multimodal tasks, not
-claims that all geometry can only be learned visually. Story schedules are on
-the sheets or the DXF STORY layer. Never infer a joint merely from a crossing in a
-projection. members.csv defines endpoints by node IDs. A large geometry overview
-may abbreviate overlapping labels; exact node-table sheets are authoritative.
+根据 engineering-brief.md 的中文说明建立初始模型；不规则结构的节点、构件明细见所附 CSV 表，看图题的几何、连接和标准支座以结构图为准。材料、截面、荷载、组合及分析要求均在中文说明或所附明细表中给出，后续轮次按 engineering-revision.md 和 task.json 的修改说明更新。没有标注节点的交叉处不连接。
+
+局部轴采用右手系，杆轴从 i 端指向 j 端。二维结构的局部 2 轴沿全局 Y 正向；三维结构默认竖直杆件以全局 X 为参考方向，其余杆件以全局 Z 为参考方向，局部 2 轴按参考方向与杆轴的右手叉积确定，局部 3 轴由杆轴与局部 2 轴的右手叉积确定。杆轴竖向方向余弦的绝对值大于 0.9 时按竖直杆件处理。截面宽、高分别沿局部 2、3 轴；题面另有截面转动说明时按该说明处理。
 
 When load-recipe.json is present, construct load_cases from its `cases` list.
 A `surface-on-members` term supplies pressureKNM2, tributaryWidthM, the member

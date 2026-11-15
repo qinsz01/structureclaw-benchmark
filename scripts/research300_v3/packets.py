@@ -94,7 +94,7 @@ def initial(folder,case,ref,source):
     facts=packet_geometry(folder,case,ref,ms)
     canonical={}
     for role,model in ms.items():
-        f=facts[role];notes=model_notes(model,parts=True);spatial=model['coordinate_system']['dimension']=='3d';rules=f['numbering']
+        f=facts[role];notes=model_notes(model,parts=True,density=not low);spatial=model['coordinate_system']['dimension']=='3d';rules=f['numbering']
         if selective and not low:
             rules={k:v for k,v in rules.items() if k=='nodes' and ref.get('requireShapes')};f['numbering']=rules
         if ref['kind']=='project' and role=='upper':rules={k:v for k,v in rules.items() if k=='nodes'};f['numbering']=rules
@@ -163,7 +163,7 @@ def initial(folder,case,ref,source):
         elif ref['kind']=='analysis' and len(ref['scenarios'])>1:
             r=ref['scenarios'][1]['loadRules']['liveRevision'];sections['荷载与组合'].append(f'方案 relocated（答题卡中的方案名）只调整 Q：以 X = {number(r["splitX"])} m 为界，西、东面压之比为 {number(r["westEastPressureRatio"])}，活荷载总量仍为 {number(r["totalLiveKN"])} kN。D、W、自重和其余输入不变。')
         if ref.get('massRule'):sections['分析要求'].append('质量由 D + '+number(ref['massRule']['fractionQ'])+'×Q 的重力荷载除以 g 计算，仅用于 X 向运动。梁柱自重产生的质量按两端各一半分配；X 向固定节点不计入参与质量，不再由材料密度自动生成质量。')
-    if not low:sections['荷载与组合'].append('调整活荷载分区时，总量保持初始分区值不变；所列活荷载总量为舍入核对值。')
+    if not low:sections['荷载与组合'].append('调整活荷载分区时，总量保持初始分区值不变。')
     if ref.get('parameters'):
         params=deepcopy(ref['parameters'])
         if 'groundMotion' in params:
@@ -178,12 +178,7 @@ def initial(folder,case,ref,source):
             bodies=[[v.strip() for v in re.split(r'(?<=。)',p[1]) if v.strip()] for p in pieces]
             common=[p for p in bodies[0] if p in bodies[1]]
             if common:sections[category]=list(dict.fromkeys(common))+[pieces[i][0]+'\n\n'+'\n\n'.join(p for p in body if p not in common) for i,body in enumerate(bodies)]+paragraphs[2:]
-    # Calculation and connection conventions apply once to the whole question.
-    rounded=[]
-    for i,p in enumerate(sections['材料与截面']):
-        rounded+=re.findall(r'本题所列截面性质[^。]+。',p)
-        sections['材料与截面'][i]=re.sub(r'本题所列截面性质[^。]+。','',p)
-    sections['材料与截面']+=list(dict.fromkeys(rounded))
+    # Connection conventions apply once to the whole question.
     if ref['kind']=='project':
         for i,p in enumerate(sections['支座与连接']):sections['支座与连接'][i]=re.sub(r'(?:梁柱连接|梁端连接|柱端连接)未注明释放时为刚接。','',p)
         types={e['type'] for m in ms.values() for e in m['elements']}
@@ -207,7 +202,7 @@ def revision(folder,case,ref,source,previous):
             elif action=='restore-load-case':lines.append(f'将 {op["caseId"]} 工况恢复为第 {op.get("fromTurn","t1")[1:]} 轮的荷载。')
             elif action=='resize-section':
                 if 'propertiesFactor' in op:lines.append(f'将截面 {op["sectionId"]} 的各项截面性质乘以 {number(op["propertiesFactor"])}。')
-                else:lines.append(f'将矩形截面 {op["sectionId"]} 的宽、高分别乘以 {number(op["widthFactor"])}、{number(op["depthFactor"])}，按第1轮的矩形公式重算全部截面性质。')
+                else:lines.append(f'将矩形截面 {op["sectionId"]} 的宽、高分别乘以 {number(op["widthFactor"])}、{number(op["depthFactor"])}，按新尺寸重算截面性质。')
             elif action in ['replace','remove']:
                 # The state diff below coalesces index edits into physical edits.
                 continue
@@ -226,6 +221,7 @@ def revision(folder,case,ref,source,previous):
                             if before[k]!=row[k]:lines.append(f'将节点 {ident} 的 {k.upper()} 坐标改为 {number(row[k])} m。')
                     if key=='materials':
                         for k in ['E','G']:
+                            if k=='G' and 'nu' in row and abs(row['G']/(row['E']/(2*(1+row['nu'])))-1)<=1e-12:continue
                             if before[k]!=row[k]:lines.append(f'将材料 {ident} 的 {k} 改为 {number(row[k])} MPa。')
                         if before.get('name')!=row.get('name'):lines.append(f'材料 {ident} 的牌号改为 {row["name"]}。')
                     if key=='elements':
@@ -279,6 +275,7 @@ def public_wording(text):
     text=re.sub(r'(?<=[0-9])(?=[\u4e00-\u9fff])',' ',text)
     text=text.replace('所有底层节点 采用','所有底层节点采用').replace('所有节点 采用','所有节点采用')
     text=re.sub(r'截面 ([\u4e00-\u9fff]+)',r'截面“\1”',text)
+    text=re.sub(r'(截面“[^”]+”) +',r'\1',text)
     text=text.replace('分区 Z-西区','西区').replace('分区 Z-东区','东区')
     text=re.sub(r'\n{3,}','\n\n',text)
     text=text.replace('节点  ','节点 ').replace('构件  ','构件 ')

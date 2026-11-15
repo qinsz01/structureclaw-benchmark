@@ -254,11 +254,14 @@ def specifications(folder,spatial,text_folder=None,drawing=None):
     for nid,value in re.findall(r'节点 (.*?) 的集中质量为 (.*?) t。',text):nodes[nid]['mass']=scalar(value)
     select=member_selector({'nodes':list(nodes.values()),'elements':list(elements.values())})
     assigned=set()
-    for description,material,section,angle in re.findall(r'^([^\n]+?)采用材料 (.*?)、截面 (.*?)，截面转角为 (.*?)°。',text,re.M):
+    for description,material,section in re.findall(r'^([^\n]+?)采用材料 (.*?)、截面 (.*?)。',text,re.M):
         selected=select(description);assert selected and not assigned.intersection(selected),(folder,description)
         assigned.update(selected)
-        for eid in selected:elements[eid].update(material=material,section=section,rotation_angle=float(angle))
+        for eid in selected:elements[eid].update(material=material,section=section,rotation_angle=0)
     assert assigned==elements.keys(),(folder,'Incomplete member assignments')
+    for description in re.findall(r'^([^\n]+?)截面转 90°，长边横放。',text,re.M):
+        selected=select(description);assert selected,(folder,description)
+        for eid in selected:elements[eid]['rotation_angle']=90
     for eid,end,dofs in re.findall(r'构件 (.*?) 的 (i|j) 端释放 (.*?)；',text):
         elements[eid].setdefault('releases',{})[end]={d:True for d in dofs.split('、')}
         assert drawing.get('graphicReleases',{}).get(eid,{}).get(end) or drawing.get('schedule'),(folder,eid,end,'Missing hinge symbol')
@@ -271,24 +274,27 @@ def specifications(folder,spatial,text_folder=None,drawing=None):
         for key,label in [('E','弹性模量 E（MPa）'),('G','剪切模量 G（MPa）'),('nu','泊松比 ν'),('rho','密度 ρ（kg/m³）')]:
             match=re.search(re.escape(label)+r' = ([+\-0-9.eE]+(?: / [0-9]+)?)',body)
             if match:m[key]=scalar(match[1])
-        if any(mid in ids.split('、') for ids in re.findall(r'材料 (.*?) 的 G 按 E/\[2\(1\+ν\)\] 计算',text)):m['G']=m['E']/(2*(1+m['nu']))
+        if 'G' not in m and 'E' in m and 'nu' in m:m['G']=m['E']/(2*(1+m['nu']))
         materials.append(m)
     sections=[]
-    for sid,body in re.findall(r'截面 (\S+) (?:为|的性质为：)([^\n]+)',text):
+    for sid,body in re.findall(r'截面 (\S+) (?:为|按|的性质为：)([^\n]+)',text):
         s={'id':sid,'shape':{},'properties':{}}
-        shape=re.search(r'矩形，宽 B = (.*?) mm，高 H = (.*?) mm',body)
-        if shape:s['shape']={'kind':'rectangular','B':float(shape[1]),'H':float(shape[2])}
+        shape=re.search(r'([+\-0-9.e]+) × ([+\-0-9.e]+) mm',body)
+        factor=re.search(r'惯性矩取矩形截面值的 ([+\-0-9.e]+) 倍',body)
+        if shape and not factor:s['shape']={'kind':'rectangular','B':float(shape[1]),'H':float(shape[2])}
         for key,value in re.findall(r'(A（m²）|I[yz]（m⁴）|J（m⁴）) = ([+\-0-9.e]+)',body):s['properties'][key.split('（')[0]]=float(value)
         if shape:
-            assert '矩形截面性质按尺寸计算' in text
-            b,h=s['shape']['B']/1000,s['shape']['H']/1000;a,t=max(b,h),min(b,h)
+            b,h=float(shape[1])/1000,float(shape[2])/1000;a,t=max(b,h),min(b,h)
             calculated={'A':b*h,'Iy':b*h**3/12,'Iz':h*b**3/12,'J':a*t**3*(1/3-.21*t/a*(1-t**4/(12*a**4)))}
-            for key,value in calculated.items():assert format(value,'.12g')==format(s['properties'][key],'.12g'),(folder,sid,key,'Incorrect rounded section property')
+            if factor:
+                for key in ['Iy','Iz']:calculated[key]*=float(factor[1])
             s['properties']=calculated
         sections.append(s)
     vectors={}
-    for description,values in re.findall(r'^([^\n]+?)的局部参考向量为全局 \[(.*?)\]',text,re.M):
-        for eid in select(description):vectors[eid]=[float(v) for v in values.split(', ')]
+    if spatial:
+        for eid,e in elements.items():
+            a,b=[nodes[n] for n in e['nodes']];vertical=abs(b['z']-a['z'])/math.dist([a[k] for k in 'xyz'],[b[k] for k in 'xyz'])>.9
+            vectors[eid]=[1,0,0] if vertical else [0,0,1]
     control={k:False for k in ['self_weight','rigid_floor','p_delta','rigid_offsets','construction_stage']}
     for key,label in [('p_delta','P-Δ 效应'),('rigid_offsets','刚域'),('construction_stage','施工阶段')]:
         positive=re.search(r'，考虑([^。]+)',text);control[key]=bool(positive and label in positive[1])

@@ -6,6 +6,10 @@
 python /provided/tools/analyze.py --request request.json --session /provided/session --output result.json
 ```
 
+根据 engineering-brief.md 的中文说明建立初始模型；不规则结构的节点、构件明细见所附 CSV 表，看图题的几何、连接和标准支座以结构图为准。材料、截面、荷载、组合及分析要求均在中文说明或所附明细表中给出，后续轮次按 engineering-revision.md 和 task.json 的修改说明更新。没有标注节点的交叉处不连接。
+
+局部轴采用右手系，杆轴从 i 端指向 j 端。二维结构的局部 2 轴沿全局 Y 正向；三维结构默认竖直杆件以全局 X 为参考方向，其余杆件以全局 Z 为参考方向，局部 2 轴按参考方向与杆轴的右手叉积确定，局部 3 轴由杆轴与局部 2 轴的右手叉积确定。杆轴竖向方向余弦的绝对值大于 0.9 时按竖直杆件处理。截面宽、高分别沿局部 2、3 轴；题面另有截面转动说明时按该说明处理。
+
 静力请求为 `{"model": <完整模型>, "analysis":"static", "selection":{"kind":"combination","id":"SERVICE"}}`；基本工况用 kind=case。动力请求为 `{"model":<完整模型>,"analysis":"modal"或"transient","parameters":<本轮分析参数>}`；时程的 parameters.analysisType 为 time_history。时程 groundMotionFile 须先读取为 groundMotion 数组，groundMotionUnit 保持 g。返回真实 jobId 和原生 state/analysisResult。每次请求只能读取自己提交模型的结果，客户端不提供题目答案、转换后荷载、控制位置或最优方案。
 
 交付 `answer.json`。所有数值都必须来自实际作业；作业 ID 不可编造。可自行编程整理施工资料、计算荷载、搜索设计和读取原生结果。面荷载与重力转换规则是题设的分析模型。相同物理输入允许改变内部 ID，评测将建立几何及输入对应关系；报告中的节点/构件采用图纸标注。允许正确换算单位，但不能只比较绝对值后丢掉符号。

@@ -1,4 +1,4 @@
-"""Check every published text carrier; preserve the frozen tool protocol verbatim."""
+"""Check published engineering text separately from interface documentation."""
 from collections import Counter
 import argparse
 import csv
@@ -15,6 +15,11 @@ PATTERNS={
     'positional_rounding':r'以上性质数值为舍入值',
     'unquoted_chinese_section':r'截面 [\u4e00-\u9fff]+',
     'internal_zone_prefix':r'分区 Z-',
+    'reference_vector':r'参考向量',
+    'section_rotation_value':r'截面转角为',
+    'rectangular_properties':r'矩形[^。\n]*(?:A（m²）|I[yz]（m⁴）|J（m⁴）)\s*=',
+    'rounding_check_value':r'舍入核对值',
+    'space_after_section_quote':r'截面“[^”]+” +',
 }
 
 
@@ -77,9 +82,9 @@ def check(edition,source=None):
             counts.update(found)
             if p.name=='tool-contract.md':protocol.update(found);protocol_files+=1
             for name,n in found.items():
-                if n:hits.append({'path':str(p.relative_to(edition)),'check':name,'count':n,'frozenProtocol':p.name=='tool-contract.md'})
+                if n:hits.append({'path':str(p.relative_to(edition)),'check':name,'count':n,'interfaceDocumentation':p.name=='tool-contract.md'})
     editable={k:counts[k]-protocol[k] for k in counts}
-    return {'scannedMarkdownAndCsv':scanned,'allPublicText':dict(counts),'unchangedProtocol':{'files':protocol_files,'hits':dict(protocol)},'engineeringText':editable,'engineeringPassed':not any(editable.values()),'allPassed':not any(counts.values()),'allowedEnglishTokens':sorted(allowed),'hits':hits}
+    return {'scannedMarkdownAndCsv':scanned,'allPublicText':dict(counts),'interfaceDocumentation':{'files':protocol_files,'hits':dict(protocol)},'engineeringText':editable,'engineeringPassed':not any(editable.values()),'allPassed':not any(counts.values()),'allowedEnglishTokens':sorted(allowed),'hits':hits}
 
 
 if __name__=='__main__':

@@ -63,6 +63,23 @@ class Drawings(unittest.TestCase):
         next(e for e in changed['elements'] if e['id']==member)['id']='IRREGULAR'
         self.assertGreater(len(plan_groups(changed)),len(groups))
 
+    def test_dimension_and_inertia_multiplier_roundtrip_rejects_wrong_orientation(self):
+        from copy import deepcopy
+        from .packet_audit import orientation_check
+        m=factory.build_model('space_frame',0);base=next(s for s in m['sections'] if s['id']==m['elements'][0]['section'])
+        modified=deepcopy(base);modified.update(id='EDGE');modified.pop('shape')
+        for key in ['Iy','Iz']:modified['properties'][key]*=1.5
+        m['sections'].append(modified);m['elements'][0]['section']='EDGE'
+        with tempfile.TemporaryDirectory() as temp:
+            folder=Path(temp);geometry_pages(m,folder,'EXAMPLE',audit=True);text=model_notes(m);(folder/'engineering-brief.md').write_text(text)
+            self.assertNotIn('参考向量',text);self.assertNotIn('截面转角为',text);self.assertNotIn('A（m²）',text)
+            got=specifications(folder,True);orientation_check(got,m)
+            p=next(s for s in got['sections'] if s['id']=='EDGE')['properties']
+            for key,value in modified['properties'].items():self.assertAlmostEqual(p[key]/value,1,delta=1e-12)
+            anisotropic=next(e for e in got['elements'] if next(s for s in got['sections'] if s['id']==e['section'])['properties']['Iy']!=next(s for s in got['sections'] if s['id']==e['section'])['properties']['Iz'])
+            anisotropic['rotation_angle']=90
+            with self.assertRaisesRegex(AssertionError,'Section stiffness orientation'):orientation_check(got,m)
+
     def test_regular_geometry_and_numbering_cannot_drop_connections(self):
         from .mechanics import rename
         from .presentation import regular_geometry,expand_geometry,numbering
