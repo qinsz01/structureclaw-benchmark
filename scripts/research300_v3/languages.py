@@ -190,7 +190,7 @@ def compile_template(template):
     parts=re.split(r'(\{\d+\})',template);seen=set();pattern=''
     for part in parts:
         if re.fullmatch(r'\{\d+\}',part):
-            key=part[1:-1];pattern+=('(?P=v'+key+')') if key in seen else '(?P<v'+key+'>'+('\\d+' if parts[parts.index(part)+1].startswith((' 层','号',' 号')) else '(?:梁|柱|桁架杆|斜撑)' if template=='{0} 层全部{1}' and key=='1' else '.+?')+')';seen.add(key)
+            key=part[1:-1];pattern+=('(?P=v'+key+')') if key in seen else '(?P<v'+key+'>'+('[0-9、]+' if template=='{0} 层为 {1} kN/m²' else '\\d+' if parts[parts.index(part)+1].startswith((' 层','号',' 号')) else '(?:梁|柱|桁架杆|斜撑)' if template=='{0} 层全部{1}' and key=='1' else '.+?')+')';seen.add(key)
         else:pattern+=re.escape(part)
     return re.compile(pattern,re.S)
 
@@ -252,18 +252,30 @@ def derive(text):
         match=pattern.fullmatch(text)
         if not match:continue
         values=list(match.groupdict().values())
+        if template=='{0}另约束 {1}' and '；' in values[0]:continue
+        if template=='第 {0} 跨跨中' and '、' in values[0]:result='midspans of spans {0}'
         if template=='第 {0} 层第 {1} 跨{2}方向的{3}' and (not all(v.isdigit() for v in values[:2]) or values[2] not in ['右上','左上'] or values[3] not in ['梁','柱','桁架杆','斜撑']):continue
         if template=='{0} 跨，每跨 {1} m' and not all(re.fullmatch(r'[+\-0-9.e]+',v) for v in values):continue
         kind_index={'{0} 层全部{1}':1,'{0} 层 {1} 向{2}':2,'{0} 向{1}':1,'上端 Z = {0} m 的全部{1}':1}.get(template)
         if kind_index is not None and values[kind_index] not in ['梁','柱','桁架杆','斜撑']:continue
+        if template=='从左起第 {0} 个支座':
+            ordinal=int(values[0])
+            return Phrase(text,result.replace('{0}',{1:'first',2:'second',3:'third',4:'fourth',5:'fifth',6:'sixth'}.get(ordinal,str(ordinal)+'th')))
         if template.startswith('沿 1 轴布置单柱') and values[3]=='1':result=result.replace('{3} segments of heights {4} m, respectively','{3} segment of height {4} m')
         if template=='{0} 层 {1} 轴柱' and '/' not in values[1]:result=result.replace('gridlines','gridline')
+        if template=='{0} 层为 {1} kN/m²':result=result.replace('Level(s)','Levels' if '、' in values[0] else 'Level')
         if template in ['节点 {0}','构件 {0}'] and '、' in values[0]:result=result.replace('node ','nodes ').replace('member ','members ')
         if template in ['除{0}以外的{1}','除{0}外的{1}'] and any(s in values[0] for s in ['、','及']):result=result.replace('except {0}','except ({0})').replace('excluding {0}','excluding ({0})')
         if template in ['监测节点为 {0}','监测构件为 {0}','监测支座节点为 {0}'] and '、' not in values[0]:result=result.replace('nodes ','node ').replace('members ','member ')
         if any(word in v for v in values for word in ['采用材料','记为']):continue
         try:
             children=[derive(match['v'+str(i)]) for i in range(len(values))]
+            if template in ['第 {0} 跨跨中','{0} 层为 {1} kN/m²'] and '、' in values[0]:
+                items=values[0].split('、');slots=['{'+str(i)+'}' for i in range(len(items))]
+                children[0]=Phrase('、'.join(slots),', '.join(slots[:-1])+(' and ' if len(slots)==2 else ', and ')+slots[-1],[derive(v) for v in items])
+            if template.startswith('{0} 工况楼面面荷载：') and '，' in values[1]:
+                items=values[1].split('，');slots=['{'+str(i)+'}' for i in range(len(items))]
+                children[1]=Phrase('，'.join(slots),', '.join(slots[:-1])+(' and ' if len(slots)==2 else ', and ')+slots[-1],[derive(v) for v in items])
             if children:return Phrase(template,result,children)
             # Fixed bilingual productions are semantic terminals, not numeric leaves.
             return Phrase(text,result)
@@ -306,7 +318,7 @@ X 较小端\tthe end with smaller X
 左端支座\tthe left support
 右端支座\tthe right support
 中间支座\tthe intermediate support
-从左起第 {0} 个支座\tsupport {0} counted from the left
+从左起第 {0} 个支座\tthe {0} support from the left
 右端悬挑端\tthe right cantilever tip
 左端悬挑端\tthe left cantilever tip
 跨中\tmidspan
@@ -723,6 +735,7 @@ def polish(text):
     chunks=re.split(r'(```[\s\S]*?```|`[^`]*`)',text)
     for i in range(0,len(chunks),2):
         part=chunks[i].replace('~','–').replace('truss memberss','truss members')
+        part=re.sub(r'; (Additionally|Also) ',lambda m:'; '+m[1].lower()+' ',part)
         part=re.sub(r'; (?=(?:The |Label |Assign |Apply |Allocate |Calculate |Integrate |Distribute |Retain |Transfer |Provide |Restrain |Release |Use |Keep |Report |Monitor |Ground |Level n))','. ',part)
         part=re.sub(r'(?m)^([a-z][a-z]+)(?= |$)',capital,part)
         part=re.sub(r'(?m)^(#{1,6} )([a-z])',lambda m:m[1]+m[2].upper(),part)
@@ -806,3 +819,33 @@ PAIRS+='''
 PAIRS+='''
 在{0}作用{1}坐标系下的{2}：{3}\tApply the following {1} {2} at {0}: {3}
 '''
+
+PAIRS+="""
+上部梁位于 X-Z 平面内\tThe upper beam lies in the X-Z plane
+将 {0} 工况中的外加荷载乘以 {1}\tMultiply the applied loads in case {0} by {1}
+将矩形截面 {0} 的高度乘以 {1}，宽度不变，按新尺寸重算截面性质\tMultiply the depth of rectangular section {0} by {1}, retain its width, and recalculate its properties from the new dimensions
+将矩形截面 {0} 的宽度乘以 {1}，高度不变，按新尺寸重算截面性质\tMultiply the width of rectangular section {0} by {1}, retain its depth, and recalculate its properties from the new dimensions
+屋面距 X = {0} m 最近的节点\tthe roof node nearest X = {0} m
+屋面距 X = {0} m 最近的节点（距离相同时取 |Y| 最小的节点）\tthe roof node nearest X = {0} m (break ties by smallest |Y|)
+屋面距 X = {0} m 最近的节点（距离相同时先取 Z 最高的节点）\tthe roof node nearest X = {0} m (break ties by greatest Z)
+各节点约束平面外自由度 uy、rx、rz\tRestrain the out-of-plane degrees of freedom uy, rx and rz at every node
+除节点 {0} 外，各节点另约束 {1}\tAlso restrain {1} at every node except {0}
+支座按图示\tUse the supports shown
+{0} 工况楼面面荷载：{1}；沿全局 -Z 作用，只分配给 X 向梁，受荷宽度为相邻保留 Y 向跨宽的一半之和\tIn case {0}, the floor area loads are {1}, acting in global -Z on X-direction beams only; take the tributary width as the sum of half the adjacent retained Y-span widths
+{0} 层为 {1} kN/m²\t{1} kN/m² on Level(s) {0}
+在{0}上各作用{1}坐标系下的集中荷载：{2}\tApply identical {1} point loads at {0}: {2}
+在{0}各作用{1}坐标系下的集中荷载：{2}\tApply identical {1} point loads at {0}: {2}
+"""
+
+PAIRS+="""
+{0}坐标系下的均布线荷载：{1}\tApply uniform line loads in {0} coordinates as follows: {1}
+{0}为 {1}\t{0}: {1}
+"""
+
+PAIRS+="""
+{0}均为矩形，宽 × 高为 {1}\t{0} are rectangular, with width × depth = {1}
+截面 {0}\tsection {0}
+截面{0}\tsection {0}
+"""
+
+PAIRS+='本工况的外加荷载与工况 {0} 相同\tUse the same applied loads as in case {0}\n'

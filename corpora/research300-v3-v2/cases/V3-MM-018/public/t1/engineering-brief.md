@@ -28,13 +28,11 @@ Apply the following global uniform line load to all beams: wz = -10 kN/m.
 
 Load case Q is a live-load case.
 
-Apply the following global concentrated load at midspan of span 1: Fz = -12 kN.
-
-Apply the following global concentrated load to node J007: Fz = -12 kN.
+Apply identical global point loads at midspans of spans 1 and 3: Fz = -12 kN.
 
 Load case W is a wind-load case.
 
-Apply the following global concentrated load to node J007: Fx = 4 kN, Fz = 3 kN.
+Apply the following global concentrated load at midspan of span 3: Fx = 4 kN, Fz = 3 kN.
 
 Load combination SERVICE: 1.0D + 1.0Q.
 

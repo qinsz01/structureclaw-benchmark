@@ -32,7 +32,7 @@ Apply the following global concentrated load at midspan of span 1: Fz = -12 kN.
 
 Load case W is a wind-load case.
 
-Apply the following global concentrated load to node J005: Fx = 4 kN, Fz = 3 kN.
+Apply the following global concentrated load to the beam node 6 m from the left end: Fx = 4 kN, Fz = 3 kN.
 
 Load combination SERVICE: 1.0D + 1.0Q.
 

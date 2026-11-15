@@ -46,9 +46,7 @@ Provide fixed supports at all base nodes.
 
 Load case D is a dead-load case.
 
-Apply the following global uniform line load to all beams at Level 1: wz = -8 kN/m.
-
-Apply the following global uniform line load to all beams at Level 2: wz = -6 kN/m.
+Apply uniform line loads in global coordinates as follows: all beams at Level 1: wz = -8 kN/m; all beams at Level 2: wz = -6 kN/m.
 
 ## Analysis
 

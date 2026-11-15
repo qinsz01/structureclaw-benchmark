@@ -32,9 +32,11 @@ Apply the following global uniform line load to all beams: wz = -10 kN/m.
 
 Load case Q is a live-load case.
 
+Use the same applied loads as in case D.
+
 Load case W is a wind-load case.
 
-Apply the following global concentrated load to node J003: Fx = 3 kN.
+Apply the following global concentrated load to the right support: Fx = 3 kN.
 
 Load combination SERVICE: 1.0D + 1.0Q.
 

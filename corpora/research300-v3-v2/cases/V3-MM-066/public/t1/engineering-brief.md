@@ -20,13 +20,9 @@ Section A is rectangular, with width × depth = 90 × 90 mm.
 
 ## Supports and connections
 
-Restrain uy, rx and rz at every node; use the supports shown for in-plane restraints.
-
 Truss members carry axial force only, in tension or compression.
 
-Additionally restrain ry at all nodes except J001, J009; retain uy, rx and rz out of plane and leave the remaining in-plane degrees of freedom free.
-
-Additionally restrain uz, ry at node J009; retain uy, rx and rz out of plane and leave the remaining in-plane degrees of freedom free.
+Restrain the out-of-plane degrees of freedom uy, rx and rz at every node; additionally restrain uz at node J009; also restrain ry at every node except J001. Use the supports shown.
 
 ## Loads and combinations
 

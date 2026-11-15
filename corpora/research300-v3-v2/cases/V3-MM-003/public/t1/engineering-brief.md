@@ -30,15 +30,9 @@ Beam-column connections are rigid unless releases are specified.
 
 Load case D is a dead-load case.
 
-Apply the following global uniform line load to the Level 1 X-direction beams and the Level 2 X-direction beams: wz = -30 kN/m.
+Apply uniform line loads in global coordinates as follows: the Level 1 X-direction beams and the Level 2 X-direction beams: wz = -30 kN/m; the Level 3 X-direction beams: wz = -15 kN/m.
 
-Apply the following global uniform line load to the Level 3 X-direction beams: wz = -15 kN/m.
-
-At Level 1, the floor pressure in case D is 12 kN/m² in global -Z, distributed only to X-direction beams; the tributary width is the sum of half the adjacent retained Y-span widths.
-
-At Level 2, the floor pressure in case D is 12 kN/m² in global -Z, distributed only to X-direction beams; the tributary width is the sum of half the adjacent retained Y-span widths.
-
-At Level 3, the floor pressure in case D is 6 kN/m² in global -Z, distributed only to X-direction beams; the tributary width is the sum of half the adjacent retained Y-span widths.
+In case D, the floor area loads are 12 kN/m² on Levels 1 and 2 and 6 kN/m² on Level 3, acting in global -Z on X-direction beams only; take the tributary width as the sum of half the adjacent retained Y-span widths.
 
 The converted line loads are already included in the cases above; do not apply them again.
 

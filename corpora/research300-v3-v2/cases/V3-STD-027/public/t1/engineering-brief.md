@@ -48,13 +48,9 @@ Apply the following global uniform line load to X-direction beams: wz = -5 kN/m.
 
 Load case W is a wind-load case.
 
-Apply the following global concentrated load to the intersection of gridlines 1/A at Level 1: Fx = 6 kN, Fy = 3 kN.
+Apply identical global point loads at the intersection of gridlines 1/A at Level 1 and the intersection of gridlines 2/A at Level 1: Fx = 6 kN, Fy = 3 kN.
 
-Apply the following global concentrated load to the intersection of gridlines 1/B at Level 1: Fx = 6 kN.
-
-Apply the following global concentrated load to node J007: Fx = 6 kN, Fy = 3 kN.
-
-Apply the following global concentrated load to node J008: Fx = 6 kN.
+Apply identical global point loads at the intersection of gridlines 1/B at Level 1 and the intersection of gridlines 2/B at Level 1: Fx = 6 kN.
 
 Load combination SERVICE: 1.0D + 1.0Q.
 

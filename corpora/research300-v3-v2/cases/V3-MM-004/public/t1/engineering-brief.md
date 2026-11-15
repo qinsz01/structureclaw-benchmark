@@ -36,9 +36,7 @@ Load case D is a dead-load case.
 
 Apply the following global uniform line load to X-direction beams: wz = -25 kN/m.
 
-At Level 1, the floor pressure in case D is 10 kN/m² in global -Z, distributed only to X-direction beams; the tributary width is the sum of half the adjacent retained Y-span widths.
-
-At Level 2, the floor pressure in case D is 10 kN/m² in global -Z, distributed only to X-direction beams; the tributary width is the sum of half the adjacent retained Y-span widths.
+In case D, the floor area loads are 10 kN/m² on Levels 1 and 2, acting in global -Z on X-direction beams only; take the tributary width as the sum of half the adjacent retained Y-span widths.
 
 The converted line loads are already included in the cases above; do not apply them again.
 

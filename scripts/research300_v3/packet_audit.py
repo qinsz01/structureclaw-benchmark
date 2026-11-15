@@ -10,7 +10,7 @@ import re
 import tempfile
 import xml.etree.ElementTree as ET
 
-from .drawing_reader import specifications,loads,zones,classify,endpoints,point,near
+from .drawing_reader import specifications,loads,zones,classify,endpoints,point,near,resolve_locations
 from .drawings import INK,NODE,MARK,DIM,SUPPORT,DOFS,geometry_pages,forward
 from .presentation import expand_geometry,expand_numbering
 from .packets import initial,revision
@@ -197,12 +197,32 @@ def public_check(edition):
 
 
 def constraints_from_prose(graph,text,spatial):
+    from .presentation import location
     ns={n['id']:n for n in graph['nodes']};base=[False]*6 if spatial else [False,True,False,True,False,True]
     for n in ns.values():n['restraints']=base[:]
-    for label,kind in re.findall(r'^(所有底层节点|所有节点|除节点 [^\n]+? 外的所有节点|节点 [^\n]+?) ?采用(.*?)。',text,re.M):
-        selected=[n for n in ns.values() if label=='所有节点' or label=='所有底层节点' and n['z']==min(p['z'] for p in ns.values()) or label.startswith('节点 ') and n['id'] in label.split('节点 ')[1:]]
-        if label.startswith('节点 '):selected=[ns[n.strip()] for n in label.replace('节点 ','').split('、')]
-        if label.startswith('除节点 '):selected=[n for nid,n in ns.items() if nid not in label[len('除节点 '):-len(' 外的所有节点')].split('、')]
+    # Natural support names on a beam refer to the span ends printed in its geometry.
+    if len({n['z'] for n in ns.values()})==len({n['y'] for n in ns.values()})==1:
+        origin=min(n['x'] for n in ns.values());left=re.search(r'最左侧支座外向左悬挑 ([+\-0-9.e]+) m',text)
+        if left:origin+=float(left[1])
+        equal=re.search(r'(\d+) 跨，每跨 ([+\-0-9.e]+) m',text);unequal=re.search(r'跨长依次为 ([+\-0-9.e、]+) m',text);single=re.search(r'单跨，跨长 ([+\-0-9.e]+) m',text)
+        lengths=[float(equal[2])]*int(equal[1]) if equal else [float(v) for v in unequal[1].split('、')] if unequal else [float(single[1])] if single else []
+        bearings=[origin]
+        for length in lengths:bearings.append(bearings[-1]+length)
+        for n in ns.values():
+            if any(math.isclose(n['x'],x,abs_tol=1e-10) for x in bearings):n['restraints'][2]=True
+    aliases={location(n,graph):n['id'] for n in ns.values()}
+    for n in ns.values():n['restraints']=base[:]
+    for label,kind in re.findall(r'^([^\n]+?) ?采用(固定支座|铰支座|竖向滑动支座|约束 [^。]+)。',text,re.M):
+        label=label.strip()
+        if label=='所有节点':selected=list(ns.values())
+        elif label=='所有底层节点':selected=[n for n in ns.values() if n['z']==min(p['z'] for p in ns.values())]
+        elif label.startswith('除') and label.endswith(' 外的所有节点'):
+            names=label[1:-len(' 外的所有节点')].removeprefix('节点 ').split('、')
+            excluded={name.strip() if name.strip() in ns else aliases[name.strip()] for name in names}
+            selected=[n for nid,n in ns.items() if nid not in excluded]
+        else:
+            names=label[3:] if label.startswith('节点 ') else label
+            selected=[ns[name.strip()] if name.strip() in ns else ns[aliases[name.strip()]] for name in names.split('、')]
         for n in selected:n['restraints']=decode_support(kind,spatial)
     return graph
 
@@ -239,8 +259,8 @@ def orientation_check(actual,expected):
         assert max(abs(x-y) for x,y in zip(a,b))<=scale*1e-12,(e['id'],'Section stiffness orientation')
 
 
-def rebuild_geometry(folder,role,fact,expected,canonical,case,ref):
-    low=case['level'] in ['L1','L2'];text='\n\n'.join('\n\n'.join(v) for v in canonical.values());spatial=expected['coordinate_system']['dimension']=='3d'
+def rebuild_geometry(folder,role,fact,expected,text,case,ref):
+    low=case['level'] in ['L1','L2'];spatial=expected['coordinate_system']['dimension']=='3d'
     if fact['form']=='drawing':
         path=folder if low else folder/role
         from .drawings import drawing_scale
@@ -259,14 +279,14 @@ def rebuild_geometry(folder,role,fact,expected,canonical,case,ref):
         for n in graph['nodes']:n['id']=nmap[n['id']]
         for e in graph['elements']:e.update(id=emap[e['id']],nodes=[nmap[n] for n in e['nodes']])
         if 'supports' in graph:graph['supports']={nmap[k]:v for k,v in graph['supports'].items()}
-        # Model notes supply additional restraints, and the images supply the standard symbols.
+        # The final printed scoped text supplies additional restraints, and the images supply the standard symbols.
         graph.setdefault('supports',{});graph['schedule']=True
     elif fact['form']=='prose':
         graph=expand_geometry(fact['regular']);nmap,emap=geometry_check(graph,expected,fact['numbering'],low)
         for n in graph['nodes']:n['id']=nmap[n['id']]
         for e in graph['elements']:e.update(id=emap[e['id']],nodes=[nmap[n] for n in e['nodes']])
         graph=constraints_from_prose(graph,text,spatial);graph.update(supports={},schedule=True,dimensionChains={})
-        if '以下构件的 i 端与默认方向相反' in text:exceptions=set(re.search('以下构件的 i 端与默认方向相反：(.*?)。',text)[1].split('、'))
+        if '以下构件的 i 端与默认方向相反' in text:exceptions=set(resolve_locations(re.search('以下构件的 i 端与默认方向相反：(.*?)。',text)[1],graph,'elements'))
         else:exceptions=set()
         for e in graph['elements']:
             ns={n['id']:n for n in graph['nodes']};order='xyz' if e['type']=='beam' else 'zxy';e['nodes'].sort(key=lambda n:tuple(ns[n][k] for k in order))
@@ -374,7 +394,11 @@ def audit_packets(source,edition,output):
                     assert recovered==text,('Bilingual text roundtrip',case['id'],name)
                     (folder/name).write_text(recovered)
                     counts['textRenderings']+=1
-                public_text=(folder/'engineering-brief.md').read_text();record['forms']={k:v['form'] for k,v in facts.items()}
+                public_text=(folder/'engineering-brief.md').read_text()
+                from .scope_audit import check_scope,scoped_text,internal_names
+                scope=check_scope(public_text,models(ref));record['scope']=scope
+                assert scope['passed'],('Literal public scope',scope['hits'])
+                record['forms']={k:v['form'] for k,v in facts.items()}
                 expected_models=deepcopy(models(ref))
                 if not low:
                     for m in expected_models.values():
@@ -382,7 +406,7 @@ def audit_packets(source,edition,output):
                 for role,expected in expected_models.items():
                     role_folder=folder/('audit-'+role);role_folder.mkdir()
                     for p in folder.glob('*.csv'):(role_folder/p.name).write_bytes(p.read_bytes())
-                    got=rebuild_geometry(role_folder,role,facts[role],expected,canonical[role],case,ref);proof[case['id']+'/'+role]=got.pop('dimensionChains');counts['models']+=1
+                    got=rebuild_geometry(role_folder,role,facts[role],expected,internal_names(scoped_text(public_text,role),expected),case,ref);proof[case['id']+'/'+role]=got.pop('dimensionChains');counts['models']+=1
                     if facts[role]['form']=='drawing':
                         graphic_folder=role_folder if low else role_folder/role;printed=edition/first['public'] if low else edition/first['public']/role
                         for png in graphic_folder.glob('drawing-*.png'):assert png.read_bytes()==(printed/png.name).read_bytes(),('Audit primitive/PNG binding',case['id'],png.name)
@@ -393,7 +417,7 @@ def audit_packets(source,edition,output):
                     for n in rebuilt['structure']['nodes']:
                         original=next(x for x in ref['model']['nodes'] if x['id']==n['id']);compare(n.get('mass',0),original.get('mass',0))
                     from .wording import load_notes
-                    grouped=loads(load_notes(ref['model']['load_cases'],ref['model']),ref['model'])
+                    grouped=loads(internal_names(public_text,ref['model']),ref['model'])
                     for a,b in zip(grouped,ref['model']['load_cases']):
                         clean=lambda ls:sorted([{k:v for k,v in l.items() if k!='id' and not (k in ['fx','fy','fz','mx','my','mz','wx','wy','wz'] and v==0)} for l in ls],key=lambda l:json.dumps(l,sort_keys=True))
                         compare(clean(a['loads']),clean(b['loads']),'Expanded grouped loads')

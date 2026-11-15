@@ -1,3 +1,3 @@
-Add an equipment dead load of 25 kN vertically downward at the roof node nearest X = 3.35 m (break ties by greatest Z, then smallest |Y|), in D only; retain the previous turn's Q zones and pressures.
+Add an equipment dead load of 25 kN vertically downward at the roof node nearest X = 3.35 m, in D only; retain the previous turn's Q zones and pressures.
 
 Keep all other inputs unchanged.

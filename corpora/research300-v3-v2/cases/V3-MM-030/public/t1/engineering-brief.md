@@ -1,5 +1,7 @@
 ## Structure
 
+Level n denotes the nth story columns from the bottom and the beams and nodes at their tops; the column bases are at Level 0.
+
 Use SI units, with global Z upward and X and Y horizontal; drawing lengths and elevations are in m. The structure lies in the X-Z plane.
 
 Vertical members are columns; all other members are beams.
@@ -36,7 +38,7 @@ Apply the following global uniform line load to all beams: wz = -6.75 kN/m.
 
 Load case W is a wind-load case.
 
-Apply the following global concentrated load to node J004: Fx = 10 kN.
+Apply the following global concentrated load to the node on gridline 2 at Level 1: Fx = 10 kN.
 
 Load combination SERVICE: 1.0D + 1.0Q.
 

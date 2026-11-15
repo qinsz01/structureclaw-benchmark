@@ -32,7 +32,7 @@ Apply the following global concentrated load at midspan of the left span: Fz = -
 
 Load case W is a wind-load case.
 
-Apply the following global concentrated load to node J005: Fx = 4 kN, Fz = 3 kN.
+Apply the following global concentrated load at midspan of the right span: Fx = 4 kN, Fz = 3 kN.
 
 Load combination SERVICE: 1.0D + 1.0Q.
 

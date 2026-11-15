@@ -1,4 +1,4 @@
-Add an equipment dead load of 24 kN vertically downward at the roof node nearest X = 6.7 m (break ties by greatest Z, then smallest |Y|), in D only; retain the previous turn's Q zones and pressures.
+Add an equipment dead load of 24 kN vertically downward at the roof node nearest X = 6.7 m, in D only; retain the previous turn's Q zones and pressures.
 
 Recalculate the X participating mass and its distribution from this turn's D and the specified fraction of Q.
 

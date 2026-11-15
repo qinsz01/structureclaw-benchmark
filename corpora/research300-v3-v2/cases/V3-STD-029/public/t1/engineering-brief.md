@@ -40,19 +40,17 @@ Restrain uy, uz, rx, ry, rz at the right lower-chord node; leave all other degre
 
 Load case D is a dead-load case.
 
-Apply the following global concentrated load to the left upper-chord node: Fz = -6 kN.
+Apply identical global point loads at the left upper-chord node and the right upper-chord node: Fz = -6 kN.
 
-Apply the following global concentrated load to node J004: Fz = -12 kN.
-
-Apply the following global concentrated load to node J006: Fz = -6 kN.
+Apply the following global concentrated load to the upper-chord node at the right end of panel 1: Fz = -12 kN.
 
 Load case Q is a live-load case.
 
-Apply the following global concentrated load to node J004: Fz = -8 kN.
+Apply the following global concentrated load to the upper-chord node at the right end of panel 1: Fz = -8 kN.
 
 Load case W is a wind-load case.
 
-Apply the following global concentrated load to node J006: Fx = 8 kN.
+Apply the following global concentrated load to the right upper-chord node: Fx = 8 kN.
 
 Load combination SERVICE: 1.0D + 1.0Q.
 

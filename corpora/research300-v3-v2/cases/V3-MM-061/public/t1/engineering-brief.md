@@ -22,7 +22,7 @@ Section A is rectangular, with width × depth = 100 × 120 mm.
 
 Truss members carry axial force only, in tension or compression.
 
-Restrain rx, ry, rz at nodes without support symbols and leave all remaining degrees of freedom free.
+Additionally restrain rx, ry, rz at nodes without support symbols.
 
 ## Loads and combinations
 

@@ -1,5 +1,7 @@
 ## Structure
 
+Level n denotes the nth story columns from the bottom and the nodes at their tops; column bases are at Level 0.
+
 Use SI units, with global Z upward and X and Y horizontal; lengths and elevations are in m. The structure lies in the X-Z plane.
 
 A single column lies on gridline 1, with its base at X = 0 m, Y = 0 m and elevation 0 m. From bottom to top, it has 1 segment of height 3 m. Provide one column segment between successive elevation nodes.
@@ -30,13 +32,15 @@ Provide fixed supports at all base nodes.
 
 Load case D is a dead-load case.
 
-Apply the following global concentrated load to node J002: Fz = -10 kN.
+Apply the following global concentrated load to the node on gridline 1 at Level 1: Fz = -10 kN.
 
 Load case W is a wind-load case.
 
-Apply the following global concentrated load to node J002: Fx = 8 kN.
+Apply the following global concentrated load to the node on gridline 1 at Level 1: Fx = 8 kN.
 
 Load case Q is a live-load case.
+
+Use the same applied loads as in case D.
 
 Load combination SERVICE: 1.0D + 1.0Q.
 

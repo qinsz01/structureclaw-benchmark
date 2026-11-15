@@ -1,5 +1,7 @@
 ## Structure
 
+Level n denotes the nth story columns from the bottom and the beams and nodes at their tops; the column bases are at Level 0.
+
 Use SI units, with global Z upward and X and Y horizontal; drawing lengths and elevations are in m. Analyze the structure in three dimensions.
 
 Members connecting levels are columns; members within a level are beams.
@@ -30,7 +32,7 @@ Load case D is a dead-load case.
 
 Apply the following global uniform line load to all beams: wz = -8 kN/m.
 
-Apply the following global concentrated load to node n0-0-2: Fx = 10 kN.
+Apply the following global concentrated load to the intersection of gridlines 2/B at Level 2: Fx = 10 kN.
 
 ## Analysis
 

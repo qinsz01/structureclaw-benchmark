@@ -42,9 +42,7 @@ Provide fixed supports at all base nodes.
 
 Load case D is a dead-load case.
 
-Apply the following global uniform line load to outer X-direction beams: wz = -25 kN/m.
-
-Apply the following global uniform line load to inner X-direction beams: wz = -50 kN/m.
+Apply uniform line loads in global coordinates as follows: outer X-direction beams: wz = -25 kN/m; inner X-direction beams: wz = -50 kN/m.
 
 ## Analysis
 

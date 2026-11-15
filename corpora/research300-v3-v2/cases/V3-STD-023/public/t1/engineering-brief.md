@@ -32,15 +32,15 @@ Provide vertical rollers at all nodes except the left support.
 
 Load case D is a dead-load case.
 
-The prescribed support displacement at node J002 is uz = -0.006 m.
+The prescribed support displacement at the intermediate support is uz = -0.006 m.
 
 Load case Q is a live-load case.
 
-Apply the following global concentrated load to node J002: My = 2 kN·m.
+Apply the following global concentrated load to the intermediate support: My = 2 kN·m.
 
 Load case W is a wind-load case.
 
-Apply the following global concentrated load to node J003: Fx = 3 kN.
+Apply the following global concentrated load to the right support: Fx = 3 kN.
 
 Load combination SERVICE: 1.0D + 1.0Q.
 

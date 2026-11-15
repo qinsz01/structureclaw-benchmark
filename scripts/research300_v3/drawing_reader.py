@@ -192,13 +192,35 @@ def reconstruct(folder,text_folder=None):
 
 
 
+def resolve_locations(text,model,field='nodes'):
+    """Read an ID/position list without splitting coordinate commas inside a position."""
+    from .presentation import location,member_location
+    nodes={n['id']:n for n in model['nodes']};aliases={}
+    for row in model[field]:
+        aliases[row['id']]=row['id']
+        if field=='nodes':aliases[location(row,model)]=row['id']
+        else:
+            for pair in [row['nodes'],row['nodes'][::-1]]:aliases[member_location({**row,'nodes':pair},nodes,model)]=row['id']
+    text=text.strip()
+    if text.startswith('节点 '):text=text[3:]
+    if text.startswith('构件 '):text=text[3:]
+    match=re.fullmatch(r'第 ([0-9、]+) 跨跨中',text)
+    if match:text='、'.join('第 '+i+' 跨跨中' for i in match[1].split('、'))
+    result=[]
+    while text:
+        found=next((name for name in sorted(aliases,key=len,reverse=True) if text.startswith(name) and (len(text)==len(name) or text[len(name):].lstrip().startswith('、'))),None)
+        assert found,('Unknown printed location',text)
+        result.append(aliases[found]);text=text[len(found):].strip().removeprefix('、').strip()
+    return result
+
+
 def member_selector(model):
     nodes={n['id']:n for n in model['nodes']};elements={e['id']:e for e in model['elements']}
     def select(description):
-        description=description.replace('外侧 ','外侧').replace('内侧 ','内侧')
+        description=description.strip().replace('外侧 ','外侧').replace('内侧 ','内侧')
         from .presentation import member_location
         model={'nodes':list(nodes.values()),'elements':list(elements.values())}
-        matches={e['id'] for e in elements.values() if member_location(e,nodes,model)==description}
+        matches={e['id'] for e in elements.values() if re.sub(r'(?<=[\u3400-\u9fff])(?=[A-Za-z0-9])|(?<=[A-Za-z0-9])(?=[\u3400-\u9fff])',' ',member_location(e,nodes,model))==description}
         if matches:return matches
         match=re.fullmatch(r'除(.*?)以外的(.*)',description) or re.fullmatch(r'除(.*?) ?外的(.*)',description)
         if match:return select(match[2])-select(match[1])
@@ -253,23 +275,27 @@ def specifications(folder,spatial,text_folder=None,drawing=None):
         if kind=='pin':r=[True,True,True,False,False,False] if spatial else [True,True,True,True,False,True]
         if kind=='roller':r=[False,True,True,True,False,True]
         n['restraints']=n.get('restraints',r)
-    for ids,dofs in re.findall(r'(仅与轴力杆相连且未标支座的节点|未标支座的节点|除节点 .*? 外的所有节点|节点 .*?)另约束 (.*?)，',text):
+    for ids,dofs in re.findall(r'(仅与轴力杆相连且未标支座的节点|未标支座的节点|除节点 [^。；]*? 外，各节点|除节点 [^。；]*? 外的所有节点|节点 [^。；]*?)另约束 ([urxyz、]+)(?=[，。；])',text):
         selected=[n for n in nodes if n not in drawing['supports'] and (ids=='未标支座的节点' or all(e['type'] in ['truss','brace'] for e in elements.values() if n in e['nodes']))] if '未标支座' in ids else ids[3:].strip().split('、')
-        if ids.startswith('除节点 '):selected=[nid for nid in nodes if nid not in ids[len('除节点 '):-len(' 外的所有节点')].split('、')]
+        if ids.startswith('除节点 '):selected=[nid for nid in nodes if nid not in re.sub(r' 外(?:的所有节点|，各节点)$','',ids[len('除节点 '):]).split('、')]
         for nid in selected:
             for d in dofs.split('、'):nodes[nid]['restraints'][DOFS.index(d)]=True
+    if re.search(r'(?:所有节点均约束|各节点约束平面外自由度) uy、rx、rz',text):
+        for n in nodes.values():
+            for d in [1,3,5]:n['restraints'][d]=True
     for nid,value in re.findall(r'节点 (.*?) 的集中质量为 (.*?) t。',text):nodes[nid]['mass']=scalar(value)
     select=member_selector({'nodes':list(nodes.values()),'elements':list(elements.values())})
     assigned=set()
     for description,material,section in re.findall(r'^([^\n]+?)采用材料 (.*?)、截面 (.*?)。',text,re.M):
         selected=select(description);assert selected and not assigned.intersection(selected),(folder,description)
         assigned.update(selected)
-        for eid in selected:elements[eid].update(material=material,section=section,rotation_angle=0)
+        for eid in selected:elements[eid].update(material=material.strip(),section=section.strip(),rotation_angle=0)
     assert assigned==elements.keys(),(folder,'Incomplete member assignments')
     for description in re.findall(r'^([^\n]+?)截面转 90°，长边横放。',text,re.M):
         selected=select(description);assert selected,(folder,description)
         for eid in selected:elements[eid]['rotation_angle']=90
-    for eid,end,dofs in re.findall(r'构件 (.*?) 的 (i|j) 端释放 (.*?)；',text):
+    for label,end,dofs in re.findall(r'^([^\n]+?) 的 (i|j) 端释放 (.*?)；',text,re.M):
+        eid=resolve_locations(label,{'nodes':list(nodes.values()),'elements':list(elements.values())},'elements')[0]
         elements[eid].setdefault('releases',{})[end]={d:True for d in dofs.split('、')}
         assert drawing.get('graphicReleases',{}).get(eid,{}).get(end) or drawing.get('schedule'),(folder,eid,end,'Missing hinge symbol')
     for e in elements.values():
@@ -284,7 +310,8 @@ def specifications(folder,spatial,text_folder=None,drawing=None):
         if 'G' not in m and 'E' in m and 'nu' in m:m['G']=m['E']/(2*(1+m['nu']))
         materials.append(m)
     sections=[]
-    for sid,body in re.findall(r'截面 (\S+) (?:为|按|的性质为：)([^\n]+)',text):
+    text=re.sub(r'(截面 [^。\n]+?)均为矩形，宽 × 高为 ([^。\n]+)。',lambda m:'\n\n'.join(part.strip()+' 为矩形，宽 × 高为 '+m[2]+'。' for part in m[1].split('、')),text)
+    for sid,body in re.findall(r'^截面 (\S+) (?:为(?=矩形)|按|的性质为：)([^\n]+)',text,re.M):
         s={'id':sid,'shape':{},'properties':{}}
         shape=re.search(r'([+\-0-9.e]+) × ([+\-0-9.e]+) mm',body)
         factor=re.search(r'惯性矩取矩形截面值的 ([+\-0-9.e]+) 倍',body)
@@ -316,13 +343,36 @@ def specifications(folder,spatial,text_folder=None,drawing=None):
 def loads(text,model=None):
     cases=[];case=None
     for paragraph in text.split('\n\n'):
+        same=re.fullmatch(r'本工况的外加荷载与工况 (.*?) 相同。',paragraph.strip())
+        if same:
+            from copy import deepcopy
+            case['loads']=deepcopy(next(c['loads'] for c in cases if c['id']==same[1]));continue
         match=re.fullmatch(r'工况 (.*?) 为(恒载|活载|风荷载|其他荷载)工况。',paragraph.strip())
         if match:
             case={'id':match[1],'type':{'恒载':'dead','活载':'live','风荷载':'wind','其他荷载':'other'}[match[2]],'loads':[]};cases.append(case);continue
-        displacement=re.fullmatch(r'节点 (.*?) 的支座位移为 (.*?)。',paragraph.strip())
+        displacement=re.fullmatch(r'(.*?) ?的支座位移为 (.*?)。',paragraph.strip())
         if displacement:
-            case['loads'].append({'type':'displacement','node':displacement[1],**{k:float(v) for k,v in re.findall(r'([ur][xyz]) = ([+\-0-9.eE]+) ',displacement[2])}});continue
+            target=displacement[1].strip();nid=target[3:].strip() if target.startswith('节点 ') else target
+            if model is not None and nid not in {n['id'] for n in model['nodes']}:
+                from .presentation import location
+                nid=next(n['id'] for n in model['nodes'] if location(n,model)==nid)
+            case['loads'].append({'type':'displacement','node':nid,**{k:float(v) for k,v in re.findall(r'([ur][xyz]) = ([+\-0-9.eE]+) ',displacement[2])}});continue
         if model is not None:
+            schedule=re.fullmatch(r'(全局|局部)坐标系下的均布线荷载：(.*?)。',paragraph.strip())
+            if schedule:
+                for entry in schedule[2].split('；'):
+                    target,values=entry.split('为 ',1)
+                    part=loads('工况 '+case['id']+' 为其他荷载工况。\n\n在'+target+'上作用'+schedule[1]+'坐标系下的均布线荷载：'+values+'。',model)[0]
+                    case['loads']+=part['loads']
+                continue
+            nodal=re.fullmatch(r'在(.*?)(?:上各作用|各作用|上作用|作用)(全局|局部)坐标系下的集中荷载：(.*?)。',paragraph.strip())
+            if nodal:
+                from .presentation import location
+                ids=resolve_locations(nodal[1],model)
+                for nid in ids:
+                    item=loads('工况 '+case['id']+' 为其他荷载工况。\n\n在节点 '+nid+'上作用'+nodal[2]+'坐标系下的集中荷载：'+nodal[3]+'。')[0]['loads'][0]
+                    case['loads'].append(item)
+                continue
             grouped=re.fullmatch(r'在(.*?)上作用(全局|局部)坐标系下的均布线荷载：(.*?)。',paragraph.strip())
             if grouped:
                 ids=member_selector(model)(grouped[1]);assert ids,grouped[1]

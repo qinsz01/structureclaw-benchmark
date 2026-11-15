@@ -36,7 +36,7 @@ Restrain ux, uy, rx, rz at the node on gridline 1 at Level 2; leave all other de
 
 Load case D is a dead-load case.
 
-Apply the following global concentrated load to node J003: Fz = -18 kN.
+Apply the following global concentrated load to the node on gridline 1 at Level 2: Fz = -18 kN.
 
 Load case Q is a live-load case.
 

@@ -12,7 +12,7 @@ The i-end of each beam is at the left end.
 
 Number support and cantilever-tip nodes from left to right, followed by the remaining beam division points from left to right; start at J001, increment by 1 and retain the prefix and digit count.
 
-The beam segment between the left support and midspan of span 1 is M001; the beam segment between midspan of span 1 and support 2 counted from the left is M002.
+The beam segment between the left support and midspan of span 1 is M001; the beam segment between midspan of span 1 and the second support from the left is M002.
 
 ## Materials and sections
 
@@ -30,7 +30,7 @@ Beam-end connections are rigid unless releases are specified.
 
 Provide fixed supports at the left support.
 
-Provide vertical rollers at support 2 counted from the left.
+Provide vertical rollers at the second support from the left.
 
 ## Loads and combinations
 
@@ -44,7 +44,7 @@ Apply the following global concentrated load at midspan of span 1: Fz = -12 kN.
 
 Load case W is a wind-load case.
 
-Apply the following global concentrated load to node J005: Fx = 4 kN, Fz = 3 kN.
+Apply the following global concentrated load to the beam node 6 m from the left end: Fx = 4 kN, Fz = 3 kN.
 
 Load combination SERVICE: 1.0D + 1.0Q.
 

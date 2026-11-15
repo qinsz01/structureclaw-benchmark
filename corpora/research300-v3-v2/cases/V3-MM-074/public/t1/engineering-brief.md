@@ -4,9 +4,9 @@ Level n denotes the nth story columns from the bottom and the beams and nodes at
 
 Use SI units, with global Z upward and X and Y horizontal; drawing lengths and elevations are in m.
 
-The structure lies in the X-Z plane.
-
 ### Primary structure
+
+The structure lies in the X-Z plane.
 
 Horizontal members are beams, vertical members are columns, and the remaining inclined members are truss members.
 
@@ -18,6 +18,8 @@ Number members by story from bottom to top; within each story number columns, th
 
 ### Upper beam
 
+The upper beam lies in the X-Z plane.
+
 All members are beams.
 
 The i-end of each beam is at the left end.
@@ -27,6 +29,10 @@ Label the four span-end nodes S0, S1, S2 and S3 from left to right; number spans
 ## Materials and sections
 
 Material S is steel: E = 206000 MPa, ν = 0.3, ρ = 7850 kg/m³.
+
+Design group G0 comprises the upper beam's outer spans (section "outer span"), G1 its middle span (section "middle span"), and G2 all primary sections. Independently select A, B or C from design-options.csv for each group. Multiply nominal widths and depths by the corresponding factors, round in m to 6 decimal places, convert the section dimensions, and recalculate A, Iy, Iz and J using the rectangular-section formulas; retain materials and coordinates.
+
+### Primary structure
 
 Assign material S and section C to all columns.
 
@@ -42,15 +48,13 @@ Section A is rectangular, with width × depth = 70 × 130 mm.
 
 Rotate the sections of the Level 1 beam between gridlines 1–2 by 90°, with the longer side horizontal.
 
+### Upper beam
+
 Assign material S and section "outer span" to the beams in the two outer spans.
 
 Assign material S and section "middle span" to the middle-span beams.
 
-Section "outer span" is rectangular, with width × depth = 110 × 195 mm.
-
-Section "middle span" is rectangular, with width × depth = 110 × 195 mm.
-
-Design group G0 comprises the upper beam's outer spans (section "outer span"), G1 its middle span (section "middle span"), and G2 all primary sections. Independently select A, B or C from design-options.csv for each group. Multiply nominal widths and depths by the corresponding factors, round in m to 6 decimal places, convert the section dimensions, and recalculate A, Iy, Iz and J using the rectangular-section formulas; retain materials and coordinates.
+Section "outer span" and section "middle span" are rectangular, with width × depth = 110 × 195 mm.
 
 ## Supports and connections
 
@@ -58,29 +62,35 @@ Beam-column connections are rigid unless releases are specified.
 
 Restrain uy, rx and rz at every node; use the supports shown for in-plane restraints.
 
-Truss members carry axial force only, in tension or compression.
-
 Use one-way load transfer. Solve the upper structure separately for D, Q and W using the specified supports; negate the global Fx and Fz reactions at its four supports and apply them to the corresponding primary nodes listed below. Transfer each case separately and retain the primary structure's own loads; primary deformation does not feed back to the upper structure. Upper combination responses may be obtained by linear superposition of basic cases; solve all combinations for the primary structure. Do not apply upper support reactions without negating them, or convert the transferred loads from area pressures again. Report the upper support reactions in transfers.
 
 The upper supports correspond to primary nodes as follows: S0 corresponds to J016; S1 corresponds to J020; S2 corresponds to J021; S3 corresponds to J018.
 
+### Primary structure
+
+Truss members carry axial force only, in tension or compression.
+
 ## Loads and combinations
-
-Take gravitational acceleration as 9.80665 m/s². D and Q are downward area loads per unit horizontal projected area (global -Z); W is an upward area load per unit horizontal area. Define the load zones by their X ranges.
-
-West zone (X = 0–4.3 m): The tributary width in Y is 2.6 m; the D, Q and W area loads are 0.9, 3, 0.5 kN/m², respectively.
-
-East zone (X = 4.3–10 m): The tributary width in Y is 3.15 m; the D, Q and W area loads are 1, 4.25, 0.7 kN/m², respectively.
-
-Include member self-weight explicitly in D and disable automatic self-weight. Apply beam and column self-weight as a uniform line load ρAg/1000 in global -Z; allocate half the axial-member self-weight ρALg/1000 to each end node. Use kg/m³ for ρ, m² for A and m for L.
-
-In case W, apply an additional equipment force Fx = 13.6 kN to the primary structure at X = 6.7 m; distribute it between the two adjacent interfaces using linear distance weights to preserve the resultant and first moment.
 
 Load combination SERVICE: 1.0D + 1.0Q.
 
 Load combination WIND: 1.0D + 0.5Q + 1.0W.
 
 Load combination REVERSE: 1.0D + 0.25Q − 1.0W.
+
+Take gravitational acceleration as 9.80665 m/s².
+
+Include member self-weight explicitly in D and disable automatic self-weight. Apply beam and column self-weight as a uniform line load ρAg/1000 in global -Z; allocate half the axial-member self-weight ρALg/1000 to each end node. Use kg/m³ for ρ, m² for A and m for L.
+
+In case W, apply an additional equipment force Fx = 13.6 kN to the primary structure at X = 6.7 m; distribute it between the two adjacent interfaces using linear distance weights to preserve the resultant and first moment.
+
+### Upper beam
+
+D and Q are downward area loads per unit horizontal projected area (global -Z); W is an upward area load per unit horizontal area. Define the load zones by their X ranges.
+
+West zone (X = 0–4.3 m): The tributary width in Y is 2.6 m; the D, Q and W area loads are 0.9, 3, 0.5 kN/m², respectively.
+
+East zone (X = 4.3–10 m): The tributary width in Y is 3.15 m; the D, Q and W area loads are 1, 4.25, 0.7 kN/m², respectively.
 
 ## Analysis
 

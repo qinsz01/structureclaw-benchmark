@@ -27,6 +27,7 @@ ENGLISH_PROSE={
     'comma_chained_time_history':r'time-history analysis, time step',
     'capitalized_command':r'(?m)^Python3? /',
     'capitalized_field':r'\bUz is|\bTransfers covers|\bJobIdsByModel\b',
+    'counted_support':r'support \d+ counted from the left',
     'duplicated_direction':r'rising toward the upper (?:right|left) rising',
 }
 SHARED_PROSE={
@@ -34,6 +35,8 @@ SHARED_PROSE={
     'unit_before_value':r'(?:E|G|ρ)[（(](?:MPa|kg/m³)[）)] =',
     'clip_zone':r'分区在 X 方向截断|Clip load zones',
     'blanket_live_total':r'调整活荷载分区时，总量保持初始分区值不变|Keep the total live load equal to its initial value when changing',
+    'identity_section_scaling':r'宽、高分别乘以 (?:1、|[^，。]+、1[，。])|width and depth[^.\n]*by (?:1 and|[^,]+ and 1,)',
+    'repeated_planar_restraints':r'平面外仍约束 uy、rx、rz|retain uy, rx and rz out of plane',
     'undefined_restraint_convention':r'其余自由度按上述约定处理|apply the preceding conventions to the other degrees',
     'obsolete_instruction':r'根据图表和建模约定|supplied material and modeling conventions',
 }
@@ -50,7 +53,7 @@ def visible_task(task):
 
 
 def audit_languages(edition,annotations=()):
-    edition=Path(edition);manifest=json.loads((edition/'manifest.json').read_text());counts=Counter(english_han=0,chinese_english_word=0,chinese_variable_space=0,english_duplicate_sentence=0,english_reference_vector=0,english_obsolete_file=0,english_irrelevant_member_type=0,english_ordinal_location=0);counts.update({k:0 for k in [*ENGLISH_PROSE,*SHARED_PROSE,'unused_length_unit','query_retains_inputs','axial_torsion_formula','flat_roof_slope_rule','planar_corner_column','wave_after_retention']});hits=[]
+    edition=Path(edition);manifest=json.loads((edition/'manifest.json').read_text());counts=Counter(english_han=0,chinese_english_word=0,chinese_variable_space=0,english_duplicate_sentence=0,english_reference_vector=0,english_obsolete_file=0,english_irrelevant_member_type=0,english_ordinal_location=0);counts.update({k:0 for k in [*ENGLISH_PROSE,*SHARED_PROSE,'unused_length_unit','query_retains_inputs','axial_torsion_formula','flat_roof_slope_rule','planar_corner_column','wave_after_retention','irrelevant_support_displacement','irrelevant_tie_rule']});hits=[]
     # Only literal schema keys and single-token answer identifiers are exempt.
     allowed=set(INTERFACE_WORDS)
     def names(value):
@@ -108,6 +111,16 @@ def audit_languages(edition,annotations=()):
                 inspect(text,c['language'],p.relative_to(edition).as_posix(),p.name=='tool-contract.md')
                 if p.name.startswith('engineering-'):
                     contextual=Counter()
+                    current=json.loads((edition/t['private']).read_text())
+                    current_model=current['scenarios'][0]['model'] if current['kind']=='analysis' else current.get('model')
+                    if p.name=='engineering-revision.md' and current_model:
+                        settlements=any(l['type']=='displacement' for c in current_model['load_cases'] for l in c['loads'])
+                        contextual['irrelevant_support_displacement']=int(not settlements and bool(re.search(r'支座位移不变|keeping prescribed support displacements unchanged',text)))
+                        if re.search(r'距离相同|break ties',text):
+                            from .analyses import roof_lines
+                            x=float(re.search(r'X = ([+\-0-9.e]+) m',text)[1]);roof=[n for line in roof_lines(current_model) for n in line];distance=min(abs(n['x']-x) for n in roof);tied=[n for n in roof if abs(n['x']-x)==distance]
+                            contextual['irrelevant_tie_rule']=int(len(tied)<2 or current_model['coordinate_system']['dimension']=='2d' and '|Y|' in text)
+
                     contextual['unused_length_unit']=int('ρAg/1000' in text and 'ρALg/1000' not in text and bool(re.search(r'L 为 m|m for L',text)))
                     contextual['query_retains_inputs']=int(bool(re.search(r'只查询结果|requests results only',text)) and bool(re.search(r'其余输入保持不变|Keep all other inputs',text)))
                     contextual['axial_torsion_formula']=int(not types&{'beam','column'} and 'J = at³' in text)

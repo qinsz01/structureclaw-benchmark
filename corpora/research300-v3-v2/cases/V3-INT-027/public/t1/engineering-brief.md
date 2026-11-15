@@ -54,9 +54,7 @@ Apply the following global uniform line load to all beams at Level 1: wz = -5 kN
 
 Load case W is a wind-load case.
 
-Apply the following global concentrated load to node J005: Fx = 6 kN.
-
-Apply the following global concentrated load to node J006: Fx = 6 kN.
+Apply identical global point loads at the node on gridline 1 at Level 2 and the node on gridline 2 at Level 2: Fx = 6 kN.
 
 Load combination SERVICE: 1.0D + 1.0Q.
 

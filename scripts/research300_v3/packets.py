@@ -95,6 +95,7 @@ def initial(folder,case,ref,source):
     canonical={}
     for role,model in ms.items():
         f=facts[role];notes=model_notes(model,parts=True,density=not low);spatial=model['coordinate_system']['dimension']=='3d';rules=f['numbering']
+        if role=='upper':notes['结构概况']=[p.replace('结构位于 X-Z 平面内','上部梁位于 X-Z 平面内') for p in notes['结构概况']]
         if selective and not low:
             rules={k:v for k,v in rules.items() if k=='nodes'};f['numbering']=rules
         if ref['kind']=='project' and role=='upper':rules={k:v for k,v in rules.items() if k=='nodes'};f['numbering']=rules
@@ -120,7 +121,8 @@ def initial(folder,case,ref,source):
             if f['form']=='prose':
                 notes['结构概况'].insert(1,f['regular']['text'])
                 if not low:notes['结构概况'] += [r['text'] for r in rules.values()]
-                notes['支座与连接']=[p.replace('平面内约束按图示支座采用。','平面内约束按以下说明采用。') for p in notes['支座与连接'] if '另约束' not in p]
+                notes['支座与连接']=[p.replace('平面内约束按图示支座采用。','平面内约束按以下说明采用。') for p in notes['支座与连接'] if '另约束' not in p and '支座按图示' not in p]
+                if not spatial and not any('所有节点均约束' in p for p in notes['支座与连接']):notes['支座与连接'].insert(0,'所有节点均约束 uy、rx、rz，平面内约束按以下说明采用。')
                 notes['支座与连接']+=support_notes(model)
                 from .drawings import forward
                 if any(not forward(e,{n['id']:n for n in model['nodes']}) for e in model['elements']):
@@ -130,7 +132,7 @@ def initial(folder,case,ref,source):
                 notes['结构概况']=[p for p in notes['结构概况'] if ' i 端' not in p]
                 multiple=sum(v['form']=='schedule' for v in facts.values())>1
                 notes['结构概况'].append('节点位置和支座见 nodes.csv，构件连接及 i、j 端见 members.csv'+('；两表的“所属”区分各子结构。' if multiple else '。'))
-                notes['支座与连接']=[p.replace('平面内约束按图示支座采用。','平面内约束按节点表采用。') for p in notes['支座与连接'] if '另约束' not in p]
+                notes['支座与连接']=[p.replace('平面内约束按图示支座采用。','平面内约束按节点表采用。') for p in notes['支座与连接'] if '另约束' not in p and '支座按图示' not in p]
         if selective and not drawing and f['form']=='prose':
             if low and 'nodes' in rules:notes['结构概况'].append(rules['nodes']['text'])
             notes['结构概况']+=named_positions(model,{n for n in required if n not in {p['id'] for p in model['nodes']} or 'nodes' not in rules})
@@ -146,14 +148,16 @@ def initial(folder,case,ref,source):
             sections[category].append(prefix+text)
     if low:
         model=ms['structure'];sections['荷载与组合']=[load_notes(model['load_cases'],model)+'\n'+floor_notes(model.get('metadata',{})),combination_notes(model['load_combinations'])]
-        if facts['structure']['form']!='schedule':sections['荷载与组合'][0]=without_unused_names(sections['荷载与组合'][0],model,required)
+        if facts['structure']['form']!='schedule':sections['荷载与组合'][0]=without_unused_names(sections['荷载与组合'][0],model,set())
         else:
             ns={n['id']:n for n in model['nodes']}
             for e in model['elements']:sections['荷载与组合'][0]=sections['荷载与组合'][0].replace(member_location(e,ns,model),'构件 '+e['id'])
     else:
         from .wording import zone_notes
         rules=ref['scenarios'][0]['loadRules'] if ref['kind']=='analysis' else ref['loadRules']
-        sections['荷载与组合'] += [zone_notes(rules,{e['type'] for m in ms.values() for e in m['elements']},ms.get('upper',ms.get('structure'))),combination_notes(next(iter(ms.values()))['load_combinations'])]
+        load_text=zone_notes(rules,{e['type'] for m in ms.values() for e in m['elements']},ms.get('upper',ms.get('structure')))
+        combinations=combination_notes(next(iter(ms.values()))['load_combinations'])
+        sections['荷载与组合'] += [combinations,load_text] if ref['kind']=='project' else [load_text,combinations]
         if ref['kind']=='project':
             paragraphs=old_brief.split('\n\n')
             if ref['integration']=='rigid':
@@ -181,8 +185,8 @@ def initial(folder,case,ref,source):
             if len(paragraphs)<2 or not all(p.startswith('### ') for p in paragraphs[:2]):continue
             pieces=[p.split('\n\n',1) for p in paragraphs[:2]]
             bodies=[[v.strip() for v in re.split(r'(?<=。)',p[1]) if v.strip()] for p in pieces]
-            common=[p for p in bodies[0] if p in bodies[1]]
-            if common:sections[category]=list(dict.fromkeys(common))+[pieces[i][0]+'\n\n'+'\n\n'.join(p for p in body if p not in common) for i,body in enumerate(bodies)]+paragraphs[2:]
+            common=list(dict.fromkeys(p for p in bodies[0]+bodies[1] if p in bodies[0] and p in bodies[1] or p.startswith('矩形截面的扭转常数')))
+            sections[category]=list(dict.fromkeys(common))+paragraphs[2:]+[pieces[i][0]+'\n\n'+'\n\n'.join(p for p in body if p not in common) for i,body in enumerate(bodies) if any(p not in common for p in body)]
     # Connection conventions apply once to the whole question.
     if ref['kind']=='project':
         for i,p in enumerate(sections['支座与连接']):sections['支座与连接'][i]=re.sub(r'(?:梁柱连接|梁端连接|柱端连接)未注明释放时为刚接。','',p)
@@ -208,11 +212,16 @@ def revision(folder,case,ref,source,previous):
         order=read(path)
         for op in order['operations']:
             action=op['op']
-            if action=='scale-load-case':lines.append(f'将 {op["caseId"]} 工况中的外加荷载乘以 {number(op["factor"])}，支座位移不变。')
+            if action=='scale-load-case':
+                settlement=any(l['type']=='displacement' for c in previous['model']['load_cases'] for l in c['loads'])
+                lines.append(f'将 {op["caseId"]} 工况中的外加荷载乘以 {number(op["factor"])}'+('，支座位移不变。' if settlement else '。'))
             elif action=='restore-load-case':lines.append(f'将 {op["caseId"]} 工况恢复为第 {op.get("fromTurn","t1")[1:]} 轮的荷载。')
             elif action=='resize-section':
                 if 'propertiesFactor' in op:lines.append(f'将截面 {op["sectionId"]} 的各项截面性质乘以 {number(op["propertiesFactor"])}。')
-                else:lines.append(f'将矩形截面 {op["sectionId"]} 的宽、高分别乘以 {number(op["widthFactor"])}、{number(op["depthFactor"])}，按新尺寸重算截面性质。')
+                else:
+                    w,h=op['widthFactor'],op['depthFactor']
+                    change=('高度乘以 '+number(h)+'，宽度不变') if w==1 else ('宽度乘以 '+number(w)+'，高度不变') if h==1 else '宽、高分别乘以 '+number(w)+'、'+number(h)
+                    lines.append(f'将矩形截面 {op["sectionId"]} 的{change}，按新尺寸重算截面性质。')
             elif action in ['replace','remove']:
                 # The state diff below coalesces index edits into physical edits.
                 continue
@@ -255,7 +264,7 @@ def revision(folder,case,ref,source,previous):
         if ordinal==2:
             r=rules['liveRevision'];lines=[f'活荷载 Q 的分区界线改为 X = {number(r["splitX"])} m，西区与东区面压之比为 {number(r["westEastPressureRatio"])}，活荷载总量仍为 {number(r["totalLiveKN"])} kN；按受荷范围重新分配，D、W、自重和结构不变。']
         elif ordinal==3:
-            r=rules['addedEquipment'];target=('上部梁中跨跨中节点 '+r['upperJoint']) if r.get('upperJoint') else f'屋面距 X = {number(r["positionX"])} m 最近的节点（距离相同时先取 Z 最高、再取 |Y| 最小的节点）'
+            r=rules['addedEquipment'];target=('上部梁中跨跨中节点 '+r['upperJoint']) if r.get('upperJoint') else equipment_target(ref['scenarios'][0]['model'] if ref['kind']=='analysis' else ref['model'],r['positionX'])
             lines=[f'在{target}增加设备恒载 {number(r["weightKN"])} kN，竖直向下，仅计入 D；保留上一轮 Q 的分区和面压。']
         elif ordinal==4:lines=['将 Q 恢复为第 1 轮的分区及面压，保留第 3 轮的设备恒载。']
         else:raise ValueError('Unknown revision turn')
@@ -304,11 +313,29 @@ def public_wording(text):
     text=re.sub(r'\n{3,}','\n\n',text)
     text=text.replace('节点  ','节点 ').replace('构件  ','构件 ')
     text=text.replace('节点 跨中','跨中节点').replace('节点 左端支座','左端支座节点').replace('节点 右端支座','右端支座节点')
-    for ending in ['跨中','中点','处']:text=text.replace(ending+'上作用',ending+'作用')
+    text=re.sub(r'第 (\d+) 跨跨中(?:、第 \d+ 跨跨中)+',lambda m:'第 '+'、'.join(re.findall(r'第 (\d+)',m[0]))+' 跨跨中',text)
+    for ending in ['跨中','中点','处']:text=text.replace(ending+'上作用',ending+'作用').replace(ending+'上各作用',ending+'各作用')
     text=re.sub(r'（ +','（',text);text=re.sub(r' +）','）',text);text=re.sub(r'。 +','。',text)
     # Keep a rule once even when two substructures share its conventions.
-    seen=set();parts=[]
+    seen=set();parts=[];section=scope=load_case=''
     for p in text.split('\n\n'):
-        if p and p in seen:continue
-        seen.add(p);parts.append(p)
+        if p.startswith('## '):section=p;scope=load_case=''
+        elif p.startswith('### '):scope=p
+        if p.startswith('工况 ') and p.endswith('工况。'):load_case=p
+        key=(section,scope,load_case,p)
+        if p and not p.startswith('#') and key in seen:continue
+        seen.add(key);parts.append(p)
+    parts=[p for i,p in enumerate(parts) if not p.startswith('### ') or i+1<len(parts) and not parts[i+1].startswith('#')]
     return '\n\n'.join(parts)
+
+
+def equipment_target(model,x):
+    from .analyses import roof_lines
+    candidates=[n for line in roof_lines(model) for n in line]
+    nearest=min(abs(n['x']-x) for n in candidates)
+    tied=[n for n in candidates if abs(n['x']-x)==nearest]
+    rules=[]
+    if len(tied)>1:
+        if len({n['z'] for n in tied})>1:rules.append('先取 Z 最高');tied=[n for n in tied if n['z']==max(p['z'] for p in tied)]
+        if len(tied)>1 and len({abs(n['y']) for n in tied})>1:rules.append(('再' if rules else '')+'取 |Y| 最小')
+    return f'屋面距 X = {number(x)} m 最近的节点'+('（距离相同时'+'、'.join(rules)+'的节点）' if rules else '')

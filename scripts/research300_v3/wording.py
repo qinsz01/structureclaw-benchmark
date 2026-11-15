@@ -191,6 +191,15 @@ def model_notes(model,parts=False,density=False):
             size=f'{number(shape["B"])} × {number(shape["H"])} mm'
             lines.append(f'截面 {sec["id"]} '+(f'为矩形，宽 × 高为 {size}。' if sec.get('shape') else f'按 {size} 矩形取值，惯性矩取矩形截面值的 {number(factor)} 倍。'))
         else:lines.append(f'截面 {sec["id"]} 的性质为：'+'，'.join(k+' = '+number(v)+(' m²' if k=='A' else ' m⁴') for k,v in sec['properties'].items())+'。')
+    rectangles=defaultdict(list)
+    for i,line in enumerate(lines):
+        match=re.fullmatch(r'截面 (.*?) 为矩形，宽 × 高为 (.*?)。',line)
+        if match:rectangles[match[2]].append((i,match[1]))
+    for size,items in rectangles.items():
+        if len(items)<2:continue
+        lines[items[0][0]]=marks('截面 '+sid for _,sid in items)+' 均为矩形，宽 × 高为 '+size+'。'
+        for i,_ in items[1:]:lines[i]=''
+    lines[:]=[p for p in lines if p]
     if spatial and any(section_basis(s,model)[0] for s in model['sections'] if s['id'] in {e['section'] for e in model['elements'] if e['type'] in ['beam','column']}):
         lines.append('矩形截面的扭转常数按 J = at³[1/3 − 0.21(t/a)(1 − t⁴/(12a⁴))] 计算，a、t 分别为以 m 计的长、短边。')
     rotated=defaultdict(list)
@@ -210,7 +219,19 @@ def model_notes(model,parts=False,density=False):
         added=tuple(d for d,on,b in zip(DOFS,n['restraints'],base) if on and not b)
         if added:extra[added].append(n['id'])
     axial={nid for nid in unmarked if all(e['type'] in ['truss','brace'] for e in model['elements'] if nid in e['nodes'])}
-    for ds,ids in extra.items():lines.append(('未标支座的节点' if set(ids)==set(unmarked) else '仅与轴力杆相连且未标支座的节点' if set(ids)==axial else '除节点 '+marks(n for n in ns if n not in ids)+' 外的所有节点' if len(ids)>len(ns)/2 and len(ns)-len(ids)<=3 else '节点 '+marks(ids))+f'另约束 {marks(ds)}，'+('其余自由度开放。' if spatial else '平面外仍约束 uy、rx、rz，其余平面内自由度开放。'))
+    if not spatial and types<= {'truss','brace'}:
+        lines=[p for p in lines if not p.startswith('所有节点均约束')]
+        notes['支座与连接']=lines
+        clauses=['各节点约束平面外自由度 uy、rx、rz']
+        for d in ['ux','uz','ry']:
+            ids=[nid for ds,group in extra.items() if d in ds for nid in group]
+            if not ids:continue
+            others=[nid for nid in ns if nid not in ids]
+            label='除节点 '+marks(others)+' 外，各节点' if len(others)<len(ids) else '节点 '+marks(ids)
+            clauses.append(label+'另约束 '+d)
+        lines.append('；'.join(clauses)+'。支座按图示。')
+    else:
+        for ds,ids in extra.items():lines.append(('未标支座的节点' if set(ids)==set(unmarked) else '仅与轴力杆相连且未标支座的节点' if set(ids)==axial else '除节点 '+marks(n for n in ns if n not in ids)+' 外的所有节点' if len(ids)>len(ns)/2 and len(ns)-len(ids)<=3 else '节点 '+marks(ids))+f'另约束 {marks(ds)}。')
     for e in model['elements']:
         for end,mask in e.get('releases',{}).items():lines.append(f'构件 {e["id"]} 的 {end} 端释放 {marks(k for k,v in mask.items() if v)}；未列出的端部自由度不释放。')
     lines=notes['分析要求']
@@ -228,30 +249,47 @@ def model_notes(model,parts=False,density=False):
 
 
 def load_notes(cases,model=None):
-    lines=[]
+    lines=[];seen_cases=[]
     labels={'fx':'Fx','fy':'Fy','fz':'Fz','mx':'Mx','my':'My','mz':'Mz','wx':'wx','wy':'wy','wz':'wz'}
     for case in cases:
+        first_line=len(lines)
         kind={'dead':'恒载','live':'活载','wind':'风荷载','other':'其他荷载'}[case.get('type','other')]
         lines.append(f'工况 {case["id"]} 为{kind}工况。')
+        signature=[{k:v for k,v in load.items() if k!='id'} for load in case['loads']]
+        prior=next((cid for sig,cid in seen_cases if sig==signature),None) if model is not None and signature else None
+        if prior:
+            lines.append(f'本工况的外加荷载与工况 {prior} 相同。');continue
+        seen_cases.append((signature,case['id']))
         if not case['loads']:lines.append('该工况无外加荷载。')
         grouped=[]
         for load in case['loads']:
             signature={k:v for k,v in load.items() if k not in ['id','node','element']}
             for sig,items in grouped:
-                if sig==signature and load['type']=='distributed' and model is not None and not {'start','end'}&load.keys():items.append(load);break
+                if sig==signature and load['type'] in ['distributed','nodal'] and model is not None and not {'start','end'}&load.keys():items.append(load);break
             else:grouped.append((signature,[load]))
         for signature,items in grouped:
             load=items[0];kind=load['type']
             if kind=='displacement':
                 lines.append('节点 '+load['node']+' 的支座位移为 '+ '，'.join(k+' = '+number(v)+(' rad' if k.startswith('r') else ' m') for k,v in load.items() if k in DOFS)+'。');continue
-            target='节点 '+load['node'] if kind=='nodal' else member_groups(model,[l['element'] for l in items]) if model is not None else '构件 '+load['element'];components=[]
+            target='节点 '+marks(l['node'] for l in items) if kind=='nodal' else member_groups(model,[l['element'] for l in items]) if model is not None else '构件 '+load['element'];components=[]
             for k,label in labels.items():
                 if k in load and load[k]!=0:
                     unit='kN/m' if k.startswith('w') else 'kN·m' if k.startswith('m') else 'kN';components.append(label+' = '+number(load[k])+' '+unit)
             frame='全局' if load.get('reference_frame','global')=='global' else '局部'
             extent=''
             if 'start' in load or 'end' in load:extent=f'，沿杆件从 {number(load.get("start",0))} m 到 '+(number(load['end'])+' m' if 'end' in load else 'j 端')
-            lines.append((('荷载 '+load['id']+'：' if 'id' in load else '') if model is None else '')+'在'+target+'上作用'+frame+'坐标系下的'+('均布线荷载' if kind=='distributed' else '集中荷载')+'：'+'，'.join(components)+extent+'。')
+            lines.append((('荷载 '+load['id']+'：' if 'id' in load else '') if model is None else '')+'在'+target+('上各作用' if len(items)>1 and kind=='nodal' else '上作用')+frame+'坐标系下的'+('均布线荷载' if kind=='distributed' else '集中荷载')+'：'+'，'.join(components)+extent+'。')
+        if model is not None:
+            # Coalesce one load rule with different values/locations within this case.
+            entries=lines[first_line+1:];groups=defaultdict(list)
+            for i,line in enumerate(entries):
+                match=re.fullmatch(r'在(.*?)(?:上作用|作用)(全局|局部)坐标系下的均布线荷载：(.*?)。',line)
+                if match and '沿杆件从' not in match[3]:groups[match[2]].append((i,match[1],match[3]))
+            for frame,items in groups.items():
+                if len(items)<2:continue
+                entries[items[0][0]]=frame+'坐标系下的均布线荷载：'+'；'.join(target+'为 '+value for _,target,value in items)+'。'
+                for i,_,_ in items[1:]:entries[i]=''
+            lines[first_line+1:]=[line for line in entries if line]
     return '\n\n'.join(lines)+'\n'
 
 
@@ -281,6 +319,10 @@ def zone_notes(rules,types=None,model=None):
     else:
         a=rules['horizontalAction'];components='，'.join('总 '+k+' = '+number(a[v])+' kN' for k,v in [('Fx','fxKN'),('Fy','fyKN')] if a[v])
         lines.append(f'在 Z 最高的一组屋面节点上等分 W 工况水平力，{components}。')
+    if project:
+        gravity,area=lines[0].split('。',1)
+        cut=next(i for i,p in enumerate(lines) if p.startswith('构件自重'))
+        lines=[gravity+'。',*lines[cut:],'### 上部梁',area,*lines[1:cut]]
     return '\n\n'.join(lines)+'\n'
 
 
@@ -291,7 +333,14 @@ def combination_notes(combinations):
 
 
 def floor_notes(metadata):
-    lines=[f'第 {f["level"]} 层的 {f["case"]} 工况楼面面压为 {number(f["pressureKNPerM2"])} kN/m²，沿全局 -Z 作用，只分配给 X 向梁；受荷宽度为相邻保留 Y 向跨宽的一半之和。' for f in metadata.get('floorAreaLoads',[])]
+    groups=defaultdict(list)
+    for f in metadata.get('floorAreaLoads',[]):groups[f['case']].append(f)
+    lines=[]
+    for case,rows in groups.items():
+        pressures=defaultdict(list)
+        for f in rows:pressures[f['pressureKNPerM2']].append(f['level'])
+        values='，'.join(marks(str(level) for level in levels)+' 层为 '+number(pressure)+' kN/m²' for pressure,levels in pressures.items())
+        lines.append(f'{case} 工况楼面面荷载：{values}；沿全局 -Z 作用，只分配给 X 向梁，受荷宽度为相邻保留 Y 向跨宽的一半之和。')
     if lines:lines.append('换算后的线荷载已列入上述工况，不重复施加。')
     return '\n\n'.join(lines)
 
