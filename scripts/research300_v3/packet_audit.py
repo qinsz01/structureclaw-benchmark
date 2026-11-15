@@ -14,7 +14,7 @@ from .drawing_reader import specifications,loads,zones,classify,endpoints,point,
 from .drawings import INK,NODE,MARK,DIM,SUPPORT,DOFS,geometry_pages,forward
 from .presentation import expand_geometry,expand_numbering
 from .packets import initial,revision
-from .rewrite import read,models
+from .rewrite import read,models,prepare_task
 
 
 def compare(a,b,path=''):
@@ -34,6 +34,8 @@ def graphic_graph(folder,prose):
     def ident(coords):return '|'.join(format(coords[k],'.12g') for k in 'xyz')
     for path in sorted(Path(folder).glob('drawing-*.svg')):
         els=list(ET.parse(path).getroot());lines=[e for e in els if e.tag.endswith('}line')];texts=[e for e in els if e.tag.endswith('}text')];dots=[point(e) for e in els if e.tag.endswith('}circle') and e.get('fill')==NODE]
+        from .languages import chinese_drawing_text
+        for t in texts:t.text=chinese_drawing_text(t.text)
         caption=next(t.text for t in texts if t.get('fill')==INK)
         plane=next((t.text for t in texts if t.get('x')=='45' and t.get('y')=='105'),None)
         side=re.fullmatch(r'([ABC])~([ABC]) 侧面立面图',caption)
@@ -236,7 +238,7 @@ def rebuild_geometry(folder,role,fact,expected,canonical,case,ref):
     low=case['level'] in ['L1','L2'];text='\n\n'.join('\n\n'.join(v) for v in canonical.values());spatial=expected['coordinate_system']['dimension']=='3d'
     if fact['form']=='drawing':
         path=folder if low else folder/role
-        geometry_pages(expected,path,case['id'] if low else case['id']+' '+{'structure':'结构','primary':'主体','upper':'上部梁'}[role],{r['upperSupport']:r['primaryJoint'] for r in ref['interface']} if role=='upper' else None,audit=True,visible=fact['visible'])
+        geometry_pages(expected,path,case['id'] if low else case['id']+' '+{'structure':'结构','primary':'主体','upper':'上部梁'}[role],{r['upperSupport']:r['primaryJoint'] for r in ref['interface']} if role=='upper' else None,audit=True,visible=fact['visible'],language=case.get('language','zh'))
         try:graph=graphic_graph(path,text)
         except AssertionError as e:
             if 'Oblique projections require' not in str(e):raise
@@ -347,13 +349,24 @@ def audit_packets(source,edition,output):
         try:
             first=case['turns'][0];ref=read(source/first['private']);low=case['level'] in ['L1','L2'];rebuilt={}
             with tempfile.TemporaryDirectory() as temp:
-                folder=Path(temp);(folder/'task.json').write_bytes((edition/first['public']/'task.json').read_bytes())
+                folder=Path(temp);(folder/'task.json').write_text(json.dumps(prepare_task(read(source/first['public']/'task.json'),case),ensure_ascii=False))
                 src=source/first['public']
                 if (src/'engineering-brief.md').exists():(folder/'engineering-brief.md').write_bytes((src/'engineering-brief.md').read_bytes())
                 facts,canonical=initial(folder,case,ref,source)
+                from .rewrite import localize_packet
+                from .languages import recover_text
+                originals={p.relative_to(folder):p.read_text() for p in folder.rglob('*') if p.suffix in ['.md','.csv']}
+                localize_packet(folder,case.get('language','zh'))
+                for key in ['title','instruction','interactionRule','loadInput','authoringBasis']:
+                    assert read(folder/'task.json').get(key)==read(edition/first['public']/'task.json').get(key),('Task rendering',case['id'],key)
                 # Byte-bind every public engineering carrier before using its facts.
                 for p in folder.rglob('*'):
                     if p.is_file() and p.name!='task.json':assert p.read_bytes()==(edition/first['public']/p.relative_to(folder)).read_bytes(),('Public fact binding',case['id'],p.name)
+                for name,text in originals.items():
+                    recovered=recover_text(text,(folder/name).read_text(),name.suffix) if case.get('language')=='en' else (folder/name).read_text()
+                    assert recovered==text,('Bilingual text roundtrip',case['id'],name)
+                    (folder/name).write_text(recovered)
+                    counts['textRenderings']+=1
                 public_text=(folder/'engineering-brief.md').read_text();record['forms']={k:v['form'] for k,v in facts.items()}
                 expected_models=deepcopy(models(ref))
                 if not low:
@@ -412,12 +425,23 @@ def audit_packets(source,edition,output):
                     assert (source/turn['private']).read_bytes()==(edition/turn['private']).read_bytes();counts['privateFiles']+=1
                     task=read(edition/turn['public']/'task.json');old_task=read(source/turn['public']/'task.json')
                     for k,v in old_task.items():
-                        if k not in ['instruction','attachments','interactionRule','loadInput']+(['authoringBasis'] if case['family']=='MM' else []):assert task[k]==v,(case['id'],turn['id'],k)
+                        if k not in ['title','instruction','attachments','interactionRule','loadInput','authoringBasis']:assert task[k]==v,(case['id'],turn['id'],k)
                     assert task['attachments']==sorted(p.relative_to(edition/turn['public']).as_posix() for p in (edition/turn['public']).rglob('*') if p.is_file() and p.name!='task.json');counts['taskContracts']+=1
                     if turn['id']=='t1':continue
-                    current=read(source/turn['private']);revision_folder=folder/turn['id'];revision_folder.mkdir();(revision_folder/'task.json').write_bytes((edition/turn['public']/'task.json').read_bytes());revision(revision_folder,case,current,source/turn['public'],previous)
+                    current=read(source/turn['private']);revision_folder=folder/turn['id'];revision_folder.mkdir();(revision_folder/'task.json').write_text(json.dumps(prepare_task(read(source/turn['public']/'task.json'),case),ensure_ascii=False));revision(revision_folder,case,current,source/turn['public'],previous)
+                    originals={p.name:p.read_text() for p in revision_folder.iterdir() if p.suffix in ['.md','.csv']}
+                    localize_packet(revision_folder,case.get('language','zh'))
+                    for key in ['title','instruction','interactionRule','loadInput','authoringBasis']:
+                        assert read(revision_folder/'task.json').get(key)==task.get(key),('Task rendering',case['id'],turn['id'],key)
                     for p in revision_folder.iterdir():
                         if p.is_file() and p.name!='task.json':assert p.read_bytes()==(edition/turn['public']/p.name).read_bytes(),('Revision binding',case['id'],turn['id'])
+                    for name,text in originals.items():
+                        recovered=recover_text(text,(revision_folder/name).read_text(),Path(name).suffix) if case.get('language')=='en' else (revision_folder/name).read_text()
+                        assert recovered==text,('Bilingual revision roundtrip',case['id'],turn['id'],name)
+                        (revision_folder/name).write_text(recovered);counts['textRenderings']+=1
+                    # The reconstructed instruction is the same printed revision text.
+                    task['instruction']=(revision_folder/'engineering-revision.md').read_text().strip()
+                    (revision_folder/'task.json').write_text(json.dumps(task,ensure_ascii=False))
                     if low:
                         from scripts.research300_v2.audit import apply_change
                         if (source/turn['public']/'change-order.json').exists():
@@ -425,7 +449,7 @@ def audit_packets(source,edition,output):
                         else:physical_model(state,current['model'],case['id']+'/'+turn['id'])
                     else:
                         from .audit import revision_check
-                        base=ref['scenarios'][0]['loadRules'] if ref['kind']=='analysis' else ref['loadRules'];new=current['scenarios'][0]['loadRules'] if current['kind']=='analysis' else current['loadRules'];revision_check(edition/turn['public'],new,base)
+                        base=ref['scenarios'][0]['loadRules'] if ref['kind']=='analysis' else ref['loadRules'];new=current['scenarios'][0]['loadRules'] if current['kind']=='analysis' else current['loadRules'];revision_check(revision_folder,new,base)
                         current_rules=revised_rules(task['instruction'],int(turn['id'][1:]),rules,prior_rules)
                         if current_rules.get('liveRevision'):
                             exact=live_total(rules,rebuilt.get('structure'),ref['kind']=='project');compare(current_rules['liveRevision']['totalLiveKN'],exact);current_rules['liveRevision']['totalLiveKN']=exact

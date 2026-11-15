@@ -1,46 +1,46 @@
-# 公开求解工具与交付约定
+# Public solver protocol and delivery requirements
 
-工具目录提供 StructureModelV2 JSON schema、模型示例、原生结果说明和 analyze.py。Python 客户端接收请求 JSON 文件：
+The tools directory supplies the StructureModelV2 JSON schema, model examples, native result documentation and analyze.py. The Python client accepts a request JSON file:
 
 ```
 python /provided/tools/analyze.py --request request.json --session /provided/session --output result.json
 ```
 
-根据 engineering-brief.md 的中文说明建立初始模型；不规则结构的节点、构件明细见所附 CSV 表，看图题的几何、连接和标准支座以结构图为准。材料、截面、荷载、组合及分析要求均在中文说明或所附明细表中给出，后续轮次按 engineering-revision.md 和 task.json 的修改说明更新。没有标注节点的交叉处不连接。
+Build the initial model from engineering-brief.md; use the attached CSV node and member schedules for irregular structures, and the structural drawings for drawing-task geometry, connectivity and standard supports. Materials, sections, loads, combinations and analysis requirements are given in the brief or attached schedules; apply later changes from engineering-revision.md and task.json. Unmarked crossings are not connected.
 
-局部轴采用右手系，杆轴从 i 端指向 j 端。二维结构的局部 2 轴沿全局 Y 正向；三维结构默认竖直杆件以全局 X 为参考方向，其余杆件以全局 Z 为参考方向，局部 2 轴按参考方向与杆轴的右手叉积确定，局部 3 轴由杆轴与局部 2 轴的右手叉积确定。杆轴竖向方向余弦的绝对值大于 0.9 时按竖直杆件处理。截面宽、高分别沿局部 2、3 轴；题面另有截面转动说明时按该说明处理。
+Use right-handed local axes, with the member axis from i to j. In two dimensions, local axis 2 is global positive Y; in three dimensions the default reference is global X for vertical members and global Z for others, local axis 2 is the reference crossed with the member axis, and local axis 3 is the member axis crossed with local axis 2. Treat a member as vertical when the absolute vertical direction cosine exceeds 0.9. Section width and depth lie along local axes 2 and 3; apply any section rotation specified in the task.
 
-静力请求为 `{"model": <完整模型>, "analysis":"static", "selection":{"kind":"combination","id":"SERVICE"}}`；基本工况用 kind=case。动力请求为 `{"model":<完整模型>,"analysis":"modal"或"transient","parameters":<本轮分析参数>}`；时程的 parameters.analysisType 为 time_history。时程 groundMotionFile 须先读取为 groundMotion 数组，groundMotionUnit 保持 g。返回真实 jobId 和原生 state/analysisResult。每次请求只能读取自己提交模型的结果，客户端不提供题目答案、转换后荷载、控制位置或最优方案。
+A static request is `{"model": <complete model>, "analysis":"static", "selection":{"kind":"combination","id":"SERVICE"}}`; use kind=case for a basic load case. A dynamic request is `{"model":<complete model>,"analysis":"modal" or "transient","parameters":<current analysis parameters>}`; for time history, parameters.analysisType is time_history. For time history, first read groundMotionFile into the groundMotion array and retain g as groundMotionUnit. The reply contains the actual jobId and native state/analysisResult. Each request can read only results for its submitted model; the client supplies no task answers, converted loads, governing locations or optimal designs.
 
-交付 `answer.json`。所有数值都必须来自实际作业；作业 ID 不可编造。可自行编程整理施工资料、计算荷载、搜索设计和读取原生结果。面荷载与重力转换规则是题设的分析模型。相同物理输入允许改变内部 ID，评测将建立几何及输入对应关系；报告中的节点/构件采用图纸标注。允许正确换算单位，但不能只比较绝对值后丢掉符号。
+Submit `answer.json`. All values must come from actual jobs; do not fabricate job IDs. You may write programs to organize the data, calculate loads, search designs and read native results. The area-load and gravity conversion rules define the task's analysis model. Internal IDs may differ for physically identical inputs; evaluation establishes geometry and input correspondences, while reported node and member IDs follow the drawings. Correct unit conversions are allowed; retain signs rather than reporting only absolute values.
 
-L1/L2 的 quantities、derived 等格式见 task.json 的逐项要求及工具目录旧版数量交付约定。动力题沿用 quantities/modeShapes/jobIds 格式，并额外报告 `massTotal:{"value":数值,"unit":"tonne"}`，表示显式参与 X 向惯性质量之和。
+For L1/L2 quantities and derived formats, follow the individual requirements in task.json and the tools directory's quantity delivery contract. Dynamic tasks retain the quantities/modeShapes/jobIds format and additionally require `massTotal:{"value":value,"unit":"tonne"}`, the sum of explicit mass participating in X.
 
-L3 静力交付格式：
+L3 static delivery format:
 
 ```
 {"jobIdsByScenario":{"baseline":["job-..."],"relocated":["job-..."]},
- "metrics":{"baseline":{"uz":<指标>,"lateral":<指标>,"force":<指标>},
-            "relocated":{"uz":<指标>,"lateral":<指标>,"force":<指标>}},
- "relativeChangeWhenRequested":{"uz":数值,"lateral":数值,"force":数值}}
+"metrics":{"baseline":{"uz":<metric>,"lateral":<metric>,"force":<metric>},
+"relocated":{"uz":<metric>,"lateral":<metric>,"force":<metric>}},
+"relativeChangeWhenRequested":{"uz":value,"lateral":value,"force":value}}
 ```
 
-仅有 current 场景时只交 current，无需相对变化。两个场景时相对变化定义为 `(abs(relocated)-abs(baseline))/abs(baseline)`，无量纲。每场景必须覆盖三个组合。uz 是全部分析节点有符号最大绝对竖向位移；lateral 是全部节点最大 sqrt(ux²+uy²)，非负；force 为全部梁柱两个端部 M2/M3 有符号最大绝对值（二维只 M2），纯轴力模型用 N，单位不得混用。
+If only current is present, report current only, without relative changes. For two scenarios, relative change is `(abs(relocated)-abs(baseline))/abs(baseline)`, dimensionless. Each scenario must cover all three combinations. uz is the signed greatest absolute vertical displacement over all analysis nodes; lateral is the maximum sqrt(ux²+uy²) over all nodes, nonnegative; force is the signed greatest absolute M2/M3 at both ends of every beam and column (M2 only in two dimensions), or N for axial-only models; do not mix units.
 
-指标结构：`{"value":数值,"unit":"m"或"kN.m"或"kN","selection":{"kind":"combination","id":"..."},"governingJoint":"J..."}`；构件指标改为 `governingMember`、`positionM`、`side`、`component`（N/M2/M3）。端截面位置为沿签发构件 i→j 的距离，i 端 side=right，j 端 side=left。并列控制允许其中任一实际位置。
+Metric structure: `{"value":value,"unit":"m" or "kN.m" or "kN","selection":{"kind":"combination","id":"..."},"governingJoint":"J..."}`; for member metrics use `governingMember`, `positionM`, `side`, `component` (N/M2/M3). End-section position is distance along the given member from i to j; use side=right at i and side=left at j. Any actual co-governing location is acceptable.
 
-L4 交付格式：
+L4 delivery format:
 
 ```
 {"design":{"G0":"A","G1":"B","G2":"C"},"feasible":true,
- "volume":{"value":数值,"unit":"m^3"},
- "metrics":{"upperVertical":<指标>,"primaryVertical":<指标>,
-            "primaryLateral":<指标>,"primaryEndAction":<指标>},
- "jobIdsByModel":{"upper":["job-..."],"primary":["job-..."]},
- "transfers":[{"selection":{"kind":"case","id":"D"},
-               "values":[{"upperSupport":"S0","primaryJoint":"J...","fx":数值,"fz":数值}]}]}
+"volume":{"value":value,"unit":"m^3"},
+"metrics":{"upperVertical":<metric>,"primaryVertical":<metric>,
+"primaryLateral":<metric>,"primaryEndAction":<metric>},
+"jobIdsByModel":{"upper":["job-..."],"primary":["job-..."]},
+"transfers":[{"selection":{"kind":"case","id":"D"},
+"values":[{"upperSupport":"S0","primaryJoint":"J...","fx":value,"fz":value}]}]}
 ```
 
-单向传递要求上部 D/Q/W 三个基本工况和主体三个组合的真实证据。transfers 含三个基本工况×四个接口，上部全局支座反力单位 kN。刚接组合题 jobIdsByModel 仅用 `combined`，覆盖三个组合；transfers 含三个组合×四个接口，报告 `ux`/`uz`（m）。选择本身、全部约束、体积、控制值及身份、接口传递/相容值和实际输入均独立核验。仅给正确设计标签或恰好相同数值不能替代真实建模证据。
+One-way transfer requires actual solver evidence for upper D/Q/W basic cases and all three primary combinations. transfers covers three basic cases times four interfaces, with upper global support reactions in kN. For rigid integration, jobIdsByModel uses only `combined` for all three combinations; transfers covers three combinations times four interfaces and reports `ux`/`uz` in m. The choice, all constraints, volume, governing values and identities, interface transfer or compatibility values and actual inputs are checked independently. A correct design label or coincidentally matching values cannot replace actual modeling evidence.
 
-后续轮次只签发变更。保留此前未撤销的输入；“只恢复初始 Q”不表示恢复 D 或撤销新增设备。不得查看其他题、未签发轮次或私有参考资料。评测不向候选返回分数或修改建议。
+Later turns provide changes only. Retain all inputs not revoked; restoring only the initial Q does not restore D or remove added equipment. Do not inspect other tasks, unreleased turns or private references. Evaluation returns no scores or correction advice to the candidate.

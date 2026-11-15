@@ -1,71 +1,71 @@
-## 结构概况
+## Structure
 
-采用 SI 单位制，全局 Z 轴向上，X、Y 轴为水平方向；图中长度及标高以 m 为单位。结构位于 X-Z 平面内。
+Use SI units, with global Z upward and X and Y horizontal; drawing lengths and elevations are in m. The structure lies in the X-Z plane.
 
-水平杆件为梁，竖直杆件为柱，其余斜杆为桁架杆。
+Horizontal members are beams, vertical members are columns, and the remaining inclined members are truss members.
 
-各梁 i 端在 X 较小端；各柱 i 端在下端；各桁架杆 i 端在下端。
+The i-end of each beam is at the end with smaller X; The i-end of each column is at the lower end; The i-end of each truss member is at the lower end.
 
-节点先按标高自下而上，同标高按 X、Y 从小到大，依次编号为 J001 起，数字逐次加 1，前缀和位数不变。
+Number nodes by increasing elevation, then increasing X and Y at each elevation, starting at J001; increment the number by 1, retaining its prefix and digit count.
 
-## 材料与截面
+## Materials and sections
 
-全部柱采用材料 S、截面 C。
+Assign material S and section C to all column members.
 
-全部梁采用材料 S、截面 B。
+Assign material S and section B to all beam members.
 
-全部桁架杆采用材料 S、截面 A。
+Assign material S and section A to all truss member members.
 
-材料 S 为钢材，弹性模量 E（MPa） = 206000；泊松比 ν = 0.3；密度 ρ（kg/m³） = 7850。
+Material S is steel: Young's modulus E (MPa) = 206000; Poisson's ratio ν = 0.3; density ρ (kg/m³) = 7850.
 
-截面 B 为矩形，宽 × 高为 220 × 320 mm。
+Section B is rectangular, with width × depth = 220 × 320 mm.
 
-截面 C 为矩形，宽 × 高为 295 × 400 mm。
+Section C is rectangular, with width × depth = 295 × 400 mm.
 
-截面 A 为矩形，宽 × 高为 90 × 90 mm。
+Section A is rectangular, with width × depth = 90 × 90 mm.
 
-## 支座与连接
+## Supports and connections
 
-所有节点均约束 uy、rx、rz，平面内约束按图示支座采用。
+Restrain uy, rx and rz at every node; use the supports shown for in-plane restraints.
 
-梁柱连接未注明释放时为刚接。
+Beam-column connections are rigid unless releases are specified.
 
-桁架杆只传轴力，可受拉也可受压。
+Truss members carry axial force only, in tension or compression.
 
-## 荷载与组合
+## Loads and combinations
 
-重力加速度取 9.80665 m/s²。D、Q 的面荷载按水平投影面积计算，方向为全局 -Z；W 按实际斜面面积计算，沿向上的表面法线。分区在 X 方向截断。
+Take gravitational acceleration as 9.80665 m/s². Calculate D and Q area loads using horizontal projected area, acting in global -Z; calculate W using the actual sloping area, acting along the upward surface normal. Clip load zones in the X direction.
 
-每个 X/Y 位置取最高的节点作为屋面节点；在各条 Y 线上，以相邻屋面节点为条带的两端支承。按到两端的线性距离权重积分，将条带荷载分配到两个节点，保持合力和一阶矩。这是集中到节点的单向楼盖模型，不作板壳分析。
+At each X/Y position, take the highest node as a roof node; on each line of constant Y, adjacent roof nodes support the two ends of a strip. Integrate the strip load with linear distance weights to the two ends, distributing it to the two nodes while preserving the resultant and first moment. Use this one-way floor model with loads lumped at nodes; do not perform plate or shell analysis.
 
-条带宽度为 2.8 m。
+The strip width is 2.8 m.
 
-分区 西区：X 从 0 m 到 4.3 m，D、Q、W 的面压分别为 1.4、3.4、0.6 kN/m²。
+Load zone west zone: X from 0 m to 4.3 m, area pressures for D, Q and W are 1.4, 3.4, 0.6 kN/m², respectively.
 
-分区 东区：X 从 4.3 m 到 10 m，D、Q、W 的面压分别为 1.35、4.8、0.85 kN/m²。
+Load zone east zone: X from 4.3 m to 10 m, area pressures for D, Q and W are 1.35, 4.8, 0.85 kN/m², respectively.
 
-构件自重显式计入 D，自动自重关闭。梁柱自重为沿全局 -Z 的均布线荷载 ρAg/1000；轴力杆的自重 ρALg/1000 由两端节点各承担一半。ρ 的单位为 kg/m³，A 为 m²，L 为 m。
+Include member self-weight explicitly in D and disable automatic self-weight. Apply beam and column self-weight as a uniform line load ρAg/1000 in global -Z; allocate half the axial-member self-weight ρALg/1000 to each end node. Use kg/m³ for ρ, m² for A and m for L.
 
-在 Z 最高的一组屋面节点上等分 W 工况水平力，总 Fx = 15 kN，总 Fy = 0 kN。
+Distribute the W horizontal force equally among the roof nodes at the greatest Z, with total Fx = 15 kN and total Fy = 0 kN.
 
-荷载组合 SERVICE：1.0D + 1.0Q。
+Load combination SERVICE: 1.0D + 1.0Q.
 
-荷载组合 WIND：1.0D + 0.5Q + 1.0W。
+Load combination WIND: 1.0D + 0.5Q + 1.0W.
 
-荷载组合 REVERSE：1.0D + 0.25Q − 1.0W。
+Load combination REVERSE: 1.0D + 0.25Q − 1.0W.
 
-调整活荷载分区时，总量保持初始分区值不变。
+Keep the total live load equal to its initial value when changing the load zones.
 
-## 分析要求
+## Analysis
 
-按线弹性小位移分析，不考虑 P-Δ 效应、刚域、施工阶段，自重不自动计入。
+Use linear elastic small-displacement analysis, excluding P-Δ effects, rigid offsets and construction stages; do not include self-weight automatically.
 
-质量集中于节点，只计 X 向。
+Lump masses at nodes and include only the X direction.
 
-质量由 D + 0.3×Q 的重力荷载除以 g 计算，仅用于 X 向运动。梁柱自重产生的质量按两端各一半分配；X 向固定节点不计入参与质量，不再由材料密度自动生成质量。
+Calculate mass as the gravity load D + 0.3×Q divided by g, for motion in X only. Allocate half the mass from beam and column self-weight to each end; exclude nodes restrained in X from the participating mass, and do not generate additional mass automatically from material density.
 
-模态分析，计算前 2 阶振型，只计 X 向。
+Perform modal analysis for the first 2 modes, in the X direction only.
 
-## 需要报告的结果
+## Required results
 
-按 task.json 指定的字段、位置和工况提交结果，保留正负号，注明单位和求解作业编号（jobId）。同时报告所要求模态的振型。报告参与质量总量。
+Submit the fields, locations and load selections specified in task.json, retaining signs and stating units and solver job IDs (jobId). Also report the requested mode shapes. Report the total participating mass.

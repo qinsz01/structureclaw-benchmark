@@ -1,69 +1,69 @@
-## 结构概况
+## Structure
 
-第 n 层指自下而上第 n 层柱及其顶部的梁和节点，柱底为第 0 层。
+Level n denotes the nth storey columns from the bottom and the beams and nodes at their tops; the column bases are at Level 0.
 
-采用 SI 单位制，全局 Z 轴向上，X、Y 轴为水平方向；长度及标高以 m 为单位。按空间结构分析。
+Use SI units, with global Z upward and X and Y horizontal; lengths and elevations are in m. Analyze the structure in three dimensions.
 
-4 层空间框架，层高均为 3.2 m。X 向 1 跨，每跨 5 m，轴号从左至右为 1~2；Y 向 3 跨，每跨 4 m，轴号依次为 A~D。起始轴线 X = 0 m、Y = 0 m，柱底标高 0 m。每条柱线上逐层设柱，各楼层相邻轴网交点之间沿 X、Y 方向设梁，柱底不设梁。
+A 4-storey space frame, with uniform storey height 3.2 m. In X: 1 spans of 5 m each, with gridlines 1~2; In Y: 3 spans of 4 m each, with gridlines A~D in order from left to right. The first gridlines are at X = 0 m and Y = 0 m; column bases are at elevation 0 m. Provide columns on every column line in each storey, and beams in X and Y between adjacent grid intersections at every floor; provide no beams at the column bases.
 
-竖直杆件为柱，其余杆件为梁。
+Vertical members are columns; all other members are beams.
 
-各梁 i 端在 X 较小端，X 相同时取 Y 较小端；各柱 i 端在下端。
+The i-end of each beam is at the end with smaller X (smaller Y when X is equal); The i-end of each column is at the lower end.
 
-节点先按标高自下而上，同标高按 X、Y 从小到大，依次编号为 J001 起，数字逐次加 1，前缀和位数不变。
+Number nodes by increasing elevation, then increasing X and Y at each elevation, starting at J001; increment the number by 1, retaining its prefix and digit count.
 
-构件按所在楼层自下而上；每层按 X、Y 从小到大遍历轴网交点，在每处依次编入下方柱、通向 X 正向的梁、通向 Y 正向的梁，依次编号为 M001 起，数字逐次加 1，前缀和位数不变。
+Number members by storey from bottom to top; within each storey visit grid intersections in increasing X and Y, numbering the column below, the beam toward positive X and the beam toward positive Y at each intersection; start at M001, increment by 1 and retain the prefix and digit count.
 
-## 材料与截面
+## Materials and sections
 
-全部柱采用材料 S、截面 C。
+Assign material S and section C to all column members.
 
-全部梁采用材料 S、截面 B。
+Assign material S and section B to all beam members.
 
-材料 S 为钢材，弹性模量 E（MPa） = 206000；泊松比 ν = 0.3；密度 ρ（kg/m³） = 7850。
+Material S is steel: Young's modulus E (MPa) = 206000; Poisson's ratio ν = 0.3; density ρ (kg/m³) = 7850.
 
-截面 B 为矩形，宽 × 高为 160 × 440 mm。
+Section B is rectangular, with width × depth = 160 × 440 mm.
 
-截面 C 为矩形，宽 × 高为 220 × 520 mm。
+Section C is rectangular, with width × depth = 220 × 520 mm.
 
-矩形截面的扭转常数按 J = at³[1/3 − 0.21(t/a)(1 − t⁴/(12a⁴))] 计算，a、t 分别为以 m 计的长、短边。
+For rectangular sections, calculate the torsion constant as J = at³[1/3 − 0.21(t/a)(1 − t⁴/(12a⁴))], where a and t are the longer and shorter sides in m.
 
-1 层 A 轴 1~2 跨梁截面转 90°，长边横放。
+Rotate the sections of the Level 1 beam on gridline A, between gridlines 1~2 by 90°, with the longer side horizontal.
 
-## 支座与连接
+## Supports and connections
 
-梁柱连接未注明释放时为刚接。
+Beam-column connections are rigid unless releases are specified.
 
-所有底层节点采用固定支座。
+Provide fixed supports at all base nodes.
 
-## 荷载与组合
+## Loads and combinations
 
-重力加速度取 9.80665 m/s²。D、Q 的面荷载按水平投影面积计算，方向为全局 -Z；W 按实际斜面面积计算，沿向上的表面法线。分区在 X 方向截断。
+Take gravitational acceleration as 9.80665 m/s². Calculate D and Q area loads using horizontal projected area, acting in global -Z; calculate W using the actual sloping area, acting along the upward surface normal. Clip load zones in the X direction.
 
-每个 X/Y 位置取最高的节点作为屋面节点；在各条 Y 线上，以相邻屋面节点为条带的两端支承。按到两端的线性距离权重积分，将条带荷载分配到两个节点，保持合力和一阶矩。这是集中到节点的单向楼盖模型，不作板壳分析。
+At each X/Y position, take the highest node as a roof node; on each line of constant Y, adjacent roof nodes support the two ends of a strip. Integrate the strip load with linear distance weights to the two ends, distributing it to the two nodes while preserving the resultant and first moment. Use this one-way floor model with loads lumped at nodes; do not perform plate or shell analysis.
 
-平面 Y 向两边界分别为 -0.35、12.35 m；相邻 Y 线的中点为条带分界。
+The two plan boundaries in Y are -0.35, 12.35 m; strip boundaries lie midway between adjacent Y lines.
 
-分区 西区：X 从 0 m 到 2.15 m，D、Q、W 的面压分别为 1.2、2.8、0.5 kN/m²。
+Load zone west zone: X from 0 m to 2.15 m, area pressures for D, Q and W are 1.2, 2.8, 0.5 kN/m², respectively.
 
-分区 东区：X 从 2.15 m 到 5 m，D、Q、W 的面压分别为 1.55、4.2、0.75 kN/m²。
+Load zone east zone: X from 2.15 m to 5 m, area pressures for D, Q and W are 1.55, 4.2, 0.75 kN/m², respectively.
 
-构件自重显式计入 D，自动自重关闭。梁柱自重为沿全局 -Z 的均布线荷载 ρAg/1000；轴力杆的自重 ρALg/1000 由两端节点各承担一半。ρ 的单位为 kg/m³，A 为 m²，L 为 m。
+Include member self-weight explicitly in D and disable automatic self-weight. Apply beam and column self-weight as a uniform line load ρAg/1000 in global -Z. Use kg/m³ for ρ, m² for A and m for L.
 
-在 Z 最高的一组屋面节点上等分 W 工况水平力，总 Fx = 13 kN，总 Fy = 4 kN。
+Distribute the W horizontal force equally among the roof nodes at the greatest Z, with total Fx = 13 kN and total Fy = 4 kN.
 
-荷载组合 SERVICE：1.0D + 1.0Q。
+Load combination SERVICE: 1.0D + 1.0Q.
 
-荷载组合 WIND：1.0D + 0.5Q + 1.0W。
+Load combination WIND: 1.0D + 0.5Q + 1.0W.
 
-荷载组合 REVERSE：1.0D + 0.25Q − 1.0W。
+Load combination REVERSE: 1.0D + 0.25Q − 1.0W.
 
-调整活荷载分区时，总量保持初始分区值不变。
+Keep the total live load equal to its initial value when changing the load zones.
 
-## 分析要求
+## Analysis
 
-按线弹性小位移静力分析，不考虑 P-Δ 效应、刚域、施工阶段，自重不自动计入。不采用刚性楼板。
+Use linear elastic small-displacement static analysis, excluding P-Δ effects, rigid offsets and construction stages; do not include self-weight automatically. Do not use rigid diaphragms.
 
-## 需要报告的结果
+## Required results
 
-按 task.json 指定的字段、位置和工况提交结果，保留正负号，注明单位和求解作业编号（jobId）。对各方案报告全结构的位移、内力控制指标及控制位置；要求比较时报告相对变化。
+Submit the fields, locations and load selections specified in task.json, retaining signs and stating units and solver job IDs (jobId). For each scenario, report the governing displacement and internal-force metrics over the whole structure and their locations; report relative changes where requested.

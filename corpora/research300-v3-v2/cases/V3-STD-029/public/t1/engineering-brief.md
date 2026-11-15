@@ -1,65 +1,65 @@
-## 结构概况
+## Structure
 
-采用 SI 单位制，全局 Z 轴向上，X、Y 轴为水平方向；长度及标高以 m 为单位。结构位于 X-Z 平面内。
+Use SI units, with global Z upward and X and Y horizontal; lengths and elevations are in m. The structure lies in the X-Z plane.
 
-平面平行弦桁架，Y = 0 m，下弦标高 0 m，桁高 2.4 m；从 X = 0 m 起，各节间依次为 3、3 m。每个节间设上、下弦杆，各节间端部设竖杆。
+A plane parallel-chord truss at Y = 0 m, with lower-chord elevation 0 m and depth 2.4 m; starting at X = 0 m, panel lengths are 3, 3 m in order. Provide upper and lower chords in each panel and vertical members at the panel ends.
 
-各节间斜杆由下弦指向上弦的方向，从左到右依次为 右上、左上。
+From left to right, the panel diagonal directions from lower to upper chord are upper right, upper left.
 
-所有杆件均为桁架杆。
+All members are of type truss member.
 
-各桁架杆 i 端在下端；其中水平杆取 X 较小端。
+The i-end of each truss member is at the lower end; for horizontal members use the end with smaller X.
 
-以下构件的 i 端与默认方向相反：标高 2.4 m、X = 3 m 处与标高 0 m、X = 6 m 处之间的桁架杆。
+Reverse the default i-end direction for these members: the truss member between the point at elevation 2.4 m, X = 3 m and the point at elevation 0 m, X = 6 m.
 
-标高 0 m、X = 0 m 处节点记为 J001，标高 2.4 m、X = 3 m 处节点记为 J004，标高 2.4 m、X = 6 m 处节点记为 J006，标高 0 m、X = 0 m 处与标高 2.4 m、X = 0 m 处之间的桁架杆记为 M001，标高 0 m、X = 3 m 处与标高 2.4 m、X = 3 m 处之间的桁架杆记为 M002。
+the the Label truss member as M002 between Label truss member as M001, the point at elevation 0 m, X = 3 m and the point at elevation 2.4 m, X = 3 m between Elev. Label the node at 0 m, the point at X = 0 m as J001; Label the node at the point at elevation 2.4 m, X = 3 m as J004; Label the node at the point at elevation 2.4 m, X = 6 m as J006; the point at elevation 0 m, X = 0 m and the point at elevation 2.4 m, X = 0 m.
 
-## 材料与截面
+## Materials and sections
 
-全部杆件采用材料 S、截面 A。
+Assign material S and section A to all members.
 
-材料 S 为钢材，弹性模量 E（MPa） = 206000；泊松比 ν = 0.3。
+Material S is steel: Young's modulus E (MPa) = 206000; Poisson's ratio ν = 0.3.
 
-截面 A 为矩形，宽 × 高为 70 × 80 mm。
+Section A is rectangular, with width × depth = 70 × 80 mm.
 
-## 支座与连接
+## Supports and connections
 
-所有节点均约束 uy、rx、rz，平面内约束按以下说明采用。
+Restrain uy, rx and rz at every node; apply the in-plane restraints specified below.
 
-桁架杆只传轴力，可受拉也可受压。
+Truss members carry axial force only, in tension or compression.
 
-节点 J001 采用固定支座。
+Provide fixed supports at node J001.
 
-节点 标高 2.4 m、X = 0 m 处、节点 标高 0 m、X = 3 m 处、节点 J004、节点 J006 采用约束 uy、rx、ry、rz，其余自由度开放。
+Restrain uy, rx, ry, rz at node Elev. 2.4 m, the point at X = 0 m, node elevation 0 m, the point at X = 3 m, node J004, node J006; leave all other degrees of freedom free.
 
-节点 标高 0 m、X = 6 m 处 采用约束 uy、uz、rx、ry、rz，其余自由度开放。
+Restrain uy, uz, rx, ry, rz at node the point at elevation 0 m, X = 6 m; leave all other degrees of freedom free.
 
-## 荷载与组合
+## Loads and combinations
 
-工况 D 为恒载工况。
+Load case D is a dead-load case.
 
-在节点 标高 2.4 m、X = 0 m 处上作用全局坐标系下的集中荷载：Fz = -6 kN。
+Apply a concentrated load to node the point at elevation 2.4 m, X = 0 m, in the global coordinate system: Fz = -6 kN.
 
-在节点 J004 上作用全局坐标系下的集中荷载：Fz = -12 kN。
+Apply a concentrated load to node J004, in the global coordinate system: Fz = -12 kN.
 
-在节点 J006 上作用全局坐标系下的集中荷载：Fz = -6 kN。
+Apply a concentrated load to node J006, in the global coordinate system: Fz = -6 kN.
 
-工况 Q 为活载工况。
+Load case Q is a live-load case.
 
-在节点 J004 上作用全局坐标系下的集中荷载：Fz = -8 kN。
+Apply a concentrated load to node J004, in the global coordinate system: Fz = -8 kN.
 
-工况 W 为风荷载工况。
+Load case W is a wind-load case.
 
-在节点 J006 上作用全局坐标系下的集中荷载：Fx = 8 kN。
+Apply a concentrated load to node J006, in the global coordinate system: Fx = 8 kN.
 
-荷载组合 SERVICE：1.0D + 1.0Q。
+Load combination SERVICE: 1.0D + 1.0Q.
 
-荷载组合 REVERSE：1.0D − 1.0W。
+Load combination REVERSE: 1.0D − 1.0W.
 
-## 分析要求
+## Analysis
 
-按线弹性小位移静力分析，不考虑 P-Δ 效应、刚域、施工阶段，自重不自动计入。
+Use linear elastic small-displacement static analysis, excluding P-Δ effects, rigid offsets and construction stages; do not include self-weight automatically.
 
-## 需要报告的结果
+## Required results
 
-按 task.json 指定的字段、位置和工况提交结果，保留正负号，注明单位和求解作业编号（jobId）。
+Submit the fields, locations and load selections specified in task.json, retaining signs and stating units and solver job IDs (jobId).

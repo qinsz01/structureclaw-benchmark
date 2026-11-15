@@ -1,7 +1,7 @@
-以以下荷载替换 L 工况原有外加荷载：
+Replace the applied loads in case L with the following:
 
-工况 L 为活载工况。
+Load case L is a live-load case.
 
-在X = 6~12 m、Y = 0~5 m、Z = 7.2 m 范围内的梁上作用全局坐标系下的均布线荷载：wz = -4 kN/m。
+Apply a uniform line load to beam members within X = 6~12 m, Y = 0~5 m, Z = 7.2 m, in the global coordinate system: wz = -4 kN/m.
 
-其余输入保持不变。
+Keep all other inputs unchanged.

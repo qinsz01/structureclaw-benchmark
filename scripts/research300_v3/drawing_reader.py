@@ -46,6 +46,8 @@ def reconstruct(folder,text_folder=None):
         root=ET.parse(path).getroot();els=list(root)
         assert all(not any(k.startswith('data-') for k in e.attrib) for e in els)
         lines=[e for e in els if e.tag.endswith('}line')];texts=[e for e in els if e.tag.endswith('}text')]
+        from .languages import chinese_drawing_text
+        for t in texts:t.text=chinese_drawing_text(t.text)
         dots=[e for e in els if e.tag.endswith('}circle') and e.get('fill')==NODE]
         points=[point(e) for e in dots];assert len(points)==len(set(points))
         caption=next(t.text for t in texts if t.get('fill')==INK)

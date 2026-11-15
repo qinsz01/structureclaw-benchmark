@@ -1,7 +1,7 @@
-将 Q 恢复为第 1 轮的分区及面压，保留第 3 轮的设备恒载。
+Restore the turn-1 Q zones and pressures, retaining the equipment dead load added in turn 3.
 
-按本轮 D 和规定比例的 Q 重新计算 X 向参与质量及其分布。
+Recalculate the X participating mass and its distribution from this turn's D and the specified fraction of Q.
 
-其余输入保持不变。
+Keep all other inputs unchanged.
 
-地震波见 excitation.csv。
+ground motion is given in excitation.csv.

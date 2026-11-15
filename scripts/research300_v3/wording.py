@@ -251,7 +251,7 @@ def load_notes(cases,model=None):
     return '\n\n'.join(lines)+'\n'
 
 
-def zone_notes(rules):
+def zone_notes(rules,types=None):
     lines=[f'重力加速度取 {number(rules["gravityMPerS2"])} m/s²。D、Q 的面荷载按水平投影面积计算，方向为全局 -Z；W 按实际斜面面积计算，沿向上的表面法线。分区在 X 方向截断。']
     project='equipmentAction' in rules
     if not project:
@@ -260,7 +260,11 @@ def zone_notes(rules):
         else:lines.append('平面 Y 向两边界分别为 '+marks(number(v) for v in rules['planEdgesY'])+' m；相邻 Y 线的中点为条带分界。')
     for z in rules['zones']:
         lines.append(f'分区 {z["id"]}：X 从 {number(z["startX"])} m 到 {number(z["endX"])} m，'+(f'宽度为 {number(z["widthM"])} m，' if 'widthM' in z else '')+'D、Q、W 的面压分别为 '+marks(number(z[k]) for k in ['D','Q','W'])+' kN/m²。')
-    lines.append('构件自重显式计入 D，自动自重关闭。梁柱自重为沿全局 -Z 的均布线荷载 ρAg/1000；轴力杆的自重 ρALg/1000 由两端节点各承担一半。ρ 的单位为 kg/m³，A 为 m²，L 为 m。')
+    types=set(KINDS) if types is None else types
+    weights=[]
+    if types&{'beam','column'}:weights.append(('梁柱' if types>={'beam','column'} else '梁' if 'beam' in types else '柱')+'自重为沿全局 -Z 的均布线荷载 ρAg/1000')
+    if types&{'truss','brace'}:weights.append('轴力杆的自重 ρALg/1000 由两端节点各承担一半')
+    lines.append('构件自重显式计入 D，自动自重关闭。'+'；'.join(weights)+'。ρ 的单位为 kg/m³，A 为 m²，L 为 m。')
     if project:
         e=rules['equipmentAction'];lines.append(f'主体另受独立的 {e["case"]} 工况设备力，位置 X = {number(e["positionX"])} m，Fx = {number(e["fxKN"])} kN，Fy = {number(e["fyKN"])} kN；按到相邻两个接口的线性距离权重分配，保持合力和一阶矩。')
     else:

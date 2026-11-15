@@ -1,69 +1,69 @@
-## 结构概况
+## Structure
 
-第 n 层指自下而上第 n 层柱及其顶部的梁和节点，柱底为第 0 层。
+Level n denotes the nth storey columns from the bottom and the beams and nodes at their tops; the column bases are at Level 0.
 
-采用 SI 单位制，全局 Z 轴向上，X、Y 轴为水平方向；长度及标高以 m 为单位。结构位于 X-Z 平面内。
+Use SI units, with global Z upward and X and Y horizontal; lengths and elevations are in m. The structure lies in the X-Z plane.
 
-2 层平面框架，层高均为 3.2 m。X 向 1 跨，每跨 5 m，轴号从左至右为 1~2。起始轴线 X = 0 m、Y = 0 m，柱底标高 0 m。每条柱线上逐层设柱，各楼层相邻轴网交点之间沿 X 方向设梁，柱底不设梁。
+A 2-storey plane frame, with uniform storey height 3.2 m. In X: 1 spans of 5 m each, with gridlines 1~2 from left to right. The first gridlines are at X = 0 m and Y = 0 m; column bases are at elevation 0 m. Provide columns on every column line in each storey, and beams in X between adjacent grid intersections at every floor; provide no beams at the column bases.
 
-各层斜杆位置（楼层、从左起跨号、由下端指向上端的方向）依次为：第 1 层第 1 跨右上方向的桁架杆；第 2 层第 1 跨右上方向的桁架杆。
+The diagonal positions (level, span counted from the left, and direction from lower to upper end) are: Level 1, span 1, truss member; Level 2, span 1, truss member rising toward the upper right rising toward the upper right.
 
-水平杆件为梁，竖直杆件为柱，其余斜杆为桁架杆。
+Horizontal members are beams, vertical members are columns, and the remaining inclined members are truss members.
 
-各梁 i 端在 X 较小端；各柱 i 端在下端；各桁架杆 i 端在下端。
+The i-end of each beam is at the end with smaller X; The i-end of each column is at the lower end; The i-end of each truss member is at the lower end.
 
-柱底 1 轴交点节点记为 J001，2 层 1 轴交点节点记为 J005，2 层 2 轴交点节点记为 J006，1 层 1 轴柱记为 M001，1 层 2 轴柱记为 M002。
+Label the node at the base intersection of gridlines 1 as J001; Label the node at the intersection of gridlines 1 at Level 2 as J005; Label the node at the intersection of gridlines 2 at Level 2 as J006; Label the Level 1 column at gridlines 1 as M001; Label the Level 1 column at gridlines 2 as M002.
 
-## 材料与截面
+## Materials and sections
 
-角柱采用材料 S、截面 C。
+Assign material S and section C to corner column.
 
-全部梁采用材料 S、截面 B。
+Assign material S and section B to all beam members.
 
-全部桁架杆采用材料 S、截面 A。
+Assign material S and section A to all truss member members.
 
-材料 S 为钢材，弹性模量 E（MPa） = 206000；泊松比 ν = 0.3。
+Material S is steel: Young's modulus E (MPa) = 206000; Poisson's ratio ν = 0.3.
 
-截面 B 为矩形，宽 × 高为 180 × 320 mm。
+Section B is rectangular, with width × depth = 180 × 320 mm.
 
-截面 C 为矩形，宽 × 高为 245 × 400 mm。
+Section C is rectangular, with width × depth = 245 × 400 mm.
 
-截面 A 为矩形，宽 × 高为 70 × 90 mm。
+Section A is rectangular, with width × depth = 70 × 90 mm.
 
-## 支座与连接
+## Supports and connections
 
-所有节点均约束 uy、rx、rz，平面内约束按以下说明采用。
+Restrain uy, rx and rz at every node; apply the in-plane restraints specified below.
 
-梁柱连接未注明释放时为刚接。
+Beam-column connections are rigid unless releases are specified.
 
-桁架杆只传轴力，可受拉也可受压。
+Truss members carry axial force only, in tension or compression.
 
-所有底层节点采用固定支座。
+Provide fixed supports at all base nodes.
 
-## 荷载与组合
+## Loads and combinations
 
-工况 D 为恒载工况。
+Load case D is a dead-load case.
 
-在全部梁上作用全局坐标系下的均布线荷载：wz = -8 kN/m。
+Apply a uniform line load to all beam members, in the global coordinate system: wz = -8 kN/m.
 
-工况 Q 为活载工况。
+Load case Q is a live-load case.
 
-在 1 层全部梁上作用全局坐标系下的均布线荷载：wz = -5 kN/m。
+Apply a uniform line load to all beam members at Level 1, in the global coordinate system: wz = -5 kN/m.
 
-工况 W 为风荷载工况。
+Load case W is a wind-load case.
 
-在节点 J005 上作用全局坐标系下的集中荷载：Fx = 6 kN。
+Apply a concentrated load to node J005, in the global coordinate system: Fx = 6 kN.
 
-在节点 J006 上作用全局坐标系下的集中荷载：Fx = 6 kN。
+Apply a concentrated load to node J006, in the global coordinate system: Fx = 6 kN.
 
-荷载组合 SERVICE：1.0D + 1.0Q。
+Load combination SERVICE: 1.0D + 1.0Q.
 
-荷载组合 REVERSE：1.0D − 1.0W。
+Load combination REVERSE: 1.0D − 1.0W.
 
-## 分析要求
+## Analysis
 
-按线弹性小位移静力分析，不考虑 P-Δ 效应、刚域、施工阶段，自重不自动计入。
+Use linear elastic small-displacement static analysis, excluding P-Δ effects, rigid offsets and construction stages; do not include self-weight automatically.
 
-## 需要报告的结果
+## Required results
 
-按 task.json 指定的字段、位置和工况提交结果，保留正负号，注明单位和求解作业编号（jobId）。
+Submit the fields, locations and load selections specified in task.json, retaining signs and stating units and solver job IDs (jobId).

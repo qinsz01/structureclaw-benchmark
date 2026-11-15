@@ -1,85 +1,85 @@
-## 结构概况
+## Structure
 
-采用 SI 单位制，全局 Z 轴向上，X、Y 轴为水平方向；图中长度及标高以 m 为单位。
+Use SI units, with global Z upward and X and Y horizontal; drawing lengths and elevations are in m.
 
-结构位于 X-Z 平面内。
+The structure lies in the X-Z plane.
 
-### 主体
+### primary structure
 
-竖直杆件为柱，其余杆件为梁。
+Vertical members are columns; all other members are beams.
 
-各梁 i 端在 X 较小端；各柱 i 端在下端。
+The i-end of each beam is at the end with smaller X; The i-end of each column is at the lower end.
 
-构件先柱、再梁；各类按楼层自下而上，同层按起端 X、Y 及终端 X、Y 从小到大（起端取标高、X、Y 较小端），依次编号为 M001 起，数字逐次加 1，前缀和位数不变。
+Number columns first, then beams; within each type, order by storey from bottom to top, then by starting-end X and Y and finishing-end X and Y (take the end with smaller elevation, X and Y as the starting end); start at M001, increment by 1 and retain the prefix and digit count.
 
-### 上部梁
+### upper beam
 
-所有杆件均为梁。
+All members are of type beam.
 
-各梁 i 端在左端。
+The i-end of each beam is at the left end.
 
-四个跨端节点从左到右记为 S0、S1、S2、S3；跨号从 0 起，各跨的三个四等分点从左到右记为 U 跨号-1、U 跨号-2、U 跨号-3。
+Label the four span-end nodes S0, S1, S2 and S3 from left to right; number spans from 0, and label the three quarter points in each span U{span}-1, U{span}-2 and U{span}-3 from left to right.
 
-## 材料与截面
+## Materials and sections
 
-角柱采用材料 S、截面 C。
+Assign material S and section C to corner column.
 
-全部梁采用材料 S、截面 B。
+Assign material S and section B to all beam members.
 
-材料 S 为混凝土，弹性模量 E（MPa） = 30000；泊松比 ν = 0.2；密度 ρ（kg/m³） = 2500。
+Material S is concrete: Young's modulus E (MPa) = 30000; Poisson's ratio ν = 0.2; density ρ (kg/m³) = 2500.
 
-截面 B 为矩形，宽 × 高为 350 × 750 mm。
+Section B is rectangular, with width × depth = 350 × 750 mm.
 
-截面 C 为矩形，宽 × 高为 550 × 650 mm。
+Section C is rectangular, with width × depth = 550 × 650 mm.
 
-两侧跨的梁采用材料 S、截面“边跨”。
+Assign material S and section "outer span" to the beams in the two outer spans.
 
-中跨梁采用材料 S、截面“中跨”。
+Assign material S and section "middle span" to the middle-span beams.
 
-材料 S 为钢材，弹性模量 E（MPa） = 206000；泊松比 ν = 0.3；密度 ρ（kg/m³） = 7850。
+Material S is steel: Young's modulus E (MPa) = 206000; Poisson's ratio ν = 0.3; density ρ (kg/m³) = 7850.
 
-截面“边跨”为矩形，宽 × 高为 120 × 140 mm。
+Section "outer span" is rectangular, with width × depth = 120 × 140 mm.
 
-截面“中跨”为矩形，宽 × 高为 120 × 140 mm。
+Section "middle span" is rectangular, with width × depth = 120 × 140 mm.
 
-上部两侧跨截面“边跨”为 G0 组，中跨截面“中跨”为 G1 组，主体全部截面为 G2 组。各组从 design-options.csv 的 A、B、C 中独立选择。将名义宽、高分别乘相应系数，以 m 计四舍五入至小数点后 6 位，再换算截面尺寸并按矩形公式重算 A、Iy、Iz、J；材料和坐标不变。
+The upper beam's outer-span section, "outer span", is group G0, its middle-span section, "middle span", is group G1, and all primary sections form group G2. Independently select A, B or C from design-options.csv for each group. Multiply nominal widths and depths by the corresponding factors, round in m to 6 decimal places, convert the section dimensions, and recalculate A, Iy, Iz and J using the rectangular-section formulas; retain materials and coordinates.
 
-## 支座与连接
+## Supports and connections
 
-梁柱连接未注明释放时为刚接。
+Beam-column connections are rigid unless releases are specified.
 
-所有节点均约束 uy、rx、rz，平面内约束按图示支座采用。
+Restrain uy, rx and rz at every node; use the supports shown for in-plane restraints.
 
-四个接口采用刚接，位移和转角相容。将上部与主体合为一个模型，以下对应的每对节点合并，其余节点保持独立。上部放在四个主体接口共同的 Y 平面内，X、Z 位置按上部轴网确定。平面上部接入空间主体时，其内部节点的六个自由度全部开放。上部接口不作为对地支座，对地支座只取主体原有支座。二维主体的纯轴力节点若原为消除无刚度自由度而固定 ry，则在连接上部梁的接口处开放 ry，其余主体约束保持不变。可用 P-、U- 前缀区分主体和上部节点，合并接口保留 P- 名称。合并后自重只计入 D 一次，全部面荷载直接施加到上部，不再通过单独支座反力加载。计算三个组合，transfers 填写四个共同接口的 ux、uz。
+Use rigid connections at all four interfaces, with compatible displacements and rotations. Combine the upper and primary structures in one model, merging each node pair listed below while retaining all other nodes independently. Place the upper structure in the common Y plane of the four primary interfaces, using the upper grid for X and Z positions. When the plane upper structure joins a space primary structure, leave all six degrees of freedom free at its internal nodes. The upper interfaces are not ground supports; retain only the primary structure's original ground supports. For a two-dimensional primary structure, release ry at interfaces joining upper beams if it was restrained at axial-only nodes to eliminate zero-stiffness degrees of freedom; retain all other primary restraints. Use P- and U- prefixes to distinguish primary and upper nodes if needed; retain the P- name at merged interfaces. Include self-weight once in D after merging; apply all area loads directly to the upper structure, without reapplying separate support reactions. Solve all three combinations and report ux and uz at the four shared interfaces in transfers.
 
-上部支点与主体节点一一对应：S0 对应 J013；S1 对应 J022；S2 对应 J023；S3 对应 J014。
+The upper supports correspond to primary nodes as follows: S0 corresponds to J013; S1 corresponds to J022; S2 corresponds to J023; S3 corresponds to J014.
 
-## 荷载与组合
+## Loads and combinations
 
-重力加速度取 9.80665 m/s²。D、Q 的面荷载按水平投影面积计算，方向为全局 -Z；W 按实际斜面面积计算，沿向上的表面法线。分区在 X 方向截断。
+Take gravitational acceleration as 9.80665 m/s². Calculate D and Q area loads using horizontal projected area, acting in global -Z; calculate W using the actual sloping area, acting along the upward surface normal. Clip load zones in the X direction.
 
-西区：X 从 0 m 到 2.838 m，宽度为 2.4 m，D、Q、W 的面压分别为 1、2.8、0.6 kN/m²。
+west zone: X from 0 m to 2.838 m, width 2.4 m, area pressures for D, Q and W are 1, 2.8, 0.6 kN/m², respectively.
 
-东区：X 从 2.838 m 到 6.6 m，宽度为 3 m，D、Q、W 的面压分别为 1.2、4.5、0.75 kN/m²。
+east zone: X from 2.838 m to 6.6 m, width 3 m, area pressures for D, Q and W are 1.2, 4.5, 0.75 kN/m², respectively.
 
-构件自重显式计入 D，自动自重关闭。梁柱自重为沿全局 -Z 的均布线荷载 ρAg/1000；轴力杆的自重 ρALg/1000 由两端节点各承担一半。ρ 的单位为 kg/m³，A 为 m²，L 为 m。
+Include member self-weight explicitly in D and disable automatic self-weight. Apply beam and column self-weight as a uniform line load ρAg/1000 in global -Z. Use kg/m³ for ρ, m² for A and m for L.
 
-主体另受独立的 W 工况设备力，位置 X = 4.422 m，Fx = 12.4 kN，Fy = 0 kN；按到相邻两个接口的线性距离权重分配，保持合力和一阶矩。
+The primary structure also carries an independent equipment force in case W at X = 4.422 m, with Fx = 12.4 kN and Fy = 0 kN; distribute it between the two adjacent interfaces using linear distance weights, preserving the resultant and first moment.
 
-荷载组合 SERVICE：1.0D + 1.0Q。
+Load combination SERVICE: 1.0D + 1.0Q.
 
-荷载组合 WIND：1.0D + 0.5Q + 1.0W。
+Load combination WIND: 1.0D + 0.5Q + 1.0W.
 
-荷载组合 REVERSE：1.0D + 0.25Q − 1.0W。
+Load combination REVERSE: 1.0D + 0.25Q − 1.0W.
 
-调整活荷载分区时，总量保持初始分区值不变。
+Keep the total live load equal to its initial value when changing the load zones.
 
-## 分析要求
+## Analysis
 
-按线弹性小位移静力分析，不考虑 P-Δ 效应、刚域、施工阶段，自重不自动计入。
+Use linear elastic small-displacement static analysis, excluding P-Δ effects, rigid offsets and construction stages; do not include self-weight automatically.
 
-计算给定的三个荷载组合，检查全部分析节点及主体梁柱的所有杆端截面，报告控制位置。主体梁柱杆端比较 M2、M3；水平位移指标取 √(ux²+uy²)。设计须满足全部约束，在可行设计中选择总体积最小者。若没有可行设计，选择最大约束利用率最小的方案。同样最优的方案均可接受。只需提交最终方案和相应求解记录，无需提交所有试算方案的完整模型。
+Calculate the three specified combinations, check every analysis node and all primary beam and column end sections, and report the governing locations. Compare M2 and M3 at primary beam and column ends; use √(ux²+uy²) as the lateral displacement metric. Satisfy all constraints and choose the feasible design with the smallest total volume. If no design is feasible, choose the design with the smallest maximum constraint utilization. Any equally optimal design is acceptable. Submit only the final design and its solver records; complete models for every trial design are not required.
 
-## 需要报告的结果
+## Required results
 
-按 task.json 指定的字段、位置和工况提交结果，保留正负号，注明单位和求解作业编号（jobId）。报告最终设计、可行性、总体积、控制指标及位置、接口传力或位移和各模型的求解记录；各项限值见 task.json。
+Submit the fields, locations and load selections specified in task.json, retaining signs and stating units and solver job IDs (jobId). Report the final design, feasibility, total volume, governing metrics and locations, interface forces or displacements, and solver records for each model; limits are specified in task.json.

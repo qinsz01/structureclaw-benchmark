@@ -1,13 +1,13 @@
-删除节点 2 层 1/C 轴交点、n1-2-2。
+Delete the following nodes: the intersection of gridlines 1/C at Level 2, n1-2-2.
 
-删除构件 2 层 1/C 轴柱、2 层 2/C 轴柱、2 层 C 轴 1~2 跨梁、2 层 1 轴 B~C 跨梁、2 层 2 轴 B~C 跨梁。
+Delete the following members: the Level 2 column at gridlines 1/C, the Level 2 column at gridlines 2/C, the Level 2 beam on gridline C, between gridlines 1~2, the Level 2 beam on gridline 1, between gridlines B~C, the Level 2 beam on gridline 2, between gridlines B~C.
 
-以以下荷载替换 D 工况原有外加荷载：
+Replace the applied loads in case D with the following:
 
-工况 D 为恒载工况。
+Load case D is a dead-load case.
 
-在 1 层全部梁上作用全局坐标系下的均布线荷载：wz = -8 kN/m。
+Apply a uniform line load to all beam members at Level 1, in the global coordinate system: wz = -8 kN/m.
 
-在 2 层全部梁上作用全局坐标系下的均布线荷载：wz = -6 kN/m。
+Apply a uniform line load to all beam members at Level 2, in the global coordinate system: wz = -6 kN/m.
 
-其余输入保持不变。
+Keep all other inputs unchanged.

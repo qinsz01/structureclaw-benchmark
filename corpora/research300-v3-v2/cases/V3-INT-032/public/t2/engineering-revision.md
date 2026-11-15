@@ -1,3 +1,3 @@
-活荷载 Q 的分区界线改为 X = 4.176 m，西区与东区面压之比为 2.1，活荷载总量仍为 74.84256 kN；按受荷范围重新分配，D、W、自重和结构不变。
+Move the Q load-zone boundary to X = 4.176 m, with west-to-east pressure ratio 2.1 and total live load unchanged at 74.84256 kN; redistribute it over the tributary area, retaining D, W, self-weight and the structure.
 
-其余输入保持不变。
+Keep all other inputs unchanged.

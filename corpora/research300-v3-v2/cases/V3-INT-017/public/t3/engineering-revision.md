@@ -1,3 +1,3 @@
-将矩形截面 B 的宽、高分别乘以 1、1.08，按新尺寸重算截面性质。
+Multiply the width and depth of rectangular section B by 1 and 1.08, respectively, and recalculate its properties from the new dimensions.
 
-其余输入保持不变。
+Keep all other inputs unchanged.

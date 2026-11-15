@@ -39,3 +39,39 @@
 +<html lang="zh-CN"><head><meta charset="UTF-8"><meta http-equiv="refresh" content="0;url=/v3/">
 +<title>Research 300 · v3</title><script>location.replace('/v3/');</script></head>
 +<body><a href="/v3/">打开 v3 题库</a></body></html>
+--- a/viewer/v3/app.js
++++ b/viewer/v3/app.js
+@@ -16,7 +16,7 @@
+  disposeReference();disposeReference=()=>{};disposeDrawing();disposeDrawing=()=>{};
+  const c=chosen,t=c.turns[turnIndex],panel=$('detail');panel.replaceChildren();assetVersion++;const referenceToken=++referenceVersion;
+  $('maintainer').setAttribute('aria-pressed',String(maintainer));
+- panel.append(node('div',`${c.id} · ${c.family} / ${c.level} · ${c.engine} · ${c.analysis} · ${c.inputMode}${c.integration?' · '+c.integration:''}`,'meta'),node('h2',c.title));
++ panel.append(node('div',`${c.id} · ${c.family} / ${c.level} · ${c.language==='zh'?'中文':c.language==='en'?'English':''} · ${c.engine} · ${c.analysis} · ${c.inputMode}${c.integration?' · '+c.integration:''}`,'meta'),node('h2',c.title));
+  panel.append(node('p',`${origin[c.origin]}${c.sourceId?' · '+c.sourceId:''} · ${c.split} · ${c.turns.length}轮`,'muted'));
+  const nav=node('div',undefined,'turns');c.turns.forEach((turn,i)=>{const b=node('button',turn.id);b.setAttribute('aria-pressed',String(i===turnIndex));b.onclick=()=>{turnIndex=i;save();showTurn();};nav.append(b);});panel.append(nav);
+  panel.append(node('h3','本轮公开任务'),node('p',t.task.instruction,'instruction'),json('查看完整任务要求',t.task));
+@@ -48,12 +48,12 @@
+ function select(c){chosen=c;turnIndex=0;save();showTurn();renderList();}
+ function renderList(){
+  const query=$('search').value.trim().toLowerCase();
+- const list=bank.cases.filter(c=>(!query||[c.id,c.title,c.sourceId,c.family,c.engine,c.inputMode,...c.turns.map(t=>t.task.instruction)].join(' ').toLowerCase().includes(query))&&['family','level','engine','analysis','inputMode'].every(key=>!$(key).value||c[key]===$(key).value));
++ const list=bank.cases.filter(c=>(!query||[c.id,c.title,c.sourceId,c.family,c.engine,c.inputMode,...c.turns.map(t=>t.task.instruction)].join(' ').toLowerCase().includes(query))&&['family','level','language','engine','analysis','inputMode'].every(key=>!$(key).value||c[key]===$(key).value));
+  $('count').textContent=list.length+' / '+bank.cases.length+'题';$('cases').replaceChildren();
+- for(const c of list){const b=node('button',undefined,'case');b.setAttribute('aria-current',String(chosen?.id===c.id));b.append(node('strong',`${c.id} · ${c.level}`),node('span',c.title,'case-title'),node('small',`${c.family} · ${c.engine} · ${c.analysis} · ${c.inputMode}`));b.onclick=()=>select(c);$('cases').append(b);}
++ for(const c of list){const b=node('button',undefined,'case');b.setAttribute('aria-current',String(chosen?.id===c.id));b.append(node('strong',`${c.id} · ${c.level}`),node('span',c.title,'case-title'),node('small',`${c.family} · ${c.language==='zh'?'中文':c.language==='en'?'English':''} · ${c.engine} · ${c.analysis} · ${c.inputMode}`));b.onclick=()=>select(c);$('cases').append(b);}
+ }
+ for(const id of ['engine','analysis','inputMode'])for(const value of [...new Set(bank.cases.map(c=>c[id]))].sort()){const option=node('option',value);option.value=value;$(id).append(option);}
+-for(const id of ['search','family','level','engine','analysis','inputMode'])$(id).addEventListener(id==='search'?'input':'change',renderList);
++for(const id of ['search','family','level','language','engine','analysis','inputMode'])$(id).addEventListener(id==='search'?'input':'change',renderList);
+ $('maintainer').onclick=()=>{maintainer=!maintainer;localStorage.setItem('research-maintainer',String(maintainer));showTurn();};
+ function readLocation(){chosen=bank.cases.find(c=>c.id===location.hash.slice(1).split('?')[0])||bank.cases[0];turnIndex=Math.max(0,chosen.turns.findIndex(t=>t.id===locationTurn()));showTurn();renderList();}
+ readLocation();window.addEventListener('hashchange',readLocation);
+--- a/viewer/v3/index.html
++++ b/viewer/v3/index.html
+@@ -4,5 +4,5 @@
+ <main><div class="intro"><p class="eyebrow">工程建模与决策 · v3</p><h1>Research 300 · v3 题库审阅</h1><p>300题、560轮。难度分布为基础30、中等60、进阶120、综合90。工程综合题包含反力传递或刚接组合、三个独立设计组及27种组合。</p></div>
+ <div class="stats"><div><b>300</b><span>题目</span></div><div><b>90</b><span>工程综合题</span></div><div><b>560</b><span>对话轮次</span></div><div><b>3</b><span>目标引擎</span></div></div>
+ <p class="notice">此站含全部标准答案，仅供维护者本地审阅；不得作为任何被评测模型的输入，不得发布到公网。参考值来自题库，不代表独立核查已通过。</p>
+-<section class="filters" aria-label="筛选题目"><input id="search" placeholder="搜索题号、题目、来源" aria-label="搜索"><select id="family" aria-label="题目形态"><option value="">全部形态</option><option>STD</option><option>MM</option><option>INT</option></select><select id="level" aria-label="设计难度"><option value="">全部难度</option><option>L1</option><option>L2</option><option>L3</option><option>L4</option></select><select id="engine" aria-label="目标引擎"><option value="">全部引擎</option></select><select id="analysis" aria-label="分析类型"><option value="">全部分析类型</option></select><select id="inputMode" aria-label="输入方式"><option value="">全部输入方式</option></select><span id="count"></span></section>
++<section class="filters" aria-label="筛选题目"><input id="search" placeholder="搜索题号、题目、来源" aria-label="搜索"><select id="family" aria-label="题目形态"><option value="">全部形态</option><option>STD</option><option>MM</option><option>INT</option></select><select id="level" aria-label="设计难度"><option value="">全部难度</option><option>L1</option><option>L2</option><option>L3</option><option>L4</option></select><select id="language" aria-label="题目语言"><option value="">全部语言</option><option value="zh">中文</option><option value="en">English</option></select><select id="engine" aria-label="目标引擎"><option value="">全部引擎</option></select><select id="analysis" aria-label="分析类型"><option value="">全部分析类型</option></select><select id="inputMode" aria-label="输入方式"><option value="">全部输入方式</option></select><span id="count"></span></section>
+ <div class="workspace"><aside id="cases" aria-label="题目目录"></aside><article id="detail"><p>正在读取题目目录…</p></article></div></main><script type="module" src="app.js"></script></body></html>

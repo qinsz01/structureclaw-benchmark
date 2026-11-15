@@ -1,3 +1,3 @@
-在屋面距 X = 2.68 m 最近的节点（距离相同时先取 Z 最高、再取 |Y| 最小的节点）增加设备恒载 16 kN，竖直向下，仅计入 D；保留上一轮 Q 的分区和面压。
+Add an equipment dead load of 16 kN vertically downward at the roof node nearest X = 2.68 m (break ties by greatest Z, then smallest |Y|), in D only; retain the previous turn's Q zones and pressures.
 
-其余输入保持不变。
+Keep all other inputs unchanged.

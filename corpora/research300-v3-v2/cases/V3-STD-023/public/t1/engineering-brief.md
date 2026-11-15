@@ -1,55 +1,55 @@
-## 结构概况
+## Structure
 
-采用 SI 单位制，全局 Z 轴向上，X、Y 轴为水平方向；长度及标高以 m 为单位。结构位于 X-Z 平面内。
+Use SI units, with global Z upward and X and Y horizontal; lengths and elevations are in m. The structure lies in the X-Z plane.
 
-沿 X 方向的连续梁，跨长依次为 4、5 m；左端 X = 0 m，Y = 0 m，标高 0 m。相邻节点之间为一段梁。
+A continuous beam along X, span lengths of 4, 5 m, in order; the left end is at X = 0 m, Y = 0 m, elevation 0 m. Provide one beam segment between adjacent nodes.
 
-所有杆件均为梁。
+All members are of type beam.
 
-各梁 i 端在左端。
+The i-end of each beam is at the left end.
 
-左端支座节点记为 J001，中间支座节点记为 J002，右端支座节点记为 J003。
+Label the node at the left support as J001; Label the node at the intermediate support as J002; Label the node at the right support as J003.
 
-## 材料与截面
+## Materials and sections
 
-全部梁采用材料 S、截面 B。
+Assign material S and section B to all beam members.
 
-材料 S 为钢材，弹性模量 E（MPa） = 206000；泊松比 ν = 0.3。
+Material S is steel: Young's modulus E (MPa) = 206000; Poisson's ratio ν = 0.3.
 
-截面 B 的性质为：A（m²） = 0.016，Iy（m⁴） = 0.00015，Iz（m⁴） = 6e-05，J（m⁴） = 2e-05。
+Section B has the following properties: A（m²） = 0.016, Iy（m⁴） = 0.00015, Iz（m⁴） = 6e-05, J（m⁴） = 2e-05.
 
-## 支座与连接
+## Supports and connections
 
-所有节点均约束 uy、rx、rz，平面内约束按以下说明采用。
+Restrain uy, rx and rz at every node; apply the in-plane restraints specified below.
 
-梁端连接未注明释放时为刚接。
+Beam-end connections are rigid unless releases are specified.
 
-节点 J001 采用铰支座。
+Provide pinned supports at node J001.
 
-节点 J002、节点 J003 采用竖向滑动支座。
+Provide vertical rollers at node J002, node J003.
 
-## 荷载与组合
+## Loads and combinations
 
-工况 D 为恒载工况。
+Load case D is a dead-load case.
 
-节点 J002 的支座位移为 uz = -0.006 m。
+The prescribed support displacement at node J002 is uz = -0.006 m.
 
-工况 Q 为活载工况。
+Load case Q is a live-load case.
 
-在节点 J002 上作用全局坐标系下的集中荷载：My = 2 kN·m。
+Apply a concentrated load to node J002, in the global coordinate system: My = 2 kN·m.
 
-工况 W 为风荷载工况。
+Load case W is a wind-load case.
 
-在节点 J003 上作用全局坐标系下的集中荷载：Fx = 3 kN。
+Apply a concentrated load to node J003, in the global coordinate system: Fx = 3 kN.
 
-荷载组合 SERVICE：1.0D + 1.0Q。
+Load combination SERVICE: 1.0D + 1.0Q.
 
-荷载组合 REVERSE：1.0D − 1.0W。
+Load combination REVERSE: 1.0D − 1.0W.
 
-## 分析要求
+## Analysis
 
-按线弹性小位移静力分析，不考虑 P-Δ 效应、刚域、施工阶段，自重不自动计入。
+Use linear elastic small-displacement static analysis, excluding P-Δ effects, rigid offsets and construction stages; do not include self-weight automatically.
 
-## 需要报告的结果
+## Required results
 
-按 task.json 指定的字段、位置和工况提交结果，保留正负号，注明单位和求解作业编号（jobId）。
+Submit the fields, locations and load selections specified in task.json, retaining signs and stating units and solver job IDs (jobId).

@@ -1,5 +1,5 @@
-活荷载 Q 的分区界线改为 X = 8.7 m，西区与东区面压之比为 1.95，活荷载总量仍为 172.704 kN；按受荷范围重新分配，D、W、自重和结构不变。
+Move the Q load-zone boundary to X = 8.7 m, with west-to-east pressure ratio 1.95 and total live load unchanged at 172.704 kN; redistribute it over the tributary area, retaining D, W, self-weight and the structure.
 
-按本轮 D 和规定比例的 Q 重新计算 X 向参与质量及其分布。
+Recalculate the X participating mass and its distribution from this turn's D and the specified fraction of Q.
 
-其余输入保持不变。
+Keep all other inputs unchanged.

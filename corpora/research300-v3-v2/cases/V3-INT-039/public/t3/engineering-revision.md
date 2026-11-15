@@ -1,5 +1,5 @@
-在屋面距 X = 6.7 m 最近的节点（距离相同时先取 Z 最高、再取 |Y| 最小的节点）增加设备恒载 24 kN，竖直向下，仅计入 D；保留上一轮 Q 的分区和面压。
+Add an equipment dead load of 24 kN vertically downward at the roof node nearest X = 6.7 m (break ties by greatest Z, then smallest |Y|), in D only; retain the previous turn's Q zones and pressures.
 
-按本轮 D 和规定比例的 Q 重新计算 X 向参与质量及其分布。
+Recalculate the X participating mass and its distribution from this turn's D and the specified fraction of Q.
 
-其余输入保持不变。
+Keep all other inputs unchanged.

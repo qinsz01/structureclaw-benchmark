@@ -109,7 +109,7 @@ def initial(folder,case,ref,source):
                 visible={k:set() if k in rules else None for k in ['nodes','elements']}
                 if role=='upper':visible.update(nodes=set(aliases),elements=set())
             if selective and not low and 'nodes' in rules:visible['nodes']=set()
-            geometry_pages(model,path,case['id'] if low else case['id']+' '+{'structure':'结构','primary':'主体','upper':'上部梁'}[role],aliases,visible=visible)
+            geometry_pages(model,path,case['id'] if low else case['id']+' '+{'structure':'结构','primary':'主体','upper':'上部梁'}[role],aliases,visible=visible,language=case.get('language','zh'))
             f['visible']=visible
             if not low:
                 notes['结构概况']=[p for p in notes['结构概况'] if '层共用平面图' not in p] if 'nodes' in rules and 'elements' in rules else notes['结构概况']
@@ -152,12 +152,13 @@ def initial(folder,case,ref,source):
     else:
         from .wording import zone_notes
         rules=ref['scenarios'][0]['loadRules'] if ref['kind']=='analysis' else ref['loadRules']
-        sections['荷载与组合'] += [zone_notes(rules),combination_notes(next(iter(ms.values()))['load_combinations'])]
+        sections['荷载与组合'] += [zone_notes(rules,{e['type'] for m in ms.values() for e in m['elements']}),combination_notes(next(iter(ms.values()))['load_combinations'])]
         if ref['kind']=='project':
             paragraphs=old_brief.split('\n\n')
             for category,index in [('分析要求',3),('支座与连接',4)]:
                 sections[category].append(paragraphs[index].replace('load-zones.json 中的分区面荷载','本节给出的分区面荷载').replace('承受 本节','承受本节').replace('接口表对应的主体节点','以下对应的主体节点').replace('接口表中每对节点','以下对应的每对节点'))
-            sections['分析要求']=[p.replace('主体只有轴力杆时比较 N，含梁柱时比较 M2、M3','主体杆件比较 N' if all(e['type'] in ['truss','brace'] for e in ms['primary']['elements']) else '主体梁柱杆端比较 M2、M3') for p in sections['分析要求']]
+            primary_types={e['type'] for e in ms['primary']['elements']};label='主体'+('梁柱' if primary_types>={'beam','column'} else '梁' if 'beam' in primary_types else '柱' if 'column' in primary_types else '杆件')
+            sections['分析要求']=[p.replace('主体只有轴力杆时比较 N，含梁柱时比较 M2、M3','主体杆件比较 N' if not primary_types&{'beam','column'} else label+'杆端比较 M2、M3').replace('主体梁柱的所有杆端截面',label+'的所有杆端截面') for p in sections['分析要求']]
             sections['材料与截面'].append(design_notes(folder,ref))
             sections['支座与连接'].append('上部支点与主体节点一一对应：'+'；'.join(r['upperSupport']+' 对应 '+r['primaryJoint'] for r in ref['interface'])+'。')
         elif ref['kind']=='analysis' and len(ref['scenarios'])>1:
@@ -184,8 +185,9 @@ def initial(folder,case,ref,source):
         types={e['type'] for m in ms.values() for e in m['elements']}
         if types&{'beam','column'}:sections['支座与连接'].insert(0,('梁柱连接' if types>={'beam','column'} else '梁端连接' if 'beam' in types else '柱端连接')+'未注明释放时为刚接。')
     if re.search(r'\d+ 层',str(sections)):
-        columns=any(e['type']=='column' for m in ms.values() for e in m['elements'])
+        columns=any(e['type']=='column' for m in ms.values() for e in m['elements']);beams=any(e['type']=='beam' for m in ms.values() for e in m['elements'])
         sections['结构概况'].insert(0,'第 n 层指自下而上第 n 层柱及其顶部的梁和节点，柱底为第 0 层。' if columns else '第 n 层指自下而上第 n 个层间及其顶部的杆件和节点，最低层底为第 0 层。')
+        if columns and not beams:sections['结构概况'][0]=sections['结构概况'][0].replace('梁和节点','节点')
     sections['需要报告的结果'].append(report_notes(read(folder/'task.json')))
     replace(folder/'engineering-brief.md',public_wording('\n\n'.join('## '+k+'\n\n'+'\n\n'.join(p.strip() for p in v) for k,v in sections.items())+'\n'))
     return facts,canonical
@@ -271,6 +273,7 @@ def public_wording(text):
     text=re.sub(r'(?<=[A-Za-z0-9])(?=[\u4e00-\u9fff])',' ',text)
     text=re.sub(r'(?<=[\u4e00-\u9fff])(?=[0-9]+ 层)',' ',text)
     text=text.replace('不考虑P-','不考虑 P-')
+    text=re.sub(r'(?<=[\u4e00-\u9fff])(?=[XYZ] =)',' ',text)
     text=re.sub(r'(?<=[\u4e00-\u9fff])(?=[0-9])',' ',text)
     text=re.sub(r'(?<=[0-9])(?=[\u4e00-\u9fff])',' ',text)
     text=text.replace('所有底层节点 采用','所有底层节点采用').replace('所有节点 采用','所有节点采用')

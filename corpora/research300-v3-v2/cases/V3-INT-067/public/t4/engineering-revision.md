@@ -1,3 +1,3 @@
-将 Q 恢复为第 1 轮的分区及面压，保留第 3 轮的设备恒载。
+Restore the turn-1 Q zones and pressures, retaining the equipment dead load added in turn 3.
 
-其余输入保持不变。
+Keep all other inputs unchanged.

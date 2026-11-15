@@ -2,11 +2,11 @@
   "caseId": "V3-INT-030",
   "turnId": "t2",
   "family": "INT",
-  "title": "低烈度区典型房屋建筑和桥梁抗震加固案例：单层钢结构工业厂房：2号分析子结构",
+  "title": "Seismic retrofit cases for buildings and bridges in low-intensity regions: single-storey steel industrial building: analysis substructure 2",
   "designLevel": "L2",
   "engine": "OpenSees",
   "analysis": "static",
-  "instruction": "将 Q 工况中的外加荷载乘以 1.2，支座位移不变。\n\n其余输入保持不变。",
+  "instruction": "Multiply the applied loads in case Q by 1.2, keeping prescribed support displacements unchanged.\n\nKeep all other inputs unchanged.",
   "requests": [
     {
       "id": "case:D:J004:ux",
@@ -220,20 +220,20 @@
   "sourceId": "SRC-SH-STEEL-2020",
   "authoringBasis": [
     [
-      "来源 SRC-SH-STEEL-2020；BC跨22m实腹屋面梁及支柱的弹性局部框架：几何高程及柱等效刚度明确给出。",
-      "来源事实：SRC-SH-STEEL-2020-F1 上海1999年冶金厂房改会议中心；三跨29/22/35.4m，柱距13.5m，总轴长94.5m。；SRC-SH-STEEL-2020-F2 AB/CD跨为平行弦屋架，BC跨为实腹梁；纵向2–3及4–5轴有柱间支撑。；SRC-SH-STEEL-2020-F3 下柱为格构柱，部分顶标高24.450/20.086m；上柱顶33.600/32.970m。",
-      "仅线弹性小位移杆系；刚接梁柱、双向轴力杆及题给支座。所有截面、连接简化与新增边界属于作者设定，不是原工程图纸复现或规范设计结论。",
-      "作者材料：线弹性钢，E=206000MPa，nu=0.3，G=E/[2(1+nu)]，rho=7850kg/m³。",
-      "作者截面：B/C/A均为等效实心矩形，截面尺寸及由矩形公式计算的A/Iy/Iz/J以model.sections为准；不代表原工程型钢或实配筋。",
-      "自重自动生成关闭。D/Q/W均显式给定；荷载recipe是唯一编译输入，面载只按q=p×分担宽度折算一次，沿杆实际长度作用。SERVICE=D+Q，REVERSE=D-W。",
-      "BC跨22m实腹屋面梁来自来源；统一柱顶33.6m是选取报告一个标高并作等高理想化，格构柱为作者等效常截面，不声称原各柱相同。",
-      "公开受荷：D对recipe中全部指定梁，p=0.8kN/m²；Q对列出的交替梁，p=0.5kN/m²；分担宽13.5m。未列构件不重复分配面载。",
-      "W为最高自由节点上题给等效横力10kN；3D另加全局y向4kN，不声称原工程风压规范计算结果。",
-      "观测跨中节点与两侧梁连续连接，无新增铰、质量或约束；细分段保持原截面及同一荷载强度。constraintHint指向实际模型节点。",
-      "截面尺寸(m)：B=0.3×0.7, C=0.5×0.85, A=0.12×0.14"
+      "Source SRC-SH-STEEL-2020: an elastic local frame comprising the 22 m solid-web roof beam in bay BC and its columns, with elevations and equivalent column stiffness specified.",
+      "Source fact SRC-SH-STEEL-2020-F1: a Shanghai metallurgical workshop converted to a conference centre in 1999, with spans 29/22/35.4 m, column spacing 13.5 m and overall grid length 94.5 m. Source fact SRC-SH-STEEL-2020-F2: bays AB/CD have parallel-chord roof trusses and BC a solid-web beam; longitudinal gridlines 2–3 and 4–5 have column bracing. Source fact SRC-SH-STEEL-2020-F3: lower columns are lattice columns, with some tops at 24.450/20.086 m; upper-column tops are at 33.600/32.970 m.",
+      "Use a linear elastic small-displacement member model, with rigid beam-column joints, tension/compression axial members and the specified supports. All sections, connection idealizations and added boundary conditions are authored assumptions, not a reproduction of the original drawings or a code-design conclusion.",
+      "The authored material is linear elastic steel; parameters are given in engineering-brief.md.",
+      "B, C and A are authored equivalent solid rectangles, with dimensions in engineering-brief.md; they do not represent the original rolled sections or reinforcement.",
+      "Disable automatic self-weight. D, Q and W are explicitly specified; convert area pressure times tributary width once and apply it per actual member length. Combinations are SERVICE = D + Q and REVERSE = D − W.",
+      "The 22 m solid-web roof beam in bay BC is source-based; the common column-top elevation of 33.6 m idealizes one reported elevation, and the lattice columns use authored equivalent constant sections without claiming that the original columns were identical.",
+      "Applied loading: D acts on all specified beams at p=0.8 kN/m²; Q acts on the listed alternating beams at p=0.5 kN/m², with tributary width 13.5 m. Do not redistribute area loads to unlisted members.",
+      "W is an authored equivalent horizontal force of 10 kN at the highest free node; in 3D add 4 kN in global Y, without claiming a wind-code calculation for the original project.",
+      "Observation nodes at midspan connect continuously to the beams on both sides, without additional hinges, masses or restraints; subdivisions retain the original sections and load intensity, and answer-card constraint locations refer to actual nodes.",
+      "Section dimensions (m): B=0.3×0.7, C=0.5×0.85, A=0.12×0.14"
     ]
   ],
-  "interactionRule": "只将本轮修改应用到上一轮确认的状态，其余输入保持不变。恢复初始值时以第1轮为准。",
+  "interactionRule": "Apply only this turn's changes to the previously confirmed state, retaining all other inputs. Use turn 1 when restoring initial values.",
   "attachments": [
     "engineering-revision.md"
   ]

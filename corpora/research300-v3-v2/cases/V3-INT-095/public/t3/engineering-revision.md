@@ -1,3 +1,3 @@
-在上部梁中跨跨中节点 U1-2 增加设备恒载 17 kN，竖直向下，仅计入 D；保留上一轮 Q 的分区和面压。
+Add an equipment dead load of 17 kN vertically downward at node U1-2 at midspan of the upper beam's middle span, in D only; retain the previous turn's Q zones and pressures.
 
-其余输入保持不变。
+Keep all other inputs unchanged.

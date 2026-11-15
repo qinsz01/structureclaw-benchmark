@@ -1,3 +1,3 @@
-本轮只查询结果，沿用上一轮的求解作业，按答题卡报告本轮要求的结果。
+This turn requests results only; reuse the previous solver jobs and report the results requested by the answer card.
 
-其余输入保持不变。
+Keep all other inputs unchanged.

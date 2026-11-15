@@ -159,3 +159,5 @@ python3 -m unittest scripts.research300_v3.test_drawings
 输出目录必须不存在。MM 只公开确定性生成的 PNG，长边不超过 2000 px；缩至 1568 px 后文字高度至少 14 px，密集视图分页，相同楼层共用平面图并说明编号对应关系。往返审计在临时目录重新生成图元，先核对渲染 PNG 与题面逐字节一致，再读取尺寸链、节点/构件标记、方向、支座、端铰和中文说明。数字最多 12 位有效数字，物理输入及同次独立算术重建采用 1e-12 相对误差；重算反力与封存值的比较保留原有算术误差容限，避免把重复刚度计算的舍入漂移归为题面差异。审计同时检查公开文件的几何泄漏、PNG 元数据和尺寸。逐图视觉复查仍须另行完成。旧版生成方式和评分逻辑保留。
 
 审阅网站使用 `viewer-v3` 分支的现有网站源码。在独立构建副本中应用 `scripts/research300_v3/viewer-corpus.patch`，即可用 `node viewer/scripts/export-v3.mjs --corpus /absolute/corpus/directory` 指定题库，并使用原有 PNG 预览。补丁同时保存在本分支，避免修改网站分支及其生成数据。测试和审查产物不提交。
+
+题面语言按族与等级精确各半，并确定性平衡引擎、分析、来源、历史划分及输入形式；同题所有轮次同语种，catalogue 与 manifest 均记录 `language`。`rewrite.revise(source, output)` 发布分配语言，传 `language='opposite'` 生成全部题目的另一语言供审查，`'zh'`、`'en'` 可生成单语全库。两语共用事实及成对语法模板，覆盖说明、CSV、图中文字及分级协议；审计读取实际英文数值并还原到工程事实检查器，不是外部盲译或 OCR。`language_audit.audit_languages(edition, annotations)` 检查可见文字及生成时收集的图纸标注；网站补丁提供语言显示与筛选。

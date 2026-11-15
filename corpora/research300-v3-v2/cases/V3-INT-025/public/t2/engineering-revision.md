@@ -1,3 +1,3 @@
-将 Q 工况中的外加荷载乘以 1.2，支座位移不变。
+Multiply the applied loads in case Q by 1.2, keeping prescribed support displacements unchanged.
 
-其余输入保持不变。
+Keep all other inputs unchanged.

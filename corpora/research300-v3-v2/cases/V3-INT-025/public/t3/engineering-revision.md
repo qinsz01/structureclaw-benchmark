@@ -1,3 +1,3 @@
-将截面 C 的各项截面性质乘以 1.12。
+Multiply all properties of section C by 1.12.
 
-其余输入保持不变。
+Keep all other inputs unchanged.

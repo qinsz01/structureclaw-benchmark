@@ -1,47 +1,47 @@
-## 结构概况
+## Structure
 
-采用 SI 单位制，全局 Z 轴向上，X、Y 轴为水平方向；长度及标高以 m 为单位。按空间结构分析。
+Use SI units, with global Z upward and X and Y horizontal; lengths and elevations are in m. Analyze the structure in three dimensions.
 
-竖直杆件为柱，其余杆件为梁。
+Vertical members are columns; all other members are beams.
 
-节点位置和支座见 nodes.csv，构件连接及 i、j 端见 members.csv。
+Node positions and supports are given in nodes.csv; member connectivity and i- and j-ends are given in members.csv.
 
-楼层 s1 的起始标高为 0 m，层高为 3.6 m。
+Storey s1 starts at elevation 0 m and has height 3.6 m.
 
-楼层 s2 的起始标高为 3.6 m，层高为 3.6 m。
+Storey s2 starts at elevation 3.6 m and has height 3.6 m.
 
-## 材料与截面
+## Materials and sections
 
-全部柱采用材料 M1、截面 C1。
+Assign material M1 and section C1 to all column members.
 
-X 向梁采用材料 M1、截面 B1。
+Assign material M1 and section B1 to X-direction beams.
 
-Y 向梁采用材料 M1、截面 B2。
+Assign material M1 and section B2 to Y-direction beams.
 
-材料 M1 为 Q355 钢材，弹性模量 E（MPa） = 206000；泊松比 ν = 0.3。
+Material M1 is Q355 steel: Young's modulus E (MPa) = 206000; Poisson's ratio ν = 0.3.
 
-截面 B1 为矩形，宽 × 高为 264 × 528 mm。
+Section B1 is rectangular, with width × depth = 264 × 528 mm.
 
-截面 B2 为矩形，宽 × 高为 264 × 616 mm。
+Section B2 is rectangular, with width × depth = 264 × 616 mm.
 
-截面 C1 为矩形，宽 × 高为 440 × 440 mm。
+Section C1 is rectangular, with width × depth = 440 × 440 mm.
 
-矩形截面的扭转常数按 J = at³[1/3 − 0.21(t/a)(1 − t⁴/(12a⁴))] 计算，a、t 分别为以 m 计的长、短边。
+For rectangular sections, calculate the torsion constant as J = at³[1/3 − 0.21(t/a)(1 − t⁴/(12a⁴))], where a and t are the longer and shorter sides in m.
 
-## 支座与连接
+## Supports and connections
 
-梁柱连接未注明释放时为刚接。
+Beam-column connections are rigid unless releases are specified.
 
-## 荷载与组合
+## Loads and combinations
 
-工况 D 为恒载工况。
+Load case D is a dead-load case.
 
-在全部梁上作用全局坐标系下的均布线荷载：wz = -8 kN/m。
+Apply a uniform line load to all beam members, in the global coordinate system: wz = -8 kN/m.
 
-## 分析要求
+## Analysis
 
-按线弹性小位移静力分析，不考虑 P-Δ 效应、刚域、施工阶段，自重不自动计入。不采用刚性楼板。
+Use linear elastic small-displacement static analysis, excluding P-Δ effects, rigid offsets and construction stages; do not include self-weight automatically. Do not use rigid diaphragms.
 
-## 需要报告的结果
+## Required results
 
-按 task.json 指定的字段、位置和工况提交结果，保留正负号，注明单位和求解作业编号（jobId）。
+Submit the fields, locations and load selections specified in task.json, retaining signs and stating units and solver job IDs (jobId).

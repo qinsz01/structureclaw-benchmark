@@ -1,57 +1,57 @@
-## 结构概况
+## Structure
 
-第 n 层指自下而上第 n 层柱及其顶部的梁和节点，柱底为第 0 层。
+Level n denotes the nth storey columns from the bottom and the beams and nodes at their tops; the column bases are at Level 0.
 
-采用 SI 单位制，全局 Z 轴向上，X、Y 轴为水平方向；长度及标高以 m 为单位。按空间结构分析。
+Use SI units, with global Z upward and X and Y horizontal; lengths and elevations are in m. Analyze the structure in three dimensions.
 
-2 层空间框架，层高均为 3.6 m。X 向 2 跨，每跨 6 m，轴号从左至右为 1~3；Y 向 1 跨，每跨 5 m，轴号依次为 A~B。起始轴线 X = 0 m、Y = 0 m，柱底标高 0 m。每条柱线上逐层设柱，各楼层相邻轴网交点之间沿 X、Y 方向设梁，柱底不设梁。
+A 2-storey space frame, with uniform storey height 3.6 m. In X: 2 spans of 6 m each, with gridlines 1~3; In Y: 1 spans of 5 m each, with gridlines A~B in order from left to right. The first gridlines are at X = 0 m and Y = 0 m; column bases are at elevation 0 m. Provide columns on every column line in each storey, and beams in X and Y between adjacent grid intersections at every floor; provide no beams at the column bases.
 
-竖直杆件为柱，其余杆件为梁。
+Vertical members are columns; all other members are beams.
 
-各梁 i 端在 X 较小端，X 相同时取 Y 较小端；各柱 i 端在下端。
+The i-end of each beam is at the end with smaller X (smaller Y when X is equal); The i-end of each column is at the lower end.
 
-节点编号为 n{X 轴序}-{Y 轴序}-{层号}；X、Y 轴序均从 0 起，层号在柱底为 0，向上逐层加 1。
+Use node IDs n{Xindex}-{Yindex}-{level}; X and Y indices start at 0, and levels start at 0 at the column bases and increase by 1 upward.
 
-构件编号中，c、x、y 分别表示柱、X 向梁、Y 向梁，后接较小轴序端的 X 轴序-Y 轴序-层号；柱取上端层号，轴序与节点编号相同。
+Use member ID prefixes c, x and y for columns, X-direction beams and Y-direction beams, followed by Xindex-Yindex-level of the end with smaller grid indices; use the upper-end level for columns and the same grid indices as the node IDs.
 
-## 材料与截面
+## Materials and sections
 
-1 层全部柱采用材料 M2、截面 C1。
+Assign material M2 and section C1 to all column members at Level 1.
 
-X 向梁采用材料 M1、截面 B1。
+Assign material M1 and section B1 to X-direction beams.
 
-Y 向梁采用材料 M1、截面 B2。
+Assign material M1 and section B2 to Y-direction beams.
 
-2 层全部柱采用材料 M1、截面 C1。
+Assign material M1 and section C1 to all column members at Level 2.
 
-材料 M1 为 C30 混凝土，弹性模量 E（MPa） = 30000；泊松比 ν = 0.2。
+Material M1 is C30 concrete: Young's modulus E (MPa) = 30000; Poisson's ratio ν = 0.2.
 
-材料 M2 为 C40 混凝土，弹性模量 E（MPa） = 32500；泊松比 ν = 0.2。
+Material M2 is C40 concrete: Young's modulus E (MPa) = 32500; Poisson's ratio ν = 0.2.
 
-截面 B1 为矩形，宽 × 高为 360 × 720 mm。
+Section B1 is rectangular, with width × depth = 360 × 720 mm.
 
-截面 B2 为矩形，宽 × 高为 360 × 840 mm。
+Section B2 is rectangular, with width × depth = 360 × 840 mm.
 
-截面 C1 为矩形，宽 × 高为 600 × 600 mm。
+Section C1 is rectangular, with width × depth = 600 × 600 mm.
 
-矩形截面的扭转常数按 J = at³[1/3 − 0.21(t/a)(1 − t⁴/(12a⁴))] 计算，a、t 分别为以 m 计的长、短边。
+For rectangular sections, calculate the torsion constant as J = at³[1/3 − 0.21(t/a)(1 − t⁴/(12a⁴))], where a and t are the longer and shorter sides in m.
 
-## 支座与连接
+## Supports and connections
 
-梁柱连接未注明释放时为刚接。
+Beam-column connections are rigid unless releases are specified.
 
-所有底层节点采用固定支座。
+Provide fixed supports at all base nodes.
 
-## 荷载与组合
+## Loads and combinations
 
-工况 D 为恒载工况。
+Load case D is a dead-load case.
 
-在X 向梁上作用全局坐标系下的均布线荷载：wz = -30 kN/m。
+Apply a uniform line load to X-direction beams, in the global coordinate system: wz = -30 kN/m.
 
-## 分析要求
+## Analysis
 
-按线弹性小位移静力分析，不考虑 P-Δ 效应、刚域、施工阶段，自重不自动计入。不采用刚性楼板。
+Use linear elastic small-displacement static analysis, excluding P-Δ effects, rigid offsets and construction stages; do not include self-weight automatically. Do not use rigid diaphragms.
 
-## 需要报告的结果
+## Required results
 
-按 task.json 指定的字段、位置和工况提交结果，保留正负号，注明单位和求解作业编号（jobId）。
+Submit the fields, locations and load selections specified in task.json, retaining signs and stating units and solver job IDs (jobId).

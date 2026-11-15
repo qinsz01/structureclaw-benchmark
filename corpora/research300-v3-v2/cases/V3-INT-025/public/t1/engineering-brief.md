@@ -1,53 +1,53 @@
-## 结构概况
+## Structure
 
-第 n 层指自下而上第 n 层柱及其顶部的梁和节点，柱底为第 0 层。
+Level n denotes the nth storey columns from the bottom and the nodes at their tops; column bases are at Level 0.
 
-采用 SI 单位制，全局 Z 轴向上，X、Y 轴为水平方向；长度及标高以 m 为单位。结构位于 X-Z 平面内。
+Use SI units, with global Z upward and X and Y horizontal; lengths and elevations are in m. The structure lies in the X-Z plane.
 
-1 层平面框架，层高为 3 m。X 向，轴号从左至右为 1~1。起始轴线 X = 0 m、Y = 0 m，柱底标高 0 m。每条柱线上逐层设柱，各楼层相邻轴网交点之间沿 X 方向设梁，柱底不设梁。
+A 1-storey plane frame, with storey height 3 m. In X, use gridlines 1~1 from left to right. The first gridlines are at X = 0 m and Y = 0 m; column bases are at elevation 0 m. Provide columns on every column line in each storey.
 
-所有杆件均为柱。
+All members are of type column.
 
-各柱 i 端在下端。
+The i-end of each column is at the lower end.
 
-柱底 1 轴交点节点记为 J001，1 层 1 轴交点节点记为 J002。
+Label the node at the base intersection of gridlines 1 as J001; Label the node at the intersection of gridlines 1 at Level 1 as J002.
 
-## 材料与截面
+## Materials and sections
 
-角柱采用材料 S、截面 C。
+Assign material S and section C to corner column.
 
-材料 S 为钢材，弹性模量 E（MPa） = 206000；泊松比 ν = 0.3；密度 ρ（kg/m³） = 7850。
+Material S is steel: Young's modulus E (MPa) = 206000; Poisson's ratio ν = 0.3; density ρ (kg/m³) = 7850.
 
-截面 C 的性质为：A（m²） = 0.024，Iy（m⁴） = 0.0003，Iz（m⁴） = 0.0001，J（m⁴） = 4e-05。
+Section C has the following properties: A（m²） = 0.024, Iy（m⁴） = 0.0003, Iz（m⁴） = 0.0001, J（m⁴） = 4e-05.
 
-## 支座与连接
+## Supports and connections
 
-所有节点均约束 uy、rx、rz，平面内约束按以下说明采用。
+Restrain uy, rx and rz at every node; apply the in-plane restraints specified below.
 
-柱端连接未注明释放时为刚接。
+Column-end connections are rigid unless releases are specified.
 
-所有底层节点采用固定支座。
+Provide fixed supports at all base nodes.
 
-## 荷载与组合
+## Loads and combinations
 
-工况 D 为恒载工况。
+Load case D is a dead-load case.
 
-在节点 J002 上作用全局坐标系下的集中荷载：Fz = -10 kN。
+Apply a concentrated load to node J002, in the global coordinate system: Fz = -10 kN.
 
-工况 W 为风荷载工况。
+Load case W is a wind-load case.
 
-在节点 J002 上作用全局坐标系下的集中荷载：Fx = 8 kN。
+Apply a concentrated load to node J002, in the global coordinate system: Fx = 8 kN.
 
-工况 Q 为活载工况。
+Load case Q is a live-load case.
 
-荷载组合 SERVICE：1.0D + 1.0Q。
+Load combination SERVICE: 1.0D + 1.0Q.
 
-荷载组合 REVERSE：1.0D − 1.0W。
+Load combination REVERSE: 1.0D − 1.0W.
 
-## 分析要求
+## Analysis
 
-按线弹性小位移静力分析，不考虑 P-Δ 效应、刚域、施工阶段，自重自动计入 D 工况。
+Use linear elastic small-displacement static analysis, excluding P-Δ effects, rigid offsets and construction stages; include self-weight automatically in load case D.
 
-## 需要报告的结果
+## Required results
 
-按 task.json 指定的字段、位置和工况提交结果，保留正负号，注明单位和求解作业编号（jobId）。
+Submit the fields, locations and load selections specified in task.json, retaining signs and stating units and solver job IDs (jobId).

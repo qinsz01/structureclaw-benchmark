@@ -1,55 +1,55 @@
-## 结构概况
+## Structure
 
-采用 SI 单位制，全局 Z 轴向上，X、Y 轴为水平方向；长度及标高以 m 为单位。结构位于 X-Z 平面内。
+Use SI units, with global Z upward and X and Y horizontal; lengths and elevations are in m. The structure lies in the X-Z plane.
 
-沿 X 方向的连续梁，1 跨，每跨 4 m，每跨 2 等分；左端 X = 0 m，Y = 0 m，标高 0 m。各分点保留节点，相邻节点之间为一段梁。
+A continuous beam along X, 1 spans of 4 m, divide each span into 2 equal segments; left end at X = 0 m, Y = 0 m, Elev. 0 m each. Retain a node at every division point, with one beam segment between adjacent nodes.
 
-所有杆件均为梁。
+All members are of type beam.
 
-各梁 i 端在左端。
+The i-end of each beam is at the left end.
 
-左端支座节点记为 J001，右端悬挑端节点记为 J003，距左端 6 m 的梁上分点节点记为 J005，左端支座至第 1 跨跨中之间的梁段记为 M001，第 1 跨跨中至从左起第 2 个支座之间的梁段记为 M002。
+Label the node at the left support as J001; Label the node at the right cantilever tip as J003; Label the node at the beam node 6 m from the left end as J005; Label the beam segment between the left support and midspan of span 1 as M001; Label the beam segment between midspan of span 1 and support 2 counted from the left as M002.
 
-## 材料与截面
+## Materials and sections
 
-全部梁采用材料 S、截面 B。
+Assign material S and section B to all beam members.
 
-材料 S 为钢材，弹性模量 E（MPa） = 206000；泊松比 ν = 0.3。
+Material S is steel: Young's modulus E (MPa) = 206000; Poisson's ratio ν = 0.3.
 
-截面 B 为矩形，宽 × 高为 160 × 320 mm。
+Section B is rectangular, with width × depth = 160 × 320 mm.
 
-## 支座与连接
+## Supports and connections
 
-所有节点均约束 uy、rx、rz，平面内约束按以下说明采用。
+Restrain uy, rx and rz at every node; apply the in-plane restraints specified below.
 
-梁端连接未注明释放时为刚接。
+Beam-end connections are rigid unless releases are specified.
 
-节点 J001 采用固定支座。
+Provide fixed supports at node J001.
 
-节点 从左起第 2 个支座 采用竖向滑动支座。
+Provide vertical rollers at node support 2 counted from the left.
 
-## 荷载与组合
+## Loads and combinations
 
-工况 D 为恒载工况。
+Load case D is a dead-load case.
 
-在全部梁上作用全局坐标系下的均布线荷载：wz = -10 kN/m。
+Apply a uniform line load to all beam members, in the global coordinate system: wz = -10 kN/m.
 
-工况 Q 为活载工况。
+Load case Q is a live-load case.
 
-在节点 第 1 跨跨中上作用全局坐标系下的集中荷载：Fz = -12 kN。
+Apply a concentrated load to node midspan of span 1, in the global coordinate system: Fz = -12 kN.
 
-工况 W 为风荷载工况。
+Load case W is a wind-load case.
 
-在节点 J005 上作用全局坐标系下的集中荷载：Fx = 4 kN，Fz = 3 kN。
+Apply a concentrated load to node J005, in the global coordinate system: Fx = 4 kN, Fz = 3 kN.
 
-荷载组合 SERVICE：1.0D + 1.0Q。
+Load combination SERVICE: 1.0D + 1.0Q.
 
-荷载组合 REVERSE：1.0D − 1.0W。
+Load combination REVERSE: 1.0D − 1.0W.
 
-## 分析要求
+## Analysis
 
-按线弹性小位移静力分析，不考虑 P-Δ 效应、刚域、施工阶段，自重不自动计入。
+Use linear elastic small-displacement static analysis, excluding P-Δ effects, rigid offsets and construction stages; do not include self-weight automatically.
 
-## 需要报告的结果
+## Required results
 
-按 task.json 指定的字段、位置和工况提交结果，保留正负号，注明单位和求解作业编号（jobId）。
+Submit the fields, locations and load selections specified in task.json, retaining signs and stating units and solver job IDs (jobId).

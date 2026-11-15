@@ -1,41 +1,41 @@
-## 结构概况
+## Structure
 
-采用 SI 单位制，全局 Z 轴向上，X、Y 轴为水平方向；图中长度及标高以 m 为单位。按空间结构分析。
+Use SI units, with global Z upward and X and Y horizontal; drawing lengths and elevations are in m. Analyze the structure in three dimensions.
 
-连接上下层的杆件为柱，同层杆件为梁。
+Members connecting levels are columns; members within a level are beams.
 
-各梁 i 端在 X 较小端，X 相同时取 Y 较小端；各柱 i 端在下端。图中仅在例外杆件上画出由 i 端指向 j 端的箭头。
+The i-end of each beam is at the end with smaller X (smaller Y when X is equal); The i-end of each column is at the lower end. Only exceptional members have an i-to-j direction arrow in the drawings.
 
-## 材料与截面
+## Materials and sections
 
-全部柱采用材料 M1、截面 C1。
+Assign material M1 and section C1 to all column members.
 
-全部梁采用材料 M1、截面 B1。
+Assign material M1 and section B1 to all beam members.
 
-材料 M1 为钢材，弹性模量 E（MPa） = 206000；泊松比 ν = 0.3。
+Material M1 is steel: Young's modulus E (MPa) = 206000; Poisson's ratio ν = 0.3.
 
-截面 C1 为矩形，宽 × 高为 400 × 400 mm。
+Section C1 is rectangular, with width × depth = 400 × 400 mm.
 
-截面 B1 为矩形，宽 × 高为 240 × 480 mm。
+Section B1 is rectangular, with width × depth = 240 × 480 mm.
 
-矩形截面的扭转常数按 J = at³[1/3 − 0.21(t/a)(1 − t⁴/(12a⁴))] 计算，a、t 分别为以 m 计的长、短边。
+For rectangular sections, calculate the torsion constant as J = at³[1/3 − 0.21(t/a)(1 − t⁴/(12a⁴))], where a and t are the longer and shorter sides in m.
 
-## 支座与连接
+## Supports and connections
 
-梁柱连接未注明释放时为刚接。
+Beam-column connections are rigid unless releases are specified.
 
-## 荷载与组合
+## Loads and combinations
 
-工况 D 为恒载工况。
+Load case D is a dead-load case.
 
-在全部梁上作用全局坐标系下的均布线荷载：wz = -8 kN/m。
+Apply a uniform line load to all beam members, in the global coordinate system: wz = -8 kN/m.
 
-在节点 n0-0-2 上作用全局坐标系下的集中荷载：Fx = 10 kN。
+Apply a concentrated load to node n0-0-2, in the global coordinate system: Fx = 10 kN.
 
-## 分析要求
+## Analysis
 
-按线弹性小位移静力分析，不考虑 P-Δ 效应、刚域、施工阶段，自重不自动计入。不采用刚性楼板。
+Use linear elastic small-displacement static analysis, excluding P-Δ effects, rigid offsets and construction stages; do not include self-weight automatically. Do not use rigid diaphragms.
 
-## 需要报告的结果
+## Required results
 
-按 task.json 指定的字段、位置和工况提交结果，保留正负号，注明单位和求解作业编号（jobId）。
+Submit the fields, locations and load selections specified in task.json, retaining signs and stating units and solver job IDs (jobId).

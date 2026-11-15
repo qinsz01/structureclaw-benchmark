@@ -29,7 +29,8 @@ def crosses(a,b,box):
     return lo<=hi
 
 class Sheet:
-    def __init__(self,width,height):
+    def __init__(self,width,height,language='zh'):
+        self.language=language
         self.root=ET.Element('svg',xmlns='http://www.w3.org/2000/svg',width=str(width),height=str(height),viewBox=f'0 0 {width} {height}')
         ET.SubElement(self.root,'rect',x='0',y='0',width=str(width),height=str(height),fill='white')
         self.boxes=[];self.segments=[];self.leaders=[]
@@ -42,6 +43,9 @@ class Sheet:
     def polygon(self,points,color,fill='none'):
         ET.SubElement(self.root,'polygon',points=' '.join(number(x)+','+number(y) for x,y in points),stroke=color,fill=fill,**{'stroke-width':'2'})
     def text(self,p,s,size=20,color=MARK,cjk=False):
+        if self.language=='en':
+            from .languages import english
+            s=english(s)
         w=face(size,cjk).getlength(s);box=(p[0],p[1]-size,p[0]+w,p[1]+4)
         assert not any(overlaps(box,b,1) for b in self.boxes),(s,box)
         assert 5<=box[0] and box[2]<=float(self.root.get('width'))-5 and 5<=box[1] and box[3]<=float(self.root.get('height'))-5,('Clipped text',s,box)
@@ -197,7 +201,7 @@ def elevation(value):
     label=number(value);return label+('.000' if '.' not in label else '0'*max(0,3-len(label.split('.')[1])))
 
 
-def geometry_pages(model,folder,title,aliases=None,audit=False,visible=None):
+def geometry_pages(model,folder,title,aliases=None,audit=False,visible=None,language='zh'):
     folder=Path(folder);folder.mkdir(parents=True,exist_ok=True);ns={n['id']:n for n in model['nodes']};spatial=model['coordinate_system']['dimension']=='3d';files=[]
     def draw(view,index):
         hx,vy,fixed,value,ids,elements=view
@@ -217,7 +221,7 @@ def geometry_pages(model,folder,title,aliases=None,audit=False,visible=None):
             else:lane=len(lanes);lanes.append([])
             lanes[lane].append(span);positions.append(lane)
         bottom=230+48*len(lanes)
-        width=2000;height=max(850,math.ceil(dy*scale+340+bottom));s=Sheet(width,height)
+        width=2000;height=max(850,math.ceil(dy*scale+340+bottom));s=Sheet(width,height,language)
         left,base=(1110 if dense else 520),height-bottom
         def point(n):return left+(abscissa(n)-xs[0])*scale,base-(n[vy]-ys[0])*scale
         group=next(g for g in groups if g[0]==view)

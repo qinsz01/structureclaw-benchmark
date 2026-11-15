@@ -161,6 +161,9 @@ def numbering(model):
             rule['text']=rule['text'].replace('，再将斜杆按下端 X 从小到大编号','').replace('、再斜杆','').replace('和斜杆（斜杆按下端 X 从小到大）','')
         for kind in ['truss','brace']:
             if not any(e['type']==kind for e in model['elements']):rule['text']=rule['text'].replace('、再'+KINDS[kind],'').replace('及'+KINDS[kind],'')
+    for rule in result.values():
+        if not any(e['type']=='beam' for e in model['elements']):rule['text']=rule['text'].replace('；再按原轴力杆节间从左到右编梁，每节间先下弦、再上弦，各弦梁段从左到右','').replace('、再梁','')
+        if not any(e['type']=='column' for e in model['elements']):rule['text']=rule['text'].replace('；最后柱从左到右','').replace('先柱、再','先')
     return result
 
 
@@ -326,6 +329,8 @@ def regular_geometry(model,extended=True):
     else:return None
     actual={frozenset(tuple(lookup[n][k] for k in 'xyz') for n in e['nodes']):e['type'] for e in es};expected={frozenset([a,b]):t for a,b,t in edges}
     if actual!=expected or len(edges)!=len(es):return None
+    if {e['type'] for e in es}=={'column'}:
+        lines=[re.sub(r'每条柱线上逐层设柱，各楼层相邻轴网交点之间沿 X(?:、Y)? 方向设梁，柱底不设梁。','每条柱线上逐层设柱。',line) for line in lines]
     facts['kind']=kind;facts['text']='\n\n'.join(lines);return facts
 
 

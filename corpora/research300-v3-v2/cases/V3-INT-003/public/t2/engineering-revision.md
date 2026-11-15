@@ -1,13 +1,13 @@
-以以下荷载替换 D 工况原有外加荷载：
+Replace the applied loads in case D with the following:
 
-工况 D 为恒载工况。
+Load case D is a dead-load case.
 
-在 1 层 A 轴 1~2 跨梁及 1 层 C 轴 1~2 跨梁及 1 层 A 轴 2~3 跨梁及 1 层 C 轴 2~3 跨梁上作用全局坐标系下的均布线荷载：wz = -25 kN/m。
+Apply a uniform line load to the Level 1 beam on gridline A, between gridlines 1~2 and the Level 1 beam on gridline C, between gridlines 1~2 and the Level 1 beam on gridline A, between gridlines 2~3 and the Level 1 beam on gridline C, between gridlines 2~3, in the global coordinate system: wz = -25 kN/m.
 
-在Y = 5 m、Z = 3.6 m 范围内的梁上作用全局坐标系下的均布线荷载：wz = -50 kN/m。
+Apply a uniform line load to beam members within Y = 5 m, Z = 3.6 m, in the global coordinate system: wz = -50 kN/m.
 
-在 2 层 A 轴 1~2 跨梁及 2 层 C 轴 1~2 跨梁及 2 层 A 轴 2~3 跨梁及 2 层 C 轴 2~3 跨梁上作用全局坐标系下的均布线荷载：wz = -22.5 kN/m。
+Apply a uniform line load to the Level 2 beam on gridline A, between gridlines 1~2 and the Level 2 beam on gridline C, between gridlines 1~2 and the Level 2 beam on gridline A, between gridlines 2~3 and the Level 2 beam on gridline C, between gridlines 2~3, in the global coordinate system: wz = -22.5 kN/m.
 
-在Y = 5 m、Z = 7.2 m 范围内的梁上作用全局坐标系下的均布线荷载：wz = -45 kN/m。
+Apply a uniform line load to beam members within Y = 5 m, Z = 7.2 m, in the global coordinate system: wz = -45 kN/m.
 
-其余输入保持不变。
+Keep all other inputs unchanged.

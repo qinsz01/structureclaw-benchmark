@@ -1,51 +1,51 @@
-## 结构概况
+## Structure
 
-第 n 层指自下而上第 n 层柱及其顶部的梁和节点，柱底为第 0 层。
+Level n denotes the nth storey columns from the bottom and the beams and nodes at their tops; the column bases are at Level 0.
 
-采用 SI 单位制，全局 Z 轴向上，X、Y 轴为水平方向；图中长度及标高以 m 为单位。按空间结构分析。
+Use SI units, with global Z upward and X and Y horizontal; drawing lengths and elevations are in m. Analyze the structure in three dimensions.
 
-竖直杆件为柱，其余杆件为梁。
+Vertical members are columns; all other members are beams.
 
-各梁 i 端在 X 较小端，X 相同时取 Y 较小端；各柱 i 端在下端。
+The i-end of each beam is at the end with smaller X (smaller Y when X is equal); The i-end of each column is at the lower end.
 
-## 材料与截面
+## Materials and sections
 
-全部柱采用材料 M1、截面 C1。
+Assign material M1 and section C1 to all column members.
 
-全部梁采用材料 M1、截面 B1。
+Assign material M1 and section B1 to all beam members.
 
-材料 M1 为 C30 混凝土，弹性模量 E（MPa） = 30000；泊松比 ν = 0.2。
+Material M1 is C30 concrete: Young's modulus E (MPa) = 30000; Poisson's ratio ν = 0.2.
 
-截面 C1 为矩形，宽 × 高为 500 × 500 mm。
+Section C1 is rectangular, with width × depth = 500 × 500 mm.
 
-截面 B1 为矩形，宽 × 高为 300 × 600 mm。
+Section B1 is rectangular, with width × depth = 300 × 600 mm.
 
-矩形截面的扭转常数按 J = at³[1/3 − 0.21(t/a)(1 − t⁴/(12a⁴))] 计算，a、t 分别为以 m 计的长、短边。
+For rectangular sections, calculate the torsion constant as J = at³[1/3 − 0.21(t/a)(1 − t⁴/(12a⁴))], where a and t are the longer and shorter sides in m.
 
-## 支座与连接
+## Supports and connections
 
-梁柱连接未注明释放时为刚接。
+Beam-column connections are rigid unless releases are specified.
 
-## 荷载与组合
+## Loads and combinations
 
-工况 D 为恒载工况。
+Load case D is a dead-load case.
 
-在 1 层 X 向梁及 2 层 X 向梁上作用全局坐标系下的均布线荷载：wz = -30 kN/m。
+Apply a uniform line load to X-direction beam and X-direction beam members at Level 2 members at Level 1, in the global coordinate system: wz = -30 kN/m.
 
-在 3 层 X 向梁上作用全局坐标系下的均布线荷载：wz = -15 kN/m。
+Apply a uniform line load to X-direction beam members at Level 3, in the global coordinate system: wz = -15 kN/m.
 
-第 1 层的 D 工况楼面面压为 12 kN/m²，沿全局 -Z 作用，只分配给 X 向梁；受荷宽度为相邻保留 Y 向跨宽的一半之和。
+At Level 1, the floor pressure in case D is 12 kN/m² in global -Z, distributed only to X-direction beams; the tributary width is the sum of half the adjacent retained Y-span widths.
 
-第 2 层的 D 工况楼面面压为 12 kN/m²，沿全局 -Z 作用，只分配给 X 向梁；受荷宽度为相邻保留 Y 向跨宽的一半之和。
+At Level 2, the floor pressure in case D is 12 kN/m² in global -Z, distributed only to X-direction beams; the tributary width is the sum of half the adjacent retained Y-span widths.
 
-第 3 层的 D 工况楼面面压为 6 kN/m²，沿全局 -Z 作用，只分配给 X 向梁；受荷宽度为相邻保留 Y 向跨宽的一半之和。
+At Level 3, the floor pressure in case D is 6 kN/m² in global -Z, distributed only to X-direction beams; the tributary width is the sum of half the adjacent retained Y-span widths.
 
-换算后的线荷载已列入上述工况，不重复施加。
+The converted line loads are already included in the cases above; do not apply them again.
 
-## 分析要求
+## Analysis
 
-按线弹性小位移静力分析，不考虑 P-Δ 效应、刚域、施工阶段，自重不自动计入。不采用刚性楼板。
+Use linear elastic small-displacement static analysis, excluding P-Δ effects, rigid offsets and construction stages; do not include self-weight automatically. Do not use rigid diaphragms.
 
-## 需要报告的结果
+## Required results
 
-按 task.json 指定的字段、位置和工况提交结果，保留正负号，注明单位和求解作业编号（jobId）。
+Submit the fields, locations and load selections specified in task.json, retaining signs and stating units and solver job IDs (jobId).
