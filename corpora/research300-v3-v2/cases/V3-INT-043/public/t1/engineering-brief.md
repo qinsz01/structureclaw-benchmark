@@ -6,7 +6,7 @@ Use SI units, with global Z upward and X and Y horizontal; lengths and elevation
 
 The structure is a 4-story plane frame with uniform story height 3.2 m. Provide a single 5 m span along X, with gridlines 1–2 from left to right. The first gridlines are at X = 0 m and Y = 0 m; column bases are at elevation 0 m. Provide columns on every column line in each story, and beams in X between adjacent grid intersections at every floor; provide no beams at the column bases.
 
-The diagonal positions (level, span counted from the left, and direction from lower to upper end) are: Level 1, span 1, truss member rising toward the upper right; Level 2, span 1, truss member rising toward the upper right; Level 3, span 1, truss member rising toward the upper right; Level 4, span 1, truss member rising toward the upper right.
+The diagonal positions (level, span counted from the left, and direction from lower to upper end) are: level 1, span 1, truss member rising toward the upper right; Level 2, span 1, truss member rising toward the upper right; Level 3, span 1, truss member rising toward the upper right; Level 4, span 1, truss member rising toward the upper right.
 
 Horizontal members are beams, vertical members are columns, and the remaining inclined members are truss members.
 

@@ -60,7 +60,7 @@ The upper supports correspond to primary nodes as follows: S0 corresponds to J01
 
 ### Upper beam
 
-Restrain uy, rx and rz at every node; apply the in-plane restraints specified below.
+Restrain uy, rx and rz at every upper-beam node; apply the in-plane restraints specified below.
 
 Provide pinned supports at node S0.
 
@@ -78,15 +78,15 @@ Take gravitational acceleration as 9.80665 m/s².
 
 Include member self-weight explicitly in D and disable automatic self-weight. Apply beam and column self-weight as a uniform line load ρAg/1000 in global -Z. Use kg/m³ for ρ and m² for A.
 
-The primary structure also carries an independent equipment force in case W at X = 6.7 m, with Fx = 17.2 kN and Fy = 7.4 kN; distribute it between the two adjacent interfaces using linear distance weights, preserving the resultant and first moment.
+The primary structure also carries an independent equipment force in case W at X = 6.7 m, with Fx = 17.2 kN and Fy = 7.4 kN; distribute it by linear distance weights to the nearest transfer node on each side of the equipment-force position (the primary nodes corresponding to the upper supports), preserving the resultant and first moment.
 
 ### Upper beam
 
 D and Q are downward area loads per unit horizontal projected area (global -Z); W is an upward area load per unit horizontal area. Define the load zones by their X ranges.
 
-West zone (X = 0–4.3 m): The tributary width in Y is 3.2 m; the D, Q and W area loads are 1, 3.6, 0.5 kN/m², respectively.
+West zone (X = 0–4.3 m): the tributary width in Y is 3.2 m; the D, Q and W area loads are 1, 3.6, 0.5 kN/m², respectively.
 
-East zone (X = 4.3–10 m): The tributary width in Y is 3.6 m; the D, Q and W area loads are 1, 4.5, 0.75 kN/m², respectively.
+East zone (X = 4.3–10 m): the tributary width in Y is 3.6 m; the D, Q and W area loads are 1, 4.5, 0.75 kN/m², respectively.
 
 ## Analysis
 

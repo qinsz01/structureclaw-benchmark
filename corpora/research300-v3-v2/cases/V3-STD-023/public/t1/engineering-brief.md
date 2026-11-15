@@ -8,7 +8,7 @@ All members are beams.
 
 The i-end of each beam is at the left end.
 
-Number the support nodes from left to right, followed by the remaining nodes from left to right; start at J001, increment by 1 and retain the prefix and digit count.
+Number nodes from left to right, starting at J001; increment by 1 and retain the prefix and digit count.
 
 ## Materials and sections
 

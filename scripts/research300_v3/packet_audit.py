@@ -413,12 +413,18 @@ def audit_packets(source,edition,output):
                     for key in ['nodes','elements']:got[key].sort(key=lambda n:next(i for i,x in enumerate(expected[key]) if x['id']==n['id']))
                     model={**deepcopy(expected),**got,'load_cases':[],'load_combinations':deepcopy(expected['load_combinations'])};rebuilt[role]=model
                 if low:
-                    text=load_notes_for_audit(ref['model']);compare(loads(text),[{**c,'loads':[{k:v for k,v in l.items() if not (k in ['fx','fy','fz','mx','my','mz','wx','wy','wz'] and v==0)} for l in c['loads']]} for c in ref['model']['load_cases']],case['id']+'/loads');rebuilt['structure']['load_cases']=loads(text)
+                    text=load_notes_for_audit(ref['model']);parsed={c['id']:c for c in loads(text)}
+                    # Presentation order does not change source array indices used by later patches.
+                    ordered=[parsed[c['id']] for c in ref['model']['load_cases']]
+                    compare(ordered,[{**c,'loads':[{k:v for k,v in l.items() if not (k in ['fx','fy','fz','mx','my','mz','wx','wy','wz'] and v==0)} for l in c['loads']]} for c in ref['model']['load_cases']],case['id']+'/loads')
+                    rebuilt['structure']['load_cases']=ordered
                     for n in rebuilt['structure']['nodes']:
                         original=next(x for x in ref['model']['nodes'] if x['id']==n['id']);compare(n.get('mass',0),original.get('mass',0))
                     from .wording import load_notes
                     grouped=loads(internal_names(public_text,ref['model']),ref['model'])
-                    for a,b in zip(grouped,ref['model']['load_cases']):
+                    assert {c['id'] for c in grouped}=={c['id'] for c in ref['model']['load_cases']}
+                    for a in grouped:
+                        b=next(c for c in ref['model']['load_cases'] if c['id']==a['id'])
                         clean=lambda ls:sorted([{k:v for k,v in l.items() if k!='id' and not (k in ['fx','fy','fz','mx','my','mz','wx','wy','wz'] and v==0)} for l in ls],key=lambda l:json.dumps(l,sort_keys=True))
                         compare(clean(a['loads']),clean(b['loads']),'Expanded grouped loads')
                     counts['loadStates']+=1

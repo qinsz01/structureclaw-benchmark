@@ -16,7 +16,7 @@ Horizontal members are beams, vertical members are columns, and the remaining in
 
 The i-end of each beam is at the end with smaller X. The i-end of each column is at the lower end. The i-end of each truss member is at the lower end.
 
-Number column-line nodes by increasing elevation, X and Y, then number the remaining beam division points and cantilever tips in the same order; start at J001, increment by 1 and retain the prefix and digit count.
+Number column-line nodes by increasing elevation, X and Y, then number the remaining beam division points in the same order; start at J001, increment by 1 and retain the prefix and digit count.
 
 The Level 1 column at gridline 1 is M001; the Level 1 column at gridline 2 is M002.
 

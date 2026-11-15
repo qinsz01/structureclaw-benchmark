@@ -68,7 +68,7 @@ Truss members carry axial force only, in tension or compression.
 
 ### Upper beam
 
-Restrain uy, rx and rz at every node; apply the in-plane restraints specified below.
+Restrain uy, rx and rz at every upper-beam node; apply the in-plane restraints specified below.
 
 Provide pinned supports at node S0.
 
@@ -86,15 +86,15 @@ Take gravitational acceleration as 9.80665 m/s².
 
 Include member self-weight explicitly in D and disable automatic self-weight. Apply beam and column self-weight as a uniform line load ρAg/1000 in global -Z; allocate half the axial-member self-weight ρALg/1000 to each end node. Use kg/m³ for ρ, m² for A and m for L.
 
-The primary structure also carries an independent equipment force in case W at X = 13.4 m, with Fx = 12.4 kN and Fy = 8.8 kN; distribute it between the two adjacent interfaces using linear distance weights, preserving the resultant and first moment.
+The primary structure also carries an independent equipment force in case W at X = 13.4 m, with Fx = 12.4 kN and Fy = 8.8 kN; distribute it by linear distance weights to the nearest transfer node on each side of the equipment-force position (the primary nodes corresponding to the upper supports), preserving the resultant and first moment.
 
 ### Upper beam
 
 D and Q are downward area loads per unit horizontal projected area (global -Z); W is an upward area load per unit horizontal area. Define the load zones by their X ranges.
 
-West zone (X = 0–8.6 m): The tributary width in Y is 3 m; the D, Q and W area loads are 1.1, 3.4, 0.6 kN/m², respectively.
+West zone (X = 0–8.6 m): the tributary width in Y is 3 m; the D, Q and W area loads are 1.1, 3.4, 0.6 kN/m², respectively.
 
-East zone (X = 8.6–20 m): The tributary width in Y is 3.45 m; the D, Q and W area loads are 1.2, 4.75, 0.8 kN/m², respectively.
+East zone (X = 8.6–20 m): the tributary width in Y is 3.45 m; the D, Q and W area loads are 1.2, 4.75, 0.8 kN/m², respectively.
 
 ## Analysis
 

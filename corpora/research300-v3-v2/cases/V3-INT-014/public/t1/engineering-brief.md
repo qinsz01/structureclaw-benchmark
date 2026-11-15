@@ -44,13 +44,13 @@ Load case D is a dead-load case.
 
 Apply the following global uniform line load to all beams: wz = -6 kN/m.
 
-Load case L is a live-load case.
-
-Apply the following global uniform line load to beams within X = 0–6 m, Y = 0–5 m, Z = 7.2 m: wz = -4 kN/m.
-
 Load case W is a wind-load case.
 
 Apply the following global concentrated load to the intersection of gridlines 3/A at Level 2: Fy = -9 kN.
+
+Load case L is a live-load case.
+
+Apply the following global uniform line load to beams within X = 0–6 m, Y = 0–5 m, Z = 7.2 m: wz = -4 kN/m.
 
 Load combination TOTAL: 1.0D + 1.0L + 1.0W.
 

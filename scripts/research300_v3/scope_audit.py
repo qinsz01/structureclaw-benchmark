@@ -45,7 +45,7 @@ def check_scope(text,models):
         for role,m in selected.items():
             p=internal_names(original,m)
             ns={n['id']:n for n in m['nodes']};es=m['elements']
-            for dofs in re.findall(r'(?:所有节点均约束|各节点约束平面外自由度) (uy、rx、rz)',p):
+            for dofs in re.findall(r'(?:所有节点均约束|上部梁各节点均约束|各节点约束平面外自由度) (uy、rx、rz)',p):
                 checked+=1;bad=[n['id'] for n in ns.values() if any(not n['restraints'][['ux','uy','uz','rx','ry','rz'].index(d)] for d in dofs.split('、'))]
                 if bad:fail('restraint_scope',scope,original,role,{'nodes':bad})
             if re.search(r'(?:结构|上部梁)位于 X-Z 平面内',p):

@@ -80,15 +80,15 @@ Take gravitational acceleration as 9.80665 m/s².
 
 Include member self-weight explicitly in D and disable automatic self-weight. Apply beam self-weight as a uniform line load ρAg/1000 in global -Z. Use kg/m³ for ρ and m² for A.
 
-In case W, apply an additional equipment force Fx = 12.4 kN to the primary structure at X = 18.207 m; distribute it between the two adjacent interfaces using linear distance weights to preserve the resultant and first moment.
+In case W, apply an additional equipment force Fx = 12.4 kN to the primary structure at X = 18.207 m; distribute it by linear distance weights to the nearest transfer node on each side of the equipment-force position (the primary nodes corresponding to the upper supports) to preserve the resultant and first moment.
 
 ### Upper beam
 
 D and Q are downward area loads per unit horizontal projected area (global -Z); W is an upward area load per unit horizontal area. Define the load zones by their X ranges.
 
-West zone (X = 3.4–12.903 m): The tributary width in Y is 2.4 m; the D, Q and W area loads are 0.9, 2.8, 0.6 kN/m², respectively.
+West zone (X = 3.4–12.903 m): the tributary width in Y is 2.4 m; the D, Q and W area loads are 0.9, 2.8, 0.6 kN/m², respectively.
 
-East zone (X = 12.903–25.5 m): The tributary width in Y is 3 m; the D, Q and W area loads are 1.2, 4.25, 0.7 kN/m², respectively.
+East zone (X = 12.903–25.5 m): the tributary width in Y is 3 m; the D, Q and W area loads are 1.2, 4.25, 0.7 kN/m², respectively.
 
 ## Analysis
 

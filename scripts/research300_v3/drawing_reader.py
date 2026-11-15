@@ -280,7 +280,7 @@ def specifications(folder,spatial,text_folder=None,drawing=None):
         if ids.startswith('除节点 '):selected=[nid for nid in nodes if nid not in re.sub(r' 外(?:的所有节点|，各节点)$','',ids[len('除节点 '):]).split('、')]
         for nid in selected:
             for d in dofs.split('、'):nodes[nid]['restraints'][DOFS.index(d)]=True
-    if re.search(r'(?:所有节点均约束|各节点约束平面外自由度) uy、rx、rz',text):
+    if re.search(r'(?:所有节点均约束|上部梁各节点均约束|各节点约束平面外自由度) uy、rx、rz',text):
         for n in nodes.values():
             for d in [1,3,5]:n['restraints'][d]=True
     for nid,value in re.findall(r'节点 (.*?) 的集中质量为 (.*?) t。',text):nodes[nid]['mass']=scalar(value)

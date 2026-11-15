@@ -130,7 +130,7 @@ D、Q、W 的面压分别为 {0} kN/m²\tD, Q and W area loads are {0} kN/m², r
 构件自重显式计入 D，自动自重关闭\tInclude member self-weight explicitly in D and disable automatic self-weight
 梁柱自重为沿全局 -Z 的均布线荷载 ρAg/1000；轴力杆的自重 ρALg/1000 由两端节点各承担一半\tApply beam and column self-weight as a uniform line load ρAg/1000 in global -Z; allocate half the axial-member self-weight ρALg/1000 to each end node
 ρ 的单位为 kg/m³，A 为 m²，L 为 m\tUse kg/m³ for ρ, m² for A and m for L
-主体另受独立的 {0} 工况设备力，位置 X = {1} m，Fx = {2} kN，Fy = {3} kN；按到相邻两个接口的线性距离权重分配，保持合力和一阶矩\tThe primary structure also carries an independent equipment force in case {0} at X = {1} m, with Fx = {2} kN and Fy = {3} kN; distribute it between the two adjacent interfaces using linear distance weights, preserving the resultant and first moment
+主体另受独立的 {0} 工况设备力，位置 X = {1} m，Fx = {2} kN，Fy = {3} kN；按线性距离权重分配给设备力位置两侧最近的两个传力节点（即上部支座对应的主体节点），保持合力和一阶矩\tThe primary structure also carries an independent equipment force in case {0} at X = {1} m, with Fx = {2} kN and Fy = {3} kN; distribute it by linear distance weights to the nearest transfer node on each side of the equipment-force position (the primary nodes corresponding to the upper supports), preserving the resultant and first moment
 在 Z 最高的一组屋面节点上等分 W 工况水平力，总 Fx = {0} kN，总 Fy = {1} kN\tDistribute the W horizontal force equally among the roof nodes at the greatest Z, with total Fx = {0} kN and total Fy = {1} kN
 调整活荷载分区时，总量保持初始分区值不变\tKeep the total live load equal to its initial value when changing the load zones
 方案 relocated（答题卡中的方案名）只调整 Q：以 X = {0} m 为界，西、东面压之比为 {1}，活荷载总量仍为 {2} kN\tScenario relocated changes only Q: the boundary is X = {0} m, the west-to-east pressure ratio is {1}, and the total live load remains {2} kN
@@ -707,7 +707,7 @@ W 为向上的面荷载，按水平面积计算\tW is an upward area load per un
 Y 向受荷宽度为 {0} m，D、Q、W 面荷载分别为 {1} kN/m²\tThe tributary width in Y is {0} m; the D, Q and W area loads are {1} kN/m², respectively
 D、Q、W 面荷载分别为 {0} kN/m²\tD, Q and W area loads are {0} kN/m², respectively
 ρ 的单位为 kg/m³，A 为 m²\tUse kg/m³ for ρ and m² for A
-主体另受独立的 {0} 工况设备力，位置 X = {1} m，Fx = {2} kN；按到相邻两个接口的线性距离权重分配，保持合力和一阶矩\tIn case {0}, apply an additional equipment force Fx = {2} kN to the primary structure at X = {1} m; distribute it between the two adjacent interfaces using linear distance weights to preserve the resultant and first moment
+主体另受独立的 {0} 工况设备力，位置 X = {1} m，Fx = {2} kN；按线性距离权重分配给设备力位置两侧最近的两个传力节点（即上部支座对应的主体节点），保持合力和一阶矩\tIn case {0}, apply an additional equipment force Fx = {2} kN to the primary structure at X = {1} m; distribute it by linear distance weights to the nearest transfer node on each side of the equipment-force position (the primary nodes corresponding to the upper supports) to preserve the resultant and first moment
 在 Z 最高的一组屋面节点上等分 W 工况水平力，总 Fx = {0} kN\tDistribute the W horizontal force, totaling Fx = {0} kN, equally among the roof nodes at the highest elevation
 {0} 工况中作用于所删节点和构件的荷载随之取消\tRemove the case-{0} loads acting on the deleted nodes and members
 本轮地震波仍见 excitation.csv\tUse excitation.csv for the ground motion in this turn
@@ -728,7 +728,7 @@ D、Q、W 面荷载分别为 {0} kN/m²\tD, Q and W area loads are {0} kN/m², r
 
 def polish(text):
     """English typography and clause boundaries, shared by rendering and inverse grammar."""
-    protected={'python','python3','ux','uy','uz','rx','ry','rz','fx','fy','fz','wx','wy','wz','i','j','g','a','t','transfers','quantities','derived','clarifications','parameters'}
+    protected={'python','python3','ux','uy','uz','rx','ry','rz','fx','fy','fz','mx','my','mz','luoyang','wx','wy','wz','i','j','g','a','t','transfers','quantities','derived','clarifications','parameters'}
     def capital(match):
         word=match[1]
         return match[0] if word in protected or re.search(r'[A-Z_0-9]',word) else match[0][:-len(word)]+word[0].upper()+word[1:]
@@ -739,6 +739,7 @@ def polish(text):
         part=re.sub(r'; (?=(?:The |Label |Assign |Apply |Allocate |Calculate |Integrate |Distribute |Retain |Transfer |Provide |Restrain |Release |Use |Keep |Report |Monitor |Ground |Level n))','. ',part)
         part=re.sub(r'(?m)^([a-z][a-z]+)(?= |$)',capital,part)
         part=re.sub(r'(?m)^(#{1,6} )([a-z])',lambda m:m[1]+m[2].upper(),part)
+        part=re.sub(r'(: )([A-Z][a-z]+)\b',lambda m:m[1]+(m[2] if m[2].lower() in protected else m[2].lower()),part)
         chunks[i]=re.sub(r'(?<=[.!?]) ([a-z][A-Za-z0-9_]*)',capital,part)
     return ''.join(chunks)
 
@@ -849,3 +850,15 @@ PAIRS+="""
 """
 
 PAIRS+='本工况的外加荷载与工况 {0} 相同\tUse the same applied loads as in case {0}\n'
+
+PAIRS+='''
+上部梁各节点均约束 uy、rx、rz，平面内约束按以下说明采用\tRestrain uy, rx and rz at every upper-beam node; apply the in-plane restraints specified below
+上部梁各节点均约束 uy、rx、rz，平面内约束按图示支座采用\tRestrain uy, rx and rz at every upper-beam node; use the supports shown for in-plane restraints
+上部梁各节点均约束 uy、rx、rz，平面内约束按节点表采用\tRestrain uy, rx and rz at every upper-beam node; use the node schedule for in-plane restraints
+先对柱线上的节点按标高、X、Y 从小到大编号，再对其余{0}按标高、X、Y 从小到大编号；从 {1} 起，数字逐次加 1，前缀和位数不变\tNumber column-line nodes by increasing elevation, X and Y, then number the remaining {0} in the same order; start at {1}, increment by 1 and retain the prefix and digit count
+梁上分点\tbeam division points
+悬挑端点\tcantilever tips
+先将柱线节点按标高自下而上、同标高按 X、Y 从小到大编号；再将各跨屋脊节点从左到右编号；从 {0} 起，数字逐次加 1，前缀和位数不变\tNumber column-line nodes by increasing elevation, then X and Y; next number the ridge nodes from left to right; start at {0}, increment by 1 and retain the prefix and digit count
+'''
+
+PAIRS+='先按 X 从小到大编入所有竖杆，再按节间从左到右，每节间将斜杆按下端 X 从小到大编号\tNumber all vertical members by increasing X, then proceed panel by panel from left to right, numbering the inclined members in each panel by increasing X of their lower ends\n'

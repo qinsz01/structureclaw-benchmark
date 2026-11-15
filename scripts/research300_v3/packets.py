@@ -137,6 +137,7 @@ def initial(folder,case,ref,source):
             if low and 'nodes' in rules:notes['结构概况'].append(rules['nodes']['text'])
             notes['结构概况']+=named_positions(model,{n for n in required if n not in {p['id'] for p in model['nodes']} or 'nodes' not in rules})
             if low and rules.get('nodes',{}).get('order')=='grid-name' and 'elements' in rules:notes['结构概况'].append(rules['elements']['text'])
+        if role=='upper' and ms['primary']['coordinate_system']['dimension']=='3d':notes['支座与连接']=[p.replace('所有节点均约束','上部梁各节点均约束') for p in notes['支座与连接']]
         canonical[role]=deepcopy(notes)
         for category,paragraphs in notes.items():
             text='\n\n'.join(paragraphs)

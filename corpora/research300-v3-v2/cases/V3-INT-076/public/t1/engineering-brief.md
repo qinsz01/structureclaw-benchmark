@@ -56,7 +56,7 @@ Horizontal members are beams, vertical members are columns, and the remaining in
 
 The i-end of each beam is at the end with smaller X. The i-end of each column is at the lower end. The i-end of each truss member is at the lower end.
 
-Number column-line nodes by increasing elevation, X and Y, then number the remaining beam division points and cantilever tips in the same order; start at J001, increment by 1 and retain the prefix and digit count.
+Number column-line nodes by increasing elevation, X and Y, then number the remaining beam division points in the same order; start at J001, increment by 1 and retain the prefix and digit count.
 
 Number members story by story from bottom to top; in each story number columns from left to right, then proceed span by span from left to right, numbering each span's beam segments from left to right, then diagonals by increasing X of their lower ends; start at M001, increment by 1 and retain the prefix and digit count.
 
@@ -128,15 +128,15 @@ Take gravitational acceleration as 9.80665 m/s².
 
 Include member self-weight explicitly in D and disable automatic self-weight. Apply beam and column self-weight as a uniform line load ρAg/1000 in global -Z; allocate half the axial-member self-weight ρALg/1000 to each end node. Use kg/m³ for ρ, m² for A and m for L.
 
-In case W, apply an additional equipment force Fx = 11.2 kN to the primary structure at X = 6.7 m; distribute it between the two adjacent interfaces using linear distance weights to preserve the resultant and first moment.
+In case W, apply an additional equipment force Fx = 11.2 kN to the primary structure at X = 6.7 m; distribute it by linear distance weights to the nearest transfer node on each side of the equipment-force position (the primary nodes corresponding to the upper supports) to preserve the resultant and first moment.
 
 ### Upper beam
 
 Calculate D and Q area loads using horizontal projected area, acting in global -Z; calculate W using the actual sloping area, acting along the upward surface normal. Define the load zones by their X ranges.
 
-West zone (X = 0–4.3 m): The tributary width in Y is 3 m; the D, Q and W area loads are 0.8, 3.4, 0.55 kN/m², respectively.
+West zone (X = 0–4.3 m): the tributary width in Y is 3 m; the D, Q and W area loads are 0.8, 3.4, 0.55 kN/m², respectively.
 
-East zone (X = 4.3–10 m): The tributary width in Y is 3.45 m; the D, Q and W area loads are 1.1, 4, 0.65 kN/m², respectively.
+East zone (X = 4.3–10 m): the tributary width in Y is 3.45 m; the D, Q and W area loads are 1.1, 4, 0.65 kN/m², respectively.
 
 ## Analysis
 

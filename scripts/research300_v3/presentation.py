@@ -111,20 +111,23 @@ def numbering(model):
     if {e['type'] for e in model['elements']}=={'beam'} and len({n['y'] for n in ns.values()})==len({n['z'] for n in ns.values()})==1:
         supports={n for n,p in ns.items() if any(p['restraints'][i] for i in [0,2,4])}
         ordered=sorted(supports,key=lambda n:ns[n]['x'])+sorted(set(ns)-supports,key=lambda n:ns[n]['x']);seq=sequence(ordered)
-        if seq:result['nodes']={'order':'supports-first','sequence':seq,'text':'先将支座节点从左到右编号，再将其余节点从左到右编号；从 '+ordered[0]+' 起，数字逐次加 1，前缀和位数不变。'}
+        if seq and set(ns)-supports:result['nodes']={'order':'supports-first','sequence':seq,'text':'先将支座节点从左到右编号，再将其余节点从左到右编号；从 '+ordered[0]+' 起，数字逐次加 1，前缀和位数不变。'}
         main=supports|{min(ns,key=lambda n:ns[n]['x']),max(ns,key=lambda n:ns[n]['x'])}
         ordered=sorted(main,key=lambda n:ns[n]['x'])+sorted(set(ns)-main,key=lambda n:ns[n]['x']);seq=sequence(ordered)
-        if seq and main!=supports:result['nodes']={'order':'beam-main-first','sequence':seq,'text':'先将支座和悬挑端节点从左到右编号，再将其余梁上分点从左到右编号；从 '+ordered[0]+' 起，数字逐次加 1，前缀和位数不变。'}
+        if seq and main!=supports and set(ns)-main:result['nodes']={'order':'beam-main-first','sequence':seq,'text':'先将支座和悬挑端节点从左到右编号，再将其余梁上分点从左到右编号；从 '+ordered[0]+' 起，数字逐次加 1，前缀和位数不变。'}
     if column_nodes and column_nodes!=set(ns):
         ordered=sorted(column_nodes,key=lambda n:tuple(ns[n][k] for k in 'zxy'))+sorted(set(ns)-column_nodes,key=lambda n:tuple(ns[n][k] for k in 'zxy'));seq=sequence(ordered)
-        if seq:result['nodes']={'order':'columns-first','sequence':seq,'text':'先对柱线上的节点按标高、X、Y 从小到大编号，再对其余梁内分点及悬挑端点按标高、X、Y 从小到大编号；从 '+ordered[0]+' 起，数字逐次加 1，前缀和位数不变。'}
+        extra=set(ns)-column_nodes
+        tips={n for n in extra if sum(n in e['nodes'] for e in model['elements'])==1}
+        categories=marks((["梁上分点"] if extra-tips else [])+(["悬挑端点"] if tips else []))
+        if seq:result['nodes']={'order':'columns-first','sequence':seq,'text':'先对柱线上的节点按标高、X、Y 从小到大编号，再对其余'+categories+'按标高、X、Y 从小到大编号；从 '+ordered[0]+' 起，数字逐次加 1，前缀和位数不变。'}
     if column_nodes and column_nodes!=set(ns):
         extra=set(ns)-column_nodes
         neighbors={n:{v for e in model['elements'] if e['type']=='beam' and n in e['nodes'] for v in e['nodes'] if v!=n} for n in extra}
         ridges={n for n in extra if len(neighbors[n])==2 and all(ns[v]['z']<ns[n]['z'] for v in neighbors[n])}
         if ridges:
             ordered=sorted(column_nodes,key=lambda n:tuple(ns[n][k] for k in 'zxy'))+sorted(ridges,key=lambda n:tuple(ns[n][k] for k in 'xyz'))+sorted(extra-ridges,key=lambda n:tuple(ns[n][k] for k in 'xyz'));seq=sequence(ordered)
-            if seq:result['nodes']={'order':'ridges','sequence':seq,'text':'先将柱线节点按标高自下而上、同标高按 X、Y 从小到大编号；再将各跨屋脊节点从左到右编号，最后将其余梁上分点从左到右编号；从 '+ordered[0]+' 起，数字逐次加 1，前缀和位数不变。'}
+            if seq:result['nodes']={'order':'ridges','sequence':seq,'text':'先将柱线节点按标高自下而上、同标高按 X、Y 从小到大编号；再将各跨屋脊节点从左到右编号'+('，最后将其余梁上分点从左到右编号' if extra-ridges else '')+'；从 '+ordered[0]+' 起，数字逐次加 1，前缀和位数不变。'}
     def edge_key(e,order):
         a,b=[ns[n] for n in e['nodes']];lo,hi=sorted([a,b],key=lambda n:tuple(n[k] for k in 'zxy'))
         if order=='type-floor':return (['column','beam','truss','brace'].index(e['type']),hi['z'],lo['x'],lo['y'],hi['x'],hi['y'])
@@ -146,6 +149,7 @@ def numbering(model):
             'xyz':'构件按较低端的 X、Y、Z 从小到大，同端时按另一端的 X、Y、Z 从小到大（同高时以 X、Y 较小端作为排序起端）',
             'zxy':'构件按较低端的 Z、X、Y 从小到大，同端时按另一端的 Z、X、Y 从小到大（同高时以 X、Y 较小端作为排序起端）'}
     for order,label in labels.items():
+        if order=='chord-web' and not any(ns[e['nodes'][0]]['z']==ns[e['nodes'][1]]['z'] for e in model['elements']):label=label.replace('每节间依次编入下弦、上弦和斜杆（斜杆按下端 X 从小到大）','每节间将斜杆按下端 X 从小到大编号')
         if order=='axial-beam-column' and not axial_nodes:continue
         if order=='floor-bays' and (not column_nodes or len({n['y'] for n in ns.values()})>1):continue
         ordered=sorted(model['elements'],key=lambda e:edge_key(e,order));seq=sequence([e['id'] for e in ordered])

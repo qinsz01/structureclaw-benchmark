@@ -251,7 +251,7 @@ def model_notes(model,parts=False,density=False):
 def load_notes(cases,model=None):
     lines=[];seen_cases=[]
     labels={'fx':'Fx','fy':'Fy','fz':'Fz','mx':'Mx','my':'My','mz':'Mz','wx':'wx','wy':'wy','wz':'wz'}
-    for case in cases:
+    for case in sorted(cases,key=lambda c:(['D','Q','W'].index(c['id']) if c['id'] in ['D','Q','W'] else 3)):
         first_line=len(lines)
         kind={'dead':'恒载','live':'活载','wind':'风荷载','other':'其他荷载'}[case.get('type','other')]
         lines.append(f'工况 {case["id"]} 为{kind}工况。')
@@ -315,7 +315,7 @@ def zone_notes(rules,types=None,model=None):
     lines.append('构件自重显式计入 D，自动自重关闭。'+'；'.join(weights)+'。ρ 的单位为 kg/m³，A 为 m²'+('，L 为 m' if types&{'truss','brace'} else '')+'。')
     if project:
         e=rules['equipmentAction'];components='，'.join(k+' = '+number(e[v])+' kN' for k,v in [('Fx','fxKN'),('Fy','fyKN')] if e[v])
-        lines.append(f'主体另受独立的 {e["case"]} 工况设备力，位置 X = {number(e["positionX"])} m，{components}；按到相邻两个接口的线性距离权重分配，保持合力和一阶矩。')
+        lines.append(f'主体另受独立的 {e["case"]} 工况设备力，位置 X = {number(e["positionX"])} m，{components}；按线性距离权重分配给设备力位置两侧最近的两个传力节点（即上部支座对应的主体节点），保持合力和一阶矩。')
     else:
         a=rules['horizontalAction'];components='，'.join('总 '+k+' = '+number(a[v])+' kN' for k,v in [('Fx','fxKN'),('Fy','fyKN')] if a[v])
         lines.append(f'在 Z 最高的一组屋面节点上等分 W 工况水平力，{components}。')

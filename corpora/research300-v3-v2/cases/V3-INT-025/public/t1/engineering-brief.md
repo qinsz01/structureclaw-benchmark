@@ -34,13 +34,13 @@ Load case D is a dead-load case.
 
 Apply the following global concentrated load to the node on gridline 1 at Level 1: Fz = -10 kN.
 
-Load case W is a wind-load case.
-
-Apply the following global concentrated load to the node on gridline 1 at Level 1: Fx = 8 kN.
-
 Load case Q is a live-load case.
 
 Use the same applied loads as in case D.
+
+Load case W is a wind-load case.
+
+Apply the following global concentrated load to the node on gridline 1 at Level 1: Fx = 8 kN.
 
 Load combination SERVICE: 1.0D + 1.0Q.
 
