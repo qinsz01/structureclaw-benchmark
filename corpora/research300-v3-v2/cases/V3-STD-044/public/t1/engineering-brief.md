@@ -1,58 +1,58 @@
 ## Structure
 
-Level n denotes the nth storey columns from the bottom and the beams and nodes at their tops; the column bases are at Level 0.
+Level n denotes the nth story columns from the bottom and the beams and nodes at their tops; the column bases are at Level 0.
 
 Use SI units, with global Z upward and X and Y horizontal; lengths and elevations are in m. The structure lies in the X-Z plane.
 
-A 5-storey plane frame, with uniform storey height 3.2 m. In X: 1 spans of 5 m each, with gridlines 1~2 from left to right. The first gridlines are at X = 0 m and Y = 0 m; column bases are at elevation 0 m. Provide columns on every column line in each storey, and beams in X between adjacent grid intersections at every floor; provide no beams at the column bases.
+The structure is a 5-story plane frame with uniform story height 3.2 m. Provide a single 5 m span along X, with gridlines 1–2 from left to right. The first gridlines are at X = 0 m and Y = 0 m; column bases are at elevation 0 m. Provide columns on every column line in each story, and beams in X between adjacent grid intersections at every floor; provide no beams at the column bases.
 
-In span 1 from the left at Level 1, retain a node at 0.5 times the span length from the left column, dividing the beam continuously at that point.
+Retain a node at midspan of span 1 from the left at Level 1; the beam remains continuous at this node.
 
-In span 1 from the left at Level 2, retain a node at 0.5 times the span length from the left column, dividing the beam continuously at that point.
+Retain a node at midspan of span 1 from the left at Level 2; the beam remains continuous at this node.
 
-In span 1 from the left at Level 3, retain a node at 0.5 times the span length from the left column, dividing the beam continuously at that point.
+Retain a node at midspan of span 1 from the left at Level 3; the beam remains continuous at this node.
 
-In span 1 from the left at Level 4, retain a node at 0.5 times the span length from the left column, dividing the beam continuously at that point.
+Retain a node at midspan of span 1 from the left at Level 4; the beam remains continuous at this node.
 
-In span 1 from the left at Level 5, retain a node at 0.5 times the span length from the left column, dividing the beam continuously at that point.
+Retain a node at midspan of span 1 from the left at Level 5; the beam remains continuous at this node.
 
-Provide one truss member between the base intersection of gridlines 1 and the point at elevation 3.2 m, X = 2.5 m.
+Provide one truss member between the base node on gridline 1 and midspan of the Level 1 beam between gridlines 1–2.
 
-Provide one truss member between the base intersection of gridlines 2 and the point at elevation 3.2 m, X = 2.5 m.
+Provide one truss member between the base node on gridline 2 and midspan of the Level 1 beam between gridlines 1–2.
 
-Provide one truss member between the intersection of gridlines 1 at Level 1 and the point at elevation 6.4 m, X = 2.5 m.
+Provide one truss member between the node on gridline 1 at Level 1 and midspan of the Level 2 beam between gridlines 1–2.
 
-Provide one truss member between the intersection of gridlines 2 at Level 1 and the point at elevation 6.4 m, X = 2.5 m.
+Provide one truss member between the node on gridline 2 at Level 1 and midspan of the Level 2 beam between gridlines 1–2.
 
-Provide one truss member between the intersection of gridlines 1 at Level 2 and the point at elevation 9.6 m, X = 2.5 m.
+Provide one truss member between the node on gridline 1 at Level 2 and midspan of the Level 3 beam between gridlines 1–2.
 
-Provide one truss member between the intersection of gridlines 2 at Level 2 and the point at elevation 9.6 m, X = 2.5 m.
+Provide one truss member between the node on gridline 2 at Level 2 and midspan of the Level 3 beam between gridlines 1–2.
 
-Provide one truss member between the intersection of gridlines 1 at Level 3 and the point at elevation 12.8 m, X = 2.5 m.
+Provide one truss member between the node on gridline 1 at Level 3 and midspan of the Level 4 beam between gridlines 1–2.
 
-Provide one truss member between the intersection of gridlines 2 at Level 3 and the point at elevation 12.8 m, X = 2.5 m.
+Provide one truss member between the node on gridline 2 at Level 3 and midspan of the Level 4 beam between gridlines 1–2.
 
-Provide one truss member between the intersection of gridlines 1 at Level 4 and the point at elevation 16 m, X = 2.5 m.
+Provide one truss member between the node on gridline 1 at Level 4 and midspan of the Level 5 beam between gridlines 1–2.
 
-Provide one truss member between the intersection of gridlines 2 at Level 4 and the point at elevation 16 m, X = 2.5 m.
+Provide one truss member between the node on gridline 2 at Level 4 and midspan of the Level 5 beam between gridlines 1–2.
 
 Horizontal members are beams, vertical members are columns, and the remaining inclined members are truss members.
 
-The i-end of each beam is at the end with smaller X; The i-end of each column is at the lower end; The i-end of each truss member is at the lower end.
+The i-end of each beam is at the end with smaller X. The i-end of each column is at the lower end. The i-end of each truss member is at the lower end.
 
 Number column-line nodes by increasing elevation, X and Y, then number the remaining beam division points and cantilever tips in the same order; start at J001, increment by 1 and retain the prefix and digit count.
 
-Number members storey by storey from bottom to top; in each storey number columns from left to right, then proceed span by span from left to right, numbering each span's beam segments from left to right, then diagonals by increasing X of their lower ends; start at M001, increment by 1 and retain the prefix and digit count.
+Number members story by story from bottom to top; in each story number columns from left to right, then proceed span by span from left to right, numbering each span's beam segments from left to right, then diagonals by increasing X of their lower ends; start at M001, increment by 1 and retain the prefix and digit count.
 
 ## Materials and sections
 
-Assign material S and section C to corner column.
+Assign material S and section C to all columns.
 
-Assign material S and section B to all beam members.
+Assign material S and section B to all beams.
 
-Assign material S and section A to all truss member members.
+Assign material S and section A to all truss members.
 
-Material S is steel: Young's modulus E (MPa) = 206000; Poisson's ratio ν = 0.3; density ρ (kg/m³) = 7850.
+Material S is steel: E = 206000 MPa, ν = 0.3, ρ = 7850 kg/m³.
 
 Section B is rectangular, with width × depth = 160 × 480 mm.
 
@@ -72,19 +72,19 @@ Provide fixed supports at all base nodes.
 
 ## Loads and combinations
 
-Take gravitational acceleration as 9.80665 m/s². Calculate D and Q area loads using horizontal projected area, acting in global -Z; calculate W using the actual sloping area, acting along the upward surface normal. Clip load zones in the X direction.
+Take gravitational acceleration as 9.80665 m/s². D and Q are downward area loads per unit horizontal projected area (global -Z); W is an upward area load per unit horizontal area. Define the load zones by their X ranges.
 
 At each X/Y position, take the highest node as a roof node; on each line of constant Y, adjacent roof nodes support the two ends of a strip. Integrate the strip load with linear distance weights to the two ends, distributing it to the two nodes while preserving the resultant and first moment. Use this one-way floor model with loads lumped at nodes; do not perform plate or shell analysis.
 
 The strip width is 3.4 m.
 
-Load zone west zone: X from 0 m to 2.15 m, area pressures for D, Q and W are 1.1, 2.8, 0.45 kN/m², respectively.
+West zone (X = 0–2.15 m): D, Q and W area loads are 1.1, 2.8, 0.45 kN/m², respectively.
 
-Load zone east zone: X from 2.15 m to 5 m, area pressures for D, Q and W are 1.55, 4.2, 0.7 kN/m², respectively.
+East zone (X = 2.15–5 m): D, Q and W area loads are 1.55, 4.2, 0.7 kN/m², respectively.
 
 Include member self-weight explicitly in D and disable automatic self-weight. Apply beam and column self-weight as a uniform line load ρAg/1000 in global -Z; allocate half the axial-member self-weight ρALg/1000 to each end node. Use kg/m³ for ρ, m² for A and m for L.
 
-Distribute the W horizontal force equally among the roof nodes at the greatest Z, with total Fx = 8 kN and total Fy = 0 kN.
+Distribute the W horizontal force, totaling Fx = 8 kN, equally among the roof nodes at the highest elevation.
 
 Load combination SERVICE: 1.0D + 1.0Q.
 
@@ -93,8 +93,6 @@ Load combination WIND: 1.0D + 0.5Q + 1.0W.
 Load combination REVERSE: 1.0D + 0.25Q − 1.0W.
 
 Scenario relocated changes only Q: the boundary is X = 3.1 m, the west-to-east pressure ratio is 1.8, and the total live load remains 61.166 kN. Keep D, W, self-weight and all other inputs unchanged.
-
-Keep the total live load equal to its initial value when changing the load zones.
 
 ## Analysis
 

@@ -40,22 +40,28 @@ def public_contract(text):
 
 
 def parameter_notes(params):
+    params=deepcopy(params)
     labels={'numModes':'计算前 {} 阶振型','direction':'只计 {} 向','timeStep':'时间步长 {} s','duration':'计算时长 {} s','dampingRatio':'阻尼比 {}','groundMotionUnit':'地面加速度单位为 {}','monitorNodeIds':'监测节点为 {}','monitorElementIds':'监测构件为 {}','monitorSupportNodeIds':'监测支座节点为 {}','groundMotionFile':'地震波见 {}'}
     parts=[]
-    if 'analysisType' in params:parts.append({'modal':'模态分析','time_history':'时程分析','static':'静力分析'}[params['analysisType']])
+    if params.get('analysisType')=='time_history' and all(k in params for k in ['timeStep','duration','dampingRatio']):
+        parts.append('时程分析，时间步长 '+number(params.pop('timeStep'))+' s，计算时长 '+number(params.pop('duration'))+' s，阻尼比 '+number(params.pop('dampingRatio')))
+    elif 'analysisType' in params:parts.append({'modal':'模态分析','static':'静力分析'}[params['analysisType']])
     for k,v in params.items():
         if k=='analysisType':continue
         value=marks(v) if isinstance(v,list) else number(v) if isinstance(v,(int,float)) else str(v).upper() if k=='direction' else str(v)
         parts.append(labels[k].format(value))
-    return '，'.join(parts)+'。\n'
+    return '。'.join(parts)+'。\n'
 
 
 
 def prepare_task(task,case):
     task['instruction']=natural(task['instruction'])
+    task['instruction']=task['instruction'].replace('Q 的总量不变，仍需重新计算荷载分配和控制位置。','按新分区重新计算荷载分配和控制位置。')
     if task.get('interactionRule'):task['interactionRule']='只将本轮修改应用到上一轮确认的状态，其余输入保持不变。恢复初始值时以第1轮为准。'
     if task.get('loadInput'):task['loadInput']='按 engineering-brief.md 建立各工况荷载，面压按受荷宽度只换算一次。'
     if case['family']=='MM' and 'authoringBasis' in task:task['authoringBasis']=[['几何和支座见结构图，材料、截面、荷载与简化假定见 engineering-brief.md。']]
+    if case['level'] in ['L1','L2'] and 'authoringBasis' in task:
+        task['authoringBasis']=[row[:2]+['本题采用线弹性小位移杆系，连接和支座按本题说明；截面、连接简化及新增边界均为作者设定，不代表原工程设计结论。'] for row in task['authoringBasis']]
     return task
 
 
@@ -68,7 +74,7 @@ def localize_packet(folder,language):
             value=public_wording(natural(task[key]))
             task[key]=english(value) if language=='en' else value
     if 'authoringBasis' in task:
-        task['authoringBasis']=[[source_note(value,language) for value in row] for row in task['authoringBasis']]
+        task['authoringBasis']=[[(public_wording(source_note(value,language)) if language=='zh' else source_note(value,language)) for value in row] for row in task['authoringBasis']]
     replace(folder/'task.json',task)
     for path in sorted(folder.rglob('*')):
         if path.suffix in ['.md','.csv'] and path.name!='tool-contract.md':replace(path,render_text(path.read_text(),path.suffix,language))

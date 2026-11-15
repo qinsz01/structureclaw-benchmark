@@ -25,7 +25,7 @@ L3 static delivery format:
 "relativeChangeWhenRequested":{"uz":value,"lateral":value,"force":value}}
 ```
 
-If only current is present, report current only, without relative changes. For two scenarios, relative change is `(abs(relocated)-abs(baseline))/abs(baseline)`, dimensionless. Each scenario must cover all three combinations. uz is the signed greatest absolute vertical displacement over all analysis nodes; lateral is the maximum sqrt(ux²+uy²) over all nodes, nonnegative; force is the signed greatest absolute M2/M3 at both ends of every beam and column (M2 only in two dimensions), or N for axial-only models; do not mix units.
+If only current is present, report current only, without relative changes. For two scenarios, relative change is `(abs(relocated)-abs(baseline))/abs(baseline)`, dimensionless. Each scenario must cover all three combinations. `uz` is the signed greatest absolute vertical displacement over all analysis nodes; lateral is the maximum sqrt(ux²+uy²) over all nodes, nonnegative; force is the signed greatest absolute M2/M3 at both ends of every beam and column (M2 only in two dimensions), or N for axial-only models; do not mix units.
 
 Metric structure: `{"value":value,"unit":"m" or "kN.m" or "kN","selection":{"kind":"combination","id":"..."},"governingJoint":"J..."}`; for member metrics use `governingMember`, `positionM`, `side`, `component` (N/M2/M3). End-section position is distance along the given member from i to j; use side=right at i and side=left at j. Any actual co-governing location is acceptable.
 
@@ -41,6 +41,6 @@ L4 delivery format:
 "values":[{"upperSupport":"S0","primaryJoint":"J...","fx":value,"fz":value}]}]}
 ```
 
-One-way transfer requires actual solver evidence for upper D/Q/W basic cases and all three primary combinations. transfers covers three basic cases times four interfaces, with upper global support reactions in kN. For rigid integration, jobIdsByModel uses only `combined` for all three combinations; transfers covers three combinations times four interfaces and reports `ux`/`uz` in m. The choice, all constraints, volume, governing values and identities, interface transfer or compatibility values and actual inputs are checked independently. A correct design label or coincidentally matching values cannot replace actual modeling evidence.
+One-way transfer requires actual solver evidence for upper D/Q/W basic cases and all three primary combinations. The transfers array covers three basic cases times four interfaces, with upper global support reactions in kN. For rigid integration, jobIdsByModel uses only `combined` for all three combinations; transfers covers three combinations times four interfaces and reports `ux`/`uz` in m. The choice, all constraints, volume, governing values and identities, interface transfer or compatibility values and actual inputs are checked independently. A correct design label or coincidentally matching values cannot replace actual modeling evidence.
 
 Later turns provide changes only. Retain all inputs not revoked; restoring only the initial Q does not restore D or remove added equipment. Do not inspect other tasks, unreleased turns or private references. Evaluation returns no scores or correction advice to the candidate.

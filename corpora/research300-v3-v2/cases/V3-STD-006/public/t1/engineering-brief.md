@@ -4,17 +4,19 @@ Use SI units, with global Z upward and X and Y horizontal; lengths and elevation
 
 A 4 m cantilever along X, divided into 2 equal segments; the left end is at X = 0 m, Y = 0 m, elevation 0 m. Retain a node at every division point, with one beam segment between adjacent nodes.
 
-All members are of type beam.
+All members are beams.
 
 The i-end of each beam is at the left end.
 
-Label the node at the left support as J001; Label the node at the right cantilever tip as J002; Label the left half of the beam as M001; Label the right half of the beam as M002.
+Number support and cantilever-tip nodes from left to right, followed by the remaining beam division points from left to right; start at J001, increment by 1 and retain the prefix and digit count.
+
+The left half of the beam is M001; the right half of the beam is M002.
 
 ## Materials and sections
 
-Assign material S and section B to all beam members.
+Assign material S and section B to all beams.
 
-Material S is steel: Young's modulus E (MPa) = 206000; Poisson's ratio ν = 0.3.
+Material S is steel: E = 206000 MPa, ν = 0.3.
 
 Section B is rectangular, with width × depth = 160 × 280 mm.
 
@@ -24,21 +26,21 @@ Restrain uy, rx and rz at every node; apply the in-plane restraints specified be
 
 Beam-end connections are rigid unless releases are specified.
 
-Provide fixed supports at node J001.
+Provide fixed supports at the left support.
 
 ## Loads and combinations
 
 Load case D is a dead-load case.
 
-Apply a uniform line load to all beam members, in the global coordinate system: wz = -10 kN/m.
+Apply the following global uniform line load to all beams: wz = -10 kN/m.
 
 Load case Q is a live-load case.
 
-Apply a concentrated load to the midspan node, in the global coordinate system: Fz = -12 kN.
+Apply the following global concentrated load at mid-length: Fz = -12 kN.
 
 Load case W is a wind-load case.
 
-Apply a concentrated load to the midspan node, in the global coordinate system: Fx = 4 kN, Fz = 3 kN.
+Apply the following global concentrated load at mid-length: Fx = 4 kN, Fz = 3 kN.
 
 Load combination SERVICE: 1.0D + 1.0Q.
 

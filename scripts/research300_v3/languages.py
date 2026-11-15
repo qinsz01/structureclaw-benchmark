@@ -46,7 +46,7 @@ j 节点\tj node
 总荷载\ttotal load
 西区\twest zone
 东区\teast zone
-所有杆件均为{0}\tAll members are of type {0}
+所有杆件均为{0}\tAll members are {0}s
 采用 SI 单位制，全局 Z 轴向上，X、Y 轴为水平方向；{0}长度及标高以 m 为单位\tUse SI units, with global Z upward and X and Y horizontal; {0}lengths and elevations are in m
 采用 SI 单位制，全局 Z 轴向上，X、Y 轴为水平方向；长度及标高以 m 为单位\tUse SI units, with global Z upward and X and Y horizontal; lengths and elevations are in m
 图中\tdrawing\x20
@@ -57,8 +57,8 @@ j 节点\tj node
 水平杆件为梁，其余杆件为桁架杆\tHorizontal members are beams; all other members are truss members
 从最低标高起的竖杆为柱，其余杆件为桁架杆\tVertical members starting at the lowest elevation are columns; all other members are truss members
 水平杆件为梁，竖直杆件为柱，其余斜杆为桁架杆\tHorizontal members are beams, vertical members are columns, and the remaining inclined members are truss members
-第 n 层指自下而上第 n 层柱及其顶部的梁和节点，柱底为第 0 层\tLevel n denotes the nth storey columns from the bottom and the beams and nodes at their tops; the column bases are at Level 0
-第 n 层指自下而上第 n 个层间及其顶部的杆件和节点，最低层底为第 0 层\tLevel n denotes the nth storey from the bottom and the members and nodes at its top; the lowest storey starts at Level 0
+第 n 层指自下而上第 n 层柱及其顶部的梁和节点，柱底为第 0 层\tLevel n denotes the nth story columns from the bottom and the beams and nodes at their tops; the column bases are at Level 0
+第 n 层指自下而上第 n 个层间及其顶部的杆件和节点，最低层底为第 0 层\tLevel n denotes the nth story from the bottom and the members and nodes at its top; the lowest story starts at Level 0
 {0}采用材料 {1}、截面 {2}\tAssign material {1} and section {2} to {0}
 材料 {0} 为{1}，{2}\tMaterial {0} is {1}: {2}
 钢材\tsteel
@@ -66,10 +66,10 @@ j 节点\tj node
 弹性材料\telastic material
 {0}钢材\t{0} steel
 {0}混凝土\t{0} concrete
-弹性模量 E（MPa） = {0}\tYoung's modulus E (MPa) = {0}
-剪切模量 G（MPa） = {0}\tshear modulus G (MPa) = {0}
-泊松比 ν = {0}\tPoisson's ratio ν = {0}
-密度 ρ（kg/m³） = {0}\tdensity ρ (kg/m³) = {0}
+弹性模量 E（MPa） = {0}\tE = {0} MPa
+剪切模量 G（MPa） = {0}\tG = {0} MPa
+泊松比 ν = {0}\tν = {0}
+密度 ρ（kg/m³） = {0}\tρ = {0} kg/m³
 截面 {0} 为矩形，宽 × 高为 {1}\tSection {0} is rectangular, with width × depth = {1}
 截面{0}为矩形，宽 × 高为 {1}\tSection {0} is rectangular, with width × depth = {1}
 截面 {0} 按 {1} 矩形取值，惯性矩取矩形截面值的 {2} 倍\tSection {0} has the properties of a {1} rectangle, with both second moments of area multiplied by {2}
@@ -109,7 +109,7 @@ j 节点\tj node
 风荷载\twind-load
 其他荷载\tother-load
 {0} 的支座位移为 {1}\tThe prescribed support displacement at {0} is {1}
-在{0}上作用{1}坐标系下的{2}：{3}\tApply a {2} to {0}, in the {1} coordinate system: {3}
+在{0}上作用{1}坐标系下的{2}：{3}\tApply the following {1} {2} to {0}: {3}
 全局\tglobal
 局部\tlocal
 均布线荷载\tuniform line load
@@ -124,9 +124,9 @@ D、Q 的面荷载按水平投影面积计算，方向为全局 -Z；W 按实际
 这是集中到节点的单向楼盖模型，不作板壳分析\tUse this one-way floor model with loads lumped at nodes; do not perform plate or shell analysis
 条带宽度为 {0} m\tThe strip width is {0} m
 平面 Y 向两边界分别为 {0} m；相邻 Y 线的中点为条带分界\tThe two plan boundaries in Y are {0} m; strip boundaries lie midway between adjacent Y lines
-分区 {0}：X 从 {1} m 到 {2} m，{3}\tLoad zone {0}: X from {1} m to {2} m, {3}
-{0}：X 从 {1} m 到 {2} m，宽度为 {3} m，{4}\t{0}: X from {1} m to {2} m, width {3} m, {4}
-D、Q、W 的面压分别为 {0} kN/m²\tarea pressures for D, Q and W are {0} kN/m², respectively
+分区 {0}：X 从 {1} m 到 {2} m，{3}\t{0} (X = {1}–{2} m): {3}
+{0}：X 从 {1} m 到 {2} m，宽度为 {3} m，{4}\t{0} (X = {1}–{2} m; tributary width {3} m in Y): {4}
+D、Q、W 的面压分别为 {0} kN/m²\tD, Q and W area loads are {0} kN/m², respectively
 构件自重显式计入 D，自动自重关闭\tInclude member self-weight explicitly in D and disable automatic self-weight
 梁柱自重为沿全局 -Z 的均布线荷载 ρAg/1000；轴力杆的自重 ρALg/1000 由两端节点各承担一半\tApply beam and column self-weight as a uniform line load ρAg/1000 in global -Z; allocate half the axial-member self-weight ρALg/1000 to each end node
 ρ 的单位为 kg/m³，A 为 m²，L 为 m\tUse kg/m³ for ρ, m² for A and m for L
@@ -138,23 +138,23 @@ D、W、自重和其余输入不变\tKeep D, W, self-weight and all other inputs
 质量由 D + {0}×Q 的重力荷载除以 g 计算，仅用于 X 向运动\tCalculate mass as the gravity load D + {0}×Q divided by g, for motion in X only
 梁柱自重产生的质量按两端各一半分配；X 向固定节点不计入参与质量，不再由材料密度自动生成质量\tAllocate half the mass from beam and column self-weight to each end; exclude nodes restrained in X from the participating mass, and do not generate additional mass automatically from material density
 模态分析，计算前 {0} 阶振型，只计 {1} 向\tPerform modal analysis for the first {0} modes, in the {1} direction only
-时程分析\tPerform time-history analysis
+时程分析\tPerform a time-history analysis
 时间步长 {0} s\ttime step {0} s
 计算时长 {0} s\tduration {0} s
 阻尼比 {0}\tdamping ratio {0}
 只计 {0} 向\tinclude only the {0} direction
-地面加速度单位为 {0}\tground acceleration unit {0}
-监测节点为 {0}\tmonitor nodes {0}
-监测构件为 {0}\tmonitor members {0}
-监测支座节点为 {0}\tmonitor support nodes {0}
-地震波见 {0}\tground motion is given in {0}
+地面加速度单位为 {0}\tGround acceleration is in {0}
+监测节点为 {0}\tMonitor nodes {0}
+监测构件为 {0}\tMonitor members {0}
+监测支座节点为 {0}\tMonitor support nodes {0}
+地震波见 {0}\tGround motion is provided in {0}
 按 task.json 指定的字段、位置和工况提交结果，保留正负号，注明单位和求解作业编号（jobId）\tSubmit the fields, locations and load selections specified in task.json, retaining signs and stating units and solver job IDs (jobId)
 同时报告所要求模态的振型\tAlso report the requested mode shapes
 报告参与质量总量\tReport the total participating mass
 对各方案报告全结构的位移、内力控制指标及控制位置；要求比较时报告相对变化\tFor each scenario, report the governing displacement and internal-force metrics over the whole structure and their locations; report relative changes where requested
 报告最终设计、可行性、总体积、控制指标及位置、接口传力或位移和各模型的求解记录；各项限值见 task.json\tReport the final design, feasibility, total volume, governing metrics and locations, interface forces or displacements, and solver records for each model; limits are specified in task.json
 其余输入保持不变\tKeep all other inputs unchanged
-根据图表和建模约定建立模型，完成指定分析\tBuild the model from the supplied material and modeling conventions, and perform the specified analysis
+根据图表和建模约定建立模型，完成指定分析\tBuild the model from the supplied information and perform the specified analysis
 报告结果时保留正负号，写明单位和求解作业编号（jobId）\tRetain signs in the results, and state units and solver job IDs (jobId)
 按本轮资料建立框架，用指定的商业引擎计算要求的响应，保留正负号，并按要求提交结构化结果\tBuild the frame from this turn's data, calculate the requested signed responses using the specified commercial engine, and submit the required structured results
 根据首轮资料建立模型，按规定换算荷载，完成 task.json 中的设计和分析要求\tBuild the model from the first-turn data, convert loads as specified, and complete the design and analysis requirements in task.json
@@ -166,7 +166,7 @@ Q 的总量不变，仍需重新计算荷载分配和控制位置\tThe total Q i
 恢复初始值时以第 1 轮为准\tUse turn 1 when restoring initial values
 按 engineering-brief.md 建立各工况荷载，面压按受荷宽度只换算一次\tEstablish each load case from engineering-brief.md, converting area pressure using the tributary width exactly once
 几何和支座见结构图，材料、截面、荷载与简化假定见 engineering-brief.md\tGeometry and supports are shown in the structural drawings; materials, sections, loads and simplifying assumptions are specified in engineering-brief.md
-本轮只查询结果，沿用上一轮的求解作业，按答题卡报告本轮要求的结果\tThis turn requests results only; reuse the previous solver jobs and report the results requested by the answer card
+本轮只查询结果，沿用上一轮的求解作业，按答题卡报告本轮要求的结果\tThis turn requests results only; reuse the previous solver jobs and report the results requested by the task.json
 将 {0} 工况中的外加荷载乘以 {1}，支座位移不变\tMultiply the applied loads in case {0} by {1}, keeping prescribed support displacements unchanged
 将 {0} 工况恢复为第 {1} 轮的荷载\tRestore load case {0} to its turn-{1} loads
 将截面 {0} 的各项截面性质乘以 {1}\tMultiply all properties of section {0} by {1}
@@ -201,12 +201,15 @@ def rules():
 class Phrase:
     def __init__(self,zh,en,children=()):self.zh,self.en,self.children=zh,en,children
     def render(self,language,leaves=None):
+        text=self._render(language,leaves)
+        return polish(text) if language=='en' else text
+    def _render(self,language,leaves=None):
         if not self.children:
             if leaves is not None and not HAN.search(self.zh) and self.zh:
                 key=leaves.setdefault(self.zh,'v'+str(len(leaves)));return '⟪'+key+'⟫'
             return self.en if language=='en' else self.zh
         template=self.en if language=='en' else self.zh
-        return re.sub(r'\{(\d+)\}',lambda m:self.children[int(m[1])].render(language,leaves),template)
+        return re.sub(r'\{(\d+)\}',lambda m:self.children[int(m[1])]._render(language,leaves),template)
     def recover(self,text):
         leaves={};pattern=self.render('en',leaves);zh=self.render('zh',leaves)
         seen=set()
@@ -218,7 +221,8 @@ class Phrase:
         pattern=''.join(capture(re.fullmatch(r'⟪(v\d+)⟫',part)) if part.startswith('⟪') else re.escape(part) for part in parts)
         match=re.fullmatch(pattern,text)
         if match is None:raise ValueError('English text does not match its engineering template')
-        return re.sub(r'⟪v(\d+)⟫',lambda m:match['v'+m[1]],zh)
+        originals={v:k for k,v in leaves.items()}
+        return re.sub(r'⟪v(\d+)⟫',lambda m:match['v'+m[1]].replace('–','~') if '~' in originals['v'+m[1]] else match['v'+m[1]],zh)
 
 
 @lru_cache(32768)
@@ -248,7 +252,16 @@ def derive(text):
         match=pattern.fullmatch(text)
         if not match:continue
         values=list(match.groupdict().values())
-        if any(word in template and any(word in v for v in values) for word in ['采用材料','记为']):continue
+        if template=='第 {0} 层第 {1} 跨{2}方向的{3}' and (not all(v.isdigit() for v in values[:2]) or values[2] not in ['右上','左上'] or values[3] not in ['梁','柱','桁架杆','斜撑']):continue
+        if template=='{0} 跨，每跨 {1} m' and not all(re.fullmatch(r'[+\-0-9.e]+',v) for v in values):continue
+        kind_index={'{0} 层全部{1}':1,'{0} 层 {1} 向{2}':2,'{0} 向{1}':1,'上端 Z = {0} m 的全部{1}':1}.get(template)
+        if kind_index is not None and values[kind_index] not in ['梁','柱','桁架杆','斜撑']:continue
+        if template.startswith('沿 1 轴布置单柱') and values[3]=='1':result=result.replace('{3} segments of heights {4} m, respectively','{3} segment of height {4} m')
+        if template=='{0} 层 {1} 轴柱' and '/' not in values[1]:result=result.replace('gridlines','gridline')
+        if template in ['节点 {0}','构件 {0}'] and '、' in values[0]:result=result.replace('node ','nodes ').replace('member ','members ')
+        if template in ['除{0}以外的{1}','除{0}外的{1}'] and any(s in values[0] for s in ['、','及']):result=result.replace('except {0}','except ({0})').replace('excluding {0}','excluding ({0})')
+        if template in ['监测节点为 {0}','监测构件为 {0}','监测支座节点为 {0}'] and '、' not in values[0]:result=result.replace('nodes ','node ').replace('members ','member ')
+        if any(word in v for v in values for word in ['采用材料','记为']):continue
         try:
             children=[derive(match['v'+str(i)]) for i in range(len(values))]
             if children:return Phrase(template,result,children)
@@ -257,7 +270,12 @@ def derive(text):
         except ValueError:continue
     for a,b in [('；','; '),('，','; ' if '记为' in text else ', '),('、',', '),('及',' and ')]:
         if a in text:
-            parts=text.split(a);return Phrase(a.join('{'+str(i)+'}' for i in range(len(parts))),b.join('{'+str(i)+'}' for i in range(len(parts))),[derive(p) for p in parts])
+            parts=text.split(a);children=[derive(p) for p in parts]
+            if a in ['、','及'] and any(',' in child._render('en') for child in children):b='; '
+            slots=['{'+str(i)+'}' for i in range(len(parts))]
+            en=b.join(slots)
+            if a=='、' and b==', ':en=', '.join(slots[:-1])+(' and ' if len(slots)==2 else ', and ')+slots[-1]
+            return Phrase(a.join(slots),en,children)
     raise ValueError('Missing English template: '+repr(text))
 
 
@@ -275,9 +293,9 @@ X 较小端\tthe end with smaller X
 以下构件的 i 端与默认方向相反：{0}\tReverse the default i-end direction for these members: {0}
 节点位置和支座见 nodes.csv，构件连接及 i、j 端见 members.csv\tNode positions and supports are given in nodes.csv; member connectivity and i- and j-ends are given in members.csv
 两表的“所属”区分各子结构\tThe Substructure column in both schedules distinguishes the substructures
-楼层 {0} 的起始标高为 {1} m，层高为 {2} m\tStorey {0} starts at elevation {1} m and has height {2} m
-{0}节点记为 {1}\tLabel the node at {0} as {1}
-{0}记为 {1}\tLabel {0} as {1}
+楼层 {0} 的起始标高为 {1} m，层高为 {2} m\tStory {0} starts at elevation {1} m and has height {2} m
+{0}节点记为 {1}\tThe node at {0} is {1}
+{0}记为 {1}\t{0} is {1}
 节点 {0}\tnode {0}
 构件 {0}\tmember {0}
 柱底 {0} 轴交点\tthe base intersection of gridlines {0}
@@ -307,14 +325,14 @@ X = {0} m、Y = {1} m、标高 {2} m 处\tthe point at X = {0} m, Y = {1} m, ele
 {0}至{1}之间的梁段\tthe beam segment between {0} and {1}
 {0}与{1}之间的{2}\tthe {2} between {0} and {1}
 从{0}到{1}的{2}\tthe {2} from {0} to {1}
-{0} 层全部{1}\tall {1} members at Level {0}
-{0} 层 {1} 向{2}\t{1}-direction {2} members at Level {0}
-全部{0}\tall {0} members
+{0} 层全部{1}\tall {1}s at Level {0}
+{0} 层 {1} 向{2}\tthe Level {0} {1}-direction {2}s
+全部{0}\tall {0}s
 除{0}以外的{1}\t{1} except {0}
 除{0}外的{1}\t{1} excluding {0}
-{0} 范围内的{1}\t{1} members within {0}
+{0} 范围内的{1}\t{1}s within {0}
 {0}向梁\t{0}-direction beams
-{0} 向{1}\t{0}-direction {1} members
+{0} 向{1}\t{0}-direction {1}s
 边柱（不含角柱）\tedge columns excluding corner columns
 外侧{0} 向梁\touter {0}-direction beams
 内侧{0} 向梁\tinner {0}-direction beams
@@ -331,21 +349,21 @@ X = {0} m、Y = {1} m、标高 {2} m 处\tthe point at X = {0} m, Y = {1} m, ele
 每跨 {0} 等分\tdivide each span into {0} equal segments
 各分点保留节点，相邻节点之间为一段梁\tRetain a node at every division point, with one beam segment between adjacent nodes
 相邻节点之间为一段梁\tProvide one beam segment between adjacent nodes
-{0} 层平面框架，{1}\tA {0}-storey plane frame, {1}
-{0} 层空间框架，{1}\tA {0}-storey space frame, {1}
-层高均为 {0} m\twith uniform storey height {0} m
-层高为 {0} m\twith storey height {0} m
-层高自下而上为 {0} m\twith storey heights {0} m from bottom to top
-层高依次为 {0} m\twith storey heights {0} m in order
-X 向{0}，轴号从左至右为 {1}\tIn X: {0}, with gridlines {1} from left to right
-X 向{0}，轴号为 {1}\tIn X: {0}, with gridlines {1}
-Y 向{0}，轴号依次为 {1}\tIn Y: {0}, with gridlines {1} in order
-Y 向{0}，轴号为 {1}\tIn Y: {0}, with gridlines {1}
+{0} 层平面框架，{1}\tThe structure is a {0}-story plane frame {1}
+{0} 层空间框架，{1}\tThe structure is a {0}-story space frame {1}
+层高均为 {0} m\twith uniform story height {0} m
+层高为 {0} m\twith story height {0} m
+层高自下而上为 {0} m\twith story heights {0} m from bottom to top
+层高依次为 {0} m\twith story heights {0} m in order
+X 向{0}，轴号从左至右为 {1}\tProvide {0} along X, with gridlines {1} from left to right
+X 向{0}，轴号为 {1}\tProvide {0} along X, with gridlines {1}
+Y 向{0}，轴号依次为 {1}\tProvide {0} along Y, with gridlines {1}
+Y 向{0}，轴号为 {1}\tProvide {0} along Y, with gridlines {1}
 起始轴线 X = {0} m、Y = {1} m，柱底标高 {2} m\tThe first gridlines are at X = {0} m and Y = {1} m; column bases are at elevation {2} m
-每条柱线上逐层设柱，各楼层相邻轴网交点之间沿 X、Y 方向设梁，柱底不设梁\tProvide columns on every column line in each storey, and beams in X and Y between adjacent grid intersections at every floor; provide no beams at the column bases
-每条柱线上逐层设柱，各楼层相邻轴网交点之间沿 X 方向设梁，柱底不设梁\tProvide columns on every column line in each storey, and beams in X between adjacent grid intersections at every floor; provide no beams at the column bases
-每条保留的柱线逐层设柱，同层相邻轴网交点之间设梁，柱底不设梁\tProvide columns on each retained column line in every storey, and beams between adjacent grid intersections at each level; provide no beams at the column bases
-{0} 层的轴网范围为 {1} 轴；其余标高处覆盖全部轴网\tAt Level {0}, retain gridlines {1}; use the full grid at all other elevations
+每条柱线上逐层设柱，各楼层相邻轴网交点之间沿 X、Y 方向设梁，柱底不设梁\tProvide columns on every column line in each story, and beams in X and Y between adjacent grid intersections at every floor; provide no beams at the column bases
+每条柱线上逐层设柱，各楼层相邻轴网交点之间沿 X 方向设梁，柱底不设梁\tProvide columns on every column line in each story, and beams in X between adjacent grid intersections at every floor; provide no beams at the column bases
+每条保留的柱线逐层设柱，同层相邻轴网交点之间设梁，柱底不设梁\tProvide columns on each retained column line in every story, and beams between adjacent grid intersections at each level; provide no beams at the column bases
+{0} 层的轴网范围为 {1} 轴；其余标高处覆盖全部轴网\tAt Level {0}, retain gridlines {1}; use the full grid at all other levels
 第 {0} 层左起第 {1} 跨梁在距左柱 {2} 倍跨长处保留一个节点，梁在此连续分段\tIn span {1} from the left at Level {0}, retain a node at {2} times the span length from the left column, dividing the beam continuously at that point
 屋面最右端梁向右悬挑 {0} m，悬挑端保留节点\tExtend the rightmost roof beam {0} m to the right as a cantilever, retaining a node at the tip
 在{0}与{1}之间设一根{2}\tProvide one {2} between {0} and {1}
@@ -365,23 +383,23 @@ Y 向{0}，轴号为 {1}\tIn Y: {0}, with gridlines {1}
 先对柱线上的节点按标高、X、Y 从小到大编号，再对其余梁内分点及悬挑端点按标高、X、Y 从小到大编号；从 {0} 起，数字逐次加 1，前缀和位数不变\tNumber column-line nodes by increasing elevation, X and Y, then number the remaining beam division points and cantilever tips in the same order; start at {0}, increment by 1 and retain the prefix and digit count
 先将柱线节点按标高自下而上、同标高按 X、Y 从小到大编号；再将各跨屋脊节点从左到右编号，最后将其余梁上分点从左到右编号；从 {0} 起，数字逐次加 1，前缀和位数不变\tNumber column-line nodes by increasing elevation, then X and Y; next number the ridge nodes from left to right, then the remaining beam division points from left to right; start at {0}, increment by 1 and retain the prefix and digit count
 {0}，依次编号为 {1} 起，数字逐次加 1，前缀和位数不变\t{0}; start at {1}, increment by 1 and retain the prefix and digit count
-构件先柱、再梁{0}；各类按楼层自下而上，同层按起端 X、Y 及终端 X、Y 从小到大（起端取标高、X、Y 较小端）\tNumber columns first, then beams{0}; within each type, order by storey from bottom to top, then by starting-end X and Y and finishing-end X and Y (take the end with smaller elevation, X and Y as the starting end)
+构件先柱、再梁{0}；各类按楼层自下而上，同层按起端 X、Y 及终端 X、Y 从小到大（起端取标高、X、Y 较小端）\tNumber columns first, then beams{0}; within each type, order by story from bottom to top, then by starting-end X and Y and finishing-end X and Y (take the end with smaller elevation, X and Y as the starting end)
 、再桁架杆及斜撑\t, then truss members and braces
 、再桁架杆\t, then truss members
-构件先柱、再梁；各类按楼层自下而上，同层按起端 X、Y 及终端 X、Y 从小到大（起端取标高、X、Y 较小端）\tNumber columns first, then beams; within each type, order by storey from bottom to top, then by starting-end X and Y and finishing-end X and Y (take the end with smaller elevation, X and Y as the starting end)
+构件先柱、再梁；各类按楼层自下而上，同层按起端 X、Y 及终端 X、Y 从小到大（起端取标高、X、Y 较小端）\tNumber columns first, then beams; within each type, order by story from bottom to top, then by starting-end X and Y and finishing-end X and Y (take the end with smaller elevation, X and Y as the starting end)
 先编轴力杆：竖杆从左到右，其余按节间从左到右，每节间先下弦、再上弦、再斜杆；再按原轴力杆节间从左到右编梁，每节间先下弦、再上弦，各弦梁段从左到右；最后柱从左到右\tNumber axial members first: verticals from left to right, then the other members panel by panel from left to right, with lower chord, upper chord and diagonals in that order; next number beams by the original axial-member panels from left to right, lower chord before upper chord and each chord's beam segments from left to right; finally number columns from left to right
-构件逐层自下而上编号；每层先将柱从左到右编号，再按跨从左到右，每跨先将梁段从左到右编号{0}\tNumber members storey by storey from bottom to top; in each storey number columns from left to right, then proceed span by span from left to right, numbering each span's beam segments from left to right{0}
-构件逐层自下而上编号；每层先将柱从左到右编号，再按跨从左到右，每跨先将梁段从左到右编号\tNumber members storey by storey from bottom to top; in each storey number columns from left to right, then proceed span by span from left to right, numbering each span's beam segments from left to right
+构件逐层自下而上编号；每层先将柱从左到右编号，再按跨从左到右，每跨先将梁段从左到右编号{0}\tNumber members story by story from bottom to top; in each story number columns from left to right, then proceed span by span from left to right, numbering each span's beam segments from left to right{0}
+构件逐层自下而上编号；每层先将柱从左到右编号，再按跨从左到右，每跨先将梁段从左到右编号\tNumber members story by story from bottom to top; in each story number columns from left to right, then proceed span by span from left to right, numbering each span's beam segments from left to right
 ，再将斜杆按下端 X 从小到大编号\t, then diagonals by increasing X of their lower ends
-构件按所在楼层自下而上；每层先柱、再梁{0}，同类按低端 X、Y 及高端 X、Y 从小到大（同高时以 X、Y 较小端为排序起端）\tNumber members by storey from bottom to top; within each storey number columns, then beams{0}, and within each type by lower-end X and Y, then upper-end X and Y (for equal elevations, use the end with smaller X and Y as the starting end)
-构件按所在楼层自下而上；每层按 X、Y 从小到大遍历轴网交点，在每处依次编入下方柱、通向 X 正向的梁、通向 Y 正向的梁\tNumber members by storey from bottom to top; within each storey visit grid intersections in increasing X and Y, numbering the column below, the beam toward positive X and the beam toward positive Y at each intersection
+构件按所在楼层自下而上；每层先柱、再梁{0}，同类按低端 X、Y 及高端 X、Y 从小到大（同高时以 X、Y 较小端为排序起端）\tNumber members by story from bottom to top; within each story number columns, then beams{0}, and within each type by lower-end X and Y, then upper-end X and Y (for equal elevations, use the end with smaller X and Y as the starting end)
+构件按所在楼层自下而上；每层按 X、Y 从小到大遍历轴网交点，在每处依次编入下方柱、通向 X 正向的梁、通向 Y 正向的梁\tNumber members by story from bottom to top; within each story visit grid intersections in increasing X and Y, numbering the column below, the beam toward positive X and the beam toward positive Y at each intersection
 先按 X 从小到大编入所有竖杆，再按节间从左到右，每节间依次编入下弦、上弦{0}\tNumber all verticals by increasing X, then proceed panel by panel from left to right, numbering the lower chord, upper chord{0} in each panel
 和斜杆（斜杆按下端 X 从小到大）\t and diagonals (by increasing X of their lower ends)
 构件按较低端的 {0} 从小到大，同端时按另一端的 {1} 从小到大（同高时以 X、Y 较小端作为排序起端）\tNumber members by increasing {0} of the lower end, then {1} of the other end (for equal elevations, start at the end with smaller X and Y)
 四个跨端节点从左到右记为 S0、S1、S2、S3；跨号从 0 起，各跨的三个四等分点从左到右记为 U跨号-1、U跨号-2、U跨号-3\tLabel the four span-end nodes S0, S1, S2 and S3 from left to right; number spans from 0, and label the three quarter points in each span U{span}-1, U{span}-2 and U{span}-3 from left to right
 每跨的四段梁从左到右记为 U跨号-0 至 U跨号-3\tLabel the four beam segments in each span U{span}-0 through U{span}-3 from left to right
 平面三个角点按左下、右下、上方依次称 A、B、C；节点按标高自下而上，每层按 A、B、C 顺序，从 {0} 起连续编号，数字位数不变\tCall the lower-left, lower-right and upper plan corners A, B and C; number nodes by elevation from bottom to top and in A, B, C order at each level, consecutively from {0}, retaining the digit count
-构件逐层自下而上编号；每层按 A~B、B~C、C~A 侧面顺序，各面依次编入上边水平杆、前一角点竖杆、由前一角点下端至后一角点上端的斜杆{0}；从 {1} 起连续编号，数字位数不变\tNumber members by storey from bottom to top, visiting sides A~B, B~C and C~A in each storey; on each side number the top horizontal member, the vertical at the first corner, and the diagonal from the first corner's lower end to the second corner's upper end{0}; start at {1} and retain the digit count
+构件逐层自下而上编号；每层按 A~B、B~C、C~A 侧面顺序，各面依次编入上边水平杆、前一角点竖杆、由前一角点下端至后一角点上端的斜杆{0}；从 {1} 起连续编号，数字位数不变\tNumber members by story from bottom to top, visiting sides A~B, B~C and C~A in each story; on each side number the top horizontal member, the vertical at the first corner, and the diagonal from the first corner's lower end to the second corner's upper end{0}; start at {1} and retain the digit count
 、另一根交叉斜杆\t, then the other crossing diagonal
 节点编号为 n{X轴序}-{Y轴序}-{层号}；X、Y 轴序均从 0 起，层号在柱底为 0，向上逐层加 1\tUse node IDs n{Xindex}-{Yindex}-{level}; X and Y indices start at 0, and levels start at 0 at the column bases and increase by 1 upward
 构件编号中，c、x、y 分别表示柱、X 向梁、Y 向梁，后接较小轴序端的 X轴序-Y轴序-层号；柱取上端层号，轴序与节点编号相同\tUse member ID prefixes c, x and y for columns, X-direction beams and Y-direction beams, followed by Xindex-Yindex-level of the end with smaller grid indices; use the upper-end level for columns and the same grid indices as the node IDs
@@ -389,7 +407,7 @@ Y 向{0}，轴号为 {1}\tIn Y: {0}, with gridlines {1}
 各层标高见立面图\tLevel elevations are shown in the elevations
 第 {0} 层的 {1} 工况楼面面压为 {2} kN/m²，沿全局 -Z 作用，只分配给 X 向梁；受荷宽度为相邻保留 Y 向跨宽的一半之和\tAt Level {0}, the floor pressure in case {1} is {2} kN/m² in global -Z, distributed only to X-direction beams; the tributary width is the sum of half the adjacent retained Y-span widths
 换算后的线荷载已列入上述工况，不重复施加\tThe converted line loads are already included in the cases above; do not apply them again
-上部两侧跨截面“边跨”为 G0 组，中跨截面“中跨”为 G1 组，主体全部截面为 G2 组\tThe upper beam's outer-span section, "outer span", is group G0, its middle-span section, "middle span", is group G1, and all primary sections form group G2
+上部两侧跨截面“边跨”为 G0 组，中跨截面“中跨”为 G1 组，主体全部截面为 G2 组\tDesign group G0 comprises the upper beam's outer spans (section "outer span"), G1 its middle span (section "middle span"), and G2 all primary sections
 各组从 design-options.csv 的 A、B、C 中独立选择\tIndependently select A, B or C from design-options.csv for each group
 将名义宽、高分别乘相应系数，以 m 计四舍五入至小数点后 6 位，再换算截面尺寸并按矩形公式重算 A、Iy、Iz、J；材料和坐标不变\tMultiply nominal widths and depths by the corresponding factors, round in m to 6 decimal places, convert the section dimensions, and recalculate A, Iy, Iz and J using the rectangular-section formulas; retain materials and coordinates
 上部支点与主体节点一一对应：{0}\tThe upper supports correspond to primary nodes as follows: {0}
@@ -402,7 +420,7 @@ Y 向{0}，轴号为 {1}\tIn Y: {0}, with gridlines {1}
 同样最优的方案均可接受\tAny equally optimal design is acceptable
 只需提交最终方案和相应求解记录，无需提交所有试算方案的完整模型\tSubmit only the final design and its solver records; complete models for every trial design are not required
 连接方式为单向荷载传递\tUse one-way load transfer
-先按图示支座单独计算上部的 D、Q、W 基本工况，再将四个支座的全局 Fx、Fz 反力分别取负，施加到以下对应的主体节点\tSolve the upper structure separately for D, Q and W using the shown supports; negate the global Fx and Fz reactions at its four supports and apply them to the corresponding primary nodes listed below
+先按本题支座条件单独计算上部的 D、Q、W 基本工况，再将四个支座的全局 Fx、Fz 反力分别取负，施加到以下对应的主体节点\tSolve the upper structure separately for D, Q and W using the specified supports; negate the global Fx and Fz reactions at its four supports and apply them to the corresponding primary nodes listed below
 各工况分别传递，并保留主体自身荷载；主体变形不反馈给上部\tTransfer each case separately and retain the primary structure's own loads; primary deformation does not feed back to the upper structure
 上部的组合响应可由基本工况线性叠加，主体须计算全部组合\tUpper combination responses may be obtained by linear superposition of basic cases; solve all combinations for the primary structure
 不要将上部支座反力原值作为主体节点力，也不要对传递后的荷载再次换算面荷载\tDo not apply upper support reactions without negating them, or convert the transferred loads from area pressures again
@@ -517,13 +535,13 @@ L3 静力交付格式：\tL3 static delivery format:
 仅有 current 场景时只交 current，无需相对变化\tIf only current is present, report current only, without relative changes
 两个场景时相对变化定义为 `(abs(relocated)-abs(baseline))/abs(baseline)`，无量纲\tFor two scenarios, relative change is `(abs(relocated)-abs(baseline))/abs(baseline)`, dimensionless
 每场景必须覆盖三个组合\tEach scenario must cover all three combinations
-uz 是全部分析节点有符号最大绝对竖向位移；lateral 是全部节点最大 sqrt(ux²+uy²)，非负；force 为全部梁柱两个端部 M2/M3 有符号最大绝对值（二维只 M2），纯轴力模型用 N，单位不得混用\tuz is the signed greatest absolute vertical displacement over all analysis nodes; lateral is the maximum sqrt(ux²+uy²) over all nodes, nonnegative; force is the signed greatest absolute M2/M3 at both ends of every beam and column (M2 only in two dimensions), or N for axial-only models; do not mix units
+uz 是全部分析节点有符号最大绝对竖向位移；lateral 是全部节点最大 sqrt(ux²+uy²)，非负；force 为全部梁柱两个端部 M2/M3 有符号最大绝对值（二维只 M2），纯轴力模型用 N，单位不得混用\t`uz` is the signed greatest absolute vertical displacement over all analysis nodes; lateral is the maximum sqrt(ux²+uy²) over all nodes, nonnegative; force is the signed greatest absolute M2/M3 at both ends of every beam and column (M2 only in two dimensions), or N for axial-only models; do not mix units
 指标结构：{0}；构件指标改为 {1}（N/M2/M3）\tMetric structure: {0}; for member metrics use {1} (N/M2/M3)
 端截面位置为沿签发构件 i→j 的距离，i 端 side=right，j 端 side=left\tEnd-section position is distance along the given member from i to j; use side=right at i and side=left at j
 并列控制允许其中任一实际位置\tAny actual co-governing location is acceptable
 L4 交付格式：\tL4 delivery format:
 单向传递要求上部 D/Q/W 三个基本工况和主体三个组合的真实证据\tOne-way transfer requires actual solver evidence for upper D/Q/W basic cases and all three primary combinations
-transfers 含三个基本工况×四个接口，上部全局支座反力单位 kN\ttransfers covers three basic cases times four interfaces, with upper global support reactions in kN
+transfers 含三个基本工况×四个接口，上部全局支座反力单位 kN\tThe transfers array covers three basic cases times four interfaces, with upper global support reactions in kN
 刚接组合题 jobIdsByModel 仅用 `combined`，覆盖三个组合；transfers 含三个组合×四个接口，报告 `ux`/`uz`（m）\tFor rigid integration, jobIdsByModel uses only `combined` for all three combinations; transfers covers three combinations times four interfaces and reports `ux`/`uz` in m
 选择本身、全部约束、体积、控制值及身份、接口传递/相容值和实际输入均独立核验\tThe choice, all constraints, volume, governing values and identities, interface transfer or compatibility values and actual inputs are checked independently
 仅给正确设计标签或恰好相同数值不能替代真实建模证据\tA correct design label or coincidentally matching values cannot replace actual modeling evidence
@@ -549,12 +567,12 @@ PAIRS+='''
 {0}：{1}号分析子结构\t{0}: analysis substructure {1}
 PKPM 结构 V{0} 全新三维门刚项目实测：江苏某工业厂房设计\tPKPM Structures V{0} three-dimensional portal-frame project study: an industrial building in Jiangsu
 PKPM结构V{0}全新三维门刚项目实测：江苏某工业厂房设计\tPKPM Structures V{0} three-dimensional portal-frame project study: an industrial building in Jiangsu
-不等高嵌固多层框架结构抗震性能变化规律的探讨\tStudy of seismic performance variation in multistorey frames with unequal restraint elevations
-低烈度区典型房屋建筑和桥梁抗震加固案例：单层混凝土工业厂房\tSeismic retrofit cases for buildings and bridges in low-intensity regions: single-storey concrete industrial building
-低烈度区典型房屋建筑和桥梁抗震加固案例：单层钢结构工业厂房\tSeismic retrofit cases for buildings and bridges in low-intensity regions: single-storey steel industrial building
+不等高嵌固多层框架结构抗震性能变化规律的探讨\tStudy of seismic performance variation in multistory frames with unequal restraint elevations
+低烈度区典型房屋建筑和桥梁抗震加固案例：单层混凝土工业厂房\tSeismic retrofit cases for buildings and bridges in low-intensity regions: single-story concrete industrial building
+低烈度区典型房屋建筑和桥梁抗震加固案例：单层钢结构工业厂房\tSeismic retrofit cases for buildings and bridges in low-intensity regions: single-story steel industrial building
 低烈度区典型房屋建筑和桥梁抗震加固案例：钢筋混凝土框架结构房屋·校舍{0}\tSeismic retrofit cases for buildings and bridges in low-intensity regions: reinforced concrete frame school building {0}
 某体育综合训练馆大跨钢结构楼盖振动舒适度分析\tVibration serviceability analysis of a long-span steel floor in a sports training hall
-某单层钢结构冷库结构设计\tStructural design of a single-storey steel cold-storage building
+某单层钢结构冷库结构设计\tStructural design of a single-story steel cold-storage building
 桁架跨高比对用钢量影响的研究\tStudy of the effect of truss span-to-depth ratio on steel consumption
 洛阳钢构工程：洛阳卓扬春都生物科技钢结构厂房\tLuoyang steel construction: Luoyang Zhuoyang Chundu Biotechnology steel industrial building
 湖南新新线缆有限公司风电线缆项目可行性研究报告\tFeasibility study of the wind-power cable project of Hunan Xinxin Cable Co., Ltd.
@@ -570,7 +588,7 @@ def source_note(text,language):
         '作者材料：':('作者材料为线弹性钢，参数见 engineering-brief.md。','The authored material is linear elastic steel; parameters are given in engineering-brief.md.'),
         '作者截面：':('B、C、A 均为作者设定的等效实心矩形，尺寸见 engineering-brief.md；不代表原工程型钢或实配筋。','B, C and A are authored equivalent solid rectangles, with dimensions in engineering-brief.md; they do not represent the original rolled sections or reinforcement.'),
         '自重自动生成关闭。':('自重自动生成关闭；D、Q、W 均显式给定，面荷载只按面压乘分担宽度折算一次，沿实际杆长作用。组合 SERVICE = D + Q，REVERSE = D − W。','Disable automatic self-weight. D, Q and W are explicitly specified; convert area pressure times tributary width once and apply it per actual member length. Combinations are SERVICE = D + Q and REVERSE = D − W.'),
-        '观测跨中节点':('观测跨中节点与两侧梁连续连接，不新增铰、质量或约束；细分段保持原截面和荷载强度，答题卡约束位置指向实际节点。','Observation nodes at midspan connect continuously to the beams on both sides, without additional hinges, masses or restraints; subdivisions retain the original sections and load intensity, and answer-card constraint locations refer to actual nodes.'),
+        '观测跨中节点':('观测跨中节点与两侧梁连续连接，不新增铰、质量或约束；细分段保持原截面和荷载强度，答题卡约束位置指向实际节点。','Observation nodes at midspan connect continuously to the beams on both sides, without additional hinges, masses or restraints; subdivisions retain the original sections and load intensity, and task.json constraint locations refer to actual nodes.'),
     }
     for prefix,pair in shared.items():
         if text.startswith(prefix):return pair[language=='en']
@@ -594,10 +612,10 @@ W为最高自由节点上题给等效横力10kN；3D另加全局y向4kN，不声
 来源事实：SRC-JIANGSU-2023-F1 江苏某五跨工业厂房；檐口11.35m、柱距8m、屋面坡度5%\tSource fact SRC-JIANGSU-2023-F1: a five-span industrial building in Jiangsu, with eaves at 11.35 m, column spacing 8 m and roof slope 5%
 ；SRC-JIANGSU-2023-F2 每跨两台5t吊车；吊车柱脚按刚接，抗风柱脚按铰接\tSource fact SRC-JIANGSU-2023-F2: two 5 t cranes per span; crane-column bases are fixed and wind-column bases pinned
 ；SRC-JIANGSU-2023-F3 吊车建模标高7.5m\tSource fact SRC-JIANGSU-2023-F3: crane modeling elevation 7.5 m
-来源事实：SRC-LUOYANG-2022-F1 项目为宜阳县香鹿山镇联合生产车间，单层门式刚架并有局部夹层\tSource fact SRC-LUOYANG-2022-F1: a combined production workshop in Xianglushan, Yiyang County, with single-storey portal frames and a partial mezzanine
+来源事实：SRC-LUOYANG-2022-F1 项目为宜阳县香鹿山镇联合生产车间，单层门式刚架并有局部夹层\tSource fact SRC-LUOYANG-2022-F1: a combined production workshop in Xianglushan, Yiyang County, with single-story portal frames and a partial mezzanine
 ；SRC-LUOYANG-2022-F2 三跨24.46+25+24.46m，柱距7.7m，柱顶8.5m\tSource fact SRC-LUOYANG-2022-F2: three spans of 24.46+25+24.46 m, column spacing 7.7 m and column tops at 8.5 m
 ；SRC-LUOYANG-2022-F3 钢柱、梁及连接板为Q355B\tSource fact SRC-LUOYANG-2022-F3: steel columns, beams and connection plates use Q355B
-来源事实：SRC-SH-STEEL-2020-F1 上海1999年冶金厂房改会议中心；三跨29/22/35.4m，柱距13.5m，总轴长94.5m\tSource fact SRC-SH-STEEL-2020-F1: a Shanghai metallurgical workshop converted to a conference centre in 1999, with spans 29/22/35.4 m, column spacing 13.5 m and overall grid length 94.5 m
+来源事实：SRC-SH-STEEL-2020-F1 上海1999年冶金厂房改会议中心；三跨29/22/35.4m，柱距13.5m，总轴长94.5m\tSource fact SRC-SH-STEEL-2020-F1: a Shanghai metallurgical workshop converted to a conference center in 1999, with spans 29/22/35.4 m, column spacing 13.5 m and overall grid length 94.5 m
 ；SRC-SH-STEEL-2020-F2 AB/CD跨为平行弦屋架，BC跨为实腹梁；纵向2–3及4–5轴有柱间支撑\tSource fact SRC-SH-STEEL-2020-F2: bays AB/CD have parallel-chord roof trusses and BC a solid-web beam; longitudinal gridlines 2–3 and 4–5 have column bracing
 ；SRC-SH-STEEL-2020-F3 下柱为格构柱，部分顶标高24.450/20.086m；上柱顶33.600/32.970m\tSource fact SRC-SH-STEEL-2020-F3: lower columns are lattice columns, with some tops at 24.450/20.086 m; upper-column tops are at 33.600/32.970 m
 '''
@@ -610,9 +628,9 @@ def chinese_drawing_text(text):
         if not line:continue
         zh,en=line.split('\t')
         if not ('图' in zh or zh.startswith('标高 ')):continue
-        match=compile_template(en).fullmatch(text)
+        match=compile_template(en).fullmatch(text.replace('–','~'))
         if match:return re.sub(r'\{(\d+)\}',lambda m:match['v'+m[1]],zh)
-    return text
+    return text.replace('–','~')
 
 
 def render_text(text,suffix,language='en'):
@@ -644,9 +662,9 @@ PAIRS+='''
 轴力杆的自重 ρALg/1000 由两端节点各承担一半\tAllocate half the axial-member self-weight ρALg/1000 to each end node
 '''
 PAIRS+='''
-第 n 层指自下而上第 n 层柱及其顶部的节点，柱底为第 0 层\tLevel n denotes the nth storey columns from the bottom and the nodes at their tops; column bases are at Level 0
-每条柱线上逐层设柱\tProvide columns on every column line in each storey
-构件先{0}；各类按楼层自下而上，同层按起端 X、Y 及终端 X、Y 从小到大（起端取标高、X、Y 较小端）\tNumber members in this type order: {0}; within each type, order by storey from bottom to top, then by starting-end X and Y and finishing-end X and Y (take the end with smaller elevation, X and Y as the starting end)
+第 n 层指自下而上第 n 层柱及其顶部的节点，柱底为第 0 层\tLevel n denotes the nth story columns from the bottom and the nodes at their tops; column bases are at Level 0
+每条柱线上逐层设柱\tProvide columns on every column line in each story
+构件先{0}；各类按楼层自下而上，同层按起端 X、Y 及终端 X、Y 从小到大（起端取标高、X、Y 较小端）\tNumber members in this type order: {0}; within each type, order by story from bottom to top, then by starting-end X and Y and finishing-end X and Y (take the end with smaller elevation, X and Y as the starting end)
 {0}、再{1}\t{0}, then {1}
 先编轴力杆：竖杆从左到右，其余按节间从左到右，每节间先下弦、再上弦、再斜杆\tNumber axial members with verticals from left to right, then the remaining members panel by panel from left to right, taking lower chord, upper chord and diagonals in that order
 先编轴力杆：竖杆从左到右，其余按节间从左到右，每节间先下弦、再上弦、再斜杆；再按原轴力杆节间从左到右编梁，每节间先下弦、再上弦，各弦梁段从左到右\tNumber axial members with verticals from left to right, then the remaining members panel by panel from left to right, taking lower chord, upper chord and diagonals in that order; next number beams by the original axial-member panels from left to right, lower chord before upper chord, with each chord's beam segments from left to right
@@ -660,4 +678,131 @@ PAIRS+='''
 '''
 PAIRS+='''
 最后柱从左到右\tfinally number columns from left to right
+'''
+
+
+PAIRS+="""
+E = {0} MPa\tE = {0} MPa
+G = {0} MPa\tG = {0} MPa
+ν = {0}\tν = {0}
+ρ = {0} kg/m³\tρ = {0} kg/m³
+质量集中于节点\tLump masses at nodes
+其余自由度开放\tLeave the remaining degrees of freedom free
+平面外仍约束 uy、rx、rz，其余平面内自由度开放\tRetain the out-of-plane restraints uy, rx and rz and leave the other in-plane degrees of freedom free
+W 为向上的面荷载，按水平面积计算\tW is an upward area load per unit horizontal area
+各分区按 X 范围划分\tDefine the load zones by their X ranges
+{0}（X = {1}~{2} m）：{3}\t{0} (X = {1}–{2} m): {3}
+Y 向受荷宽度为 {0} m，D、Q、W 面荷载分别为 {1} kN/m²\tThe tributary width in Y is {0} m; the D, Q and W area loads are {1} kN/m², respectively
+D、Q、W 面荷载分别为 {0} kN/m²\tD, Q and W area loads are {0} kN/m², respectively
+ρ 的单位为 kg/m³，A 为 m²\tUse kg/m³ for ρ and m² for A
+主体另受独立的 {0} 工况设备力，位置 X = {1} m，Fx = {2} kN；按到相邻两个接口的线性距离权重分配，保持合力和一阶矩\tIn case {0}, apply an additional equipment force Fx = {2} kN to the primary structure at X = {1} m; distribute it between the two adjacent interfaces using linear distance weights to preserve the resultant and first moment
+在 Z 最高的一组屋面节点上等分 W 工况水平力，总 Fx = {0} kN\tDistribute the W horizontal force, totaling Fx = {0} kN, equally among the roof nodes at the highest elevation
+{0} 工况中作用于所删节点和构件的荷载随之取消\tRemove the case-{0} loads acting on the deleted nodes and members
+本轮地震波仍见 excitation.csv\tUse excitation.csv for the ground motion in this turn
+根据文字说明建立模型，完成指定分析\tBuild the model from the written description and perform the specified analysis
+根据文字说明和明细表建立模型，完成指定分析\tBuild the model from the written description and schedules, and perform the specified analysis
+根据图纸和文字说明建立模型，完成指定分析\tBuild the model from the drawings and written description, and perform the specified analysis
+{0} 层 {1} 轴节点\tthe node on gridline {1} at Level {0}
+柱底 {0} 轴节点\tthe base node on gridline {0}
+{0} 层 {1} 跨梁中点\tmidspan of the Level {0} beam between gridlines {1}
+中点\tmid-length
+外侧 {0} 向梁\touter {0}-direction beams
+内侧 {0} 向梁\tinner {0}-direction beams
+单跨，跨长 {0} m\ta single {0} m span
+节点编号为 n{X 轴序}-{Y 轴序}-{层号}；X、Y 轴序均从 0 起，层号在柱底为 0，向上逐层加 1\tUse node IDs n{Xindex}-{Yindex}-{level}; X and Y indices start at 0, and levels start at 0 at the column bases and increase by 1 upward
+构件编号中，c、x、y 分别表示柱、X 向梁、Y 向梁，后接较小轴序端的 X 轴序-Y 轴序-层号；柱取上端层号，轴序与节点编号相同\tUse member ID prefixes c, x and y for columns, X-direction beams and Y-direction beams, followed by Xindex-Yindex-level of the end with smaller grid indices; use the upper-end level for columns and the same grid indices as the node IDs
+"""
+
+
+def polish(text):
+    """English typography and clause boundaries, shared by rendering and inverse grammar."""
+    protected={'python','python3','ux','uy','uz','rx','ry','rz','fx','fy','fz','wx','wy','wz','i','j','g','a','t','transfers','quantities','derived','clarifications','parameters'}
+    def capital(match):
+        word=match[1]
+        return match[0] if word in protected or re.search(r'[A-Z_0-9]',word) else match[0][:-len(word)]+word[0].upper()+word[1:]
+    chunks=re.split(r'(```[\s\S]*?```|`[^`]*`)',text)
+    for i in range(0,len(chunks),2):
+        part=chunks[i].replace('~','–').replace('truss memberss','truss members')
+        part=re.sub(r'; (?=(?:The |Label |Assign |Apply |Allocate |Calculate |Integrate |Distribute |Retain |Transfer |Provide |Restrain |Release |Use |Keep |Report |Monitor |Ground |Level n))','. ',part)
+        part=re.sub(r'(?m)^([a-z][a-z]+)(?= |$)',capital,part)
+        part=re.sub(r'(?m)^(#{1,6} )([a-z])',lambda m:m[1]+m[2].upper(),part)
+        chunks[i]=re.sub(r'(?<=[.!?]) ([a-z][A-Za-z0-9_]*)',capital,part)
+    return ''.join(chunks)
+
+PAIRS+='''
+本轮只查询结果，沿用上一轮的求解作业，按 task.json 报告本轮要求的结果\tThis turn requests results only; reuse the previous solver jobs and report the results requested in task.json
+'''
+PAIRS+='''
+D、Q 的面荷载按水平投影面积计算，方向为全局 -Z\tD and Q are downward area loads per unit horizontal projected area (global -Z)
+'''
+PAIRS+='''
+{0}另约束 {1}\tAdditionally restrain {1} at {0}
+模态分析\tPerform a modal analysis
+单跨\ta single span
+跨长 {0} m\tspan length {0} m
+Y 向受荷宽度为 {0} m\tThe tributary width in Y is {0} m
+{0}（X = {1}~{2} m）：Y 向受荷宽度为 {3} m\t{0} (X = {1}–{2} m; tributary width in Y = {3} m)
+'''
+PAIRS+='''
+计算前 {0} 阶振型\tCalculate the first {0} modes
+质量由 D + {0}×Q 的重力荷载除以 g 计算\tCalculate mass by dividing the gravity load D + {0}×Q by g
+'''
+PAIRS+='''
+{0}另约束 {1}，平面外仍约束 uy、rx、rz，其余平面内自由度开放\tAdditionally restrain {1} at {0}; retain uy, rx and rz out of plane and leave the remaining in-plane degrees of freedom free
+{0}另约束 {1}，其余自由度开放\tRestrain {1} at {0} and leave all remaining degrees of freedom free
+'''
+PAIRS+='''
+时程分析，时间步长 {0} s，计算时长 {1} s，阻尼比 {2}\tPerform a time-history analysis with a time step of {0} s, a duration of {1} s and a damping ratio of {2}
+'''
+PAIRS+='''
+先将支座节点从左到右编号，再将其余节点从左到右编号；从 {0} 起，数字逐次加 1，前缀和位数不变\tNumber the support nodes from left to right, followed by the remaining nodes from left to right; start at {0}, increment by 1 and retain the prefix and digit count
+沿 X 方向的连续梁，{0} 跨，每跨 {1} m，每跨 {2} 等分；左端 X = {3} m，Y = {4} m，标高 {5} m\tA continuous beam along X has {0} spans of {1} m, each divided into {2} equal segments. Its left end is at X = {3} m, Y = {4} m, elevation {5} m
+沿 X 方向的连续梁，单跨，跨长 {0} m，每跨 {1} 等分；左端 X = {2} m，Y = {3} m，标高 {4} m\tA continuous beam along X has a single {0} m span divided into {1} equal segments. Its left end is at X = {2} m, Y = {3} m, elevation {4} m
+'''
+PAIRS+='''
+{0} 的 {1} 端释放 {2}；未列出的端部自由度不释放\tRelease {2} at the {1}-end of {0}; retain all unlisted end degrees of freedom
+'''
+PAIRS+='''
+先将支座和悬挑端节点从左到右编号，再将其余梁上分点从左到右编号；从 {0} 起，数字逐次加 1，前缀和位数不变\tNumber support and cantilever-tip nodes from left to right, followed by the remaining beam division points from left to right; start at {0}, increment by 1 and retain the prefix and digit count
+最右侧支座外向右悬挑 {0} m，悬挑段 {1} 等分，各分点保留节点\tBeyond the rightmost support, the beam cantilevers {0} m to the right; divide this overhang into {1} equal segments and retain a node at every division point
+最左侧支座外向左悬挑 {0} m，悬挑段 {1} 等分，各分点保留节点\tBeyond the leftmost support, the beam cantilevers {0} m to the left; divide this overhang into {1} equal segments and retain a node at every division point
+沿 1 轴布置单柱，柱底 X = {0} m，Y = {1} m，标高 {2} m；自下而上分为 {3} 段，段高依次为 {4} m\tA single column lies on gridline 1, with its base at X = {0} m, Y = {1} m and elevation {2} m. From bottom to top, it has {3} segments of heights {4} m, respectively
+相邻标高节点之间为一段柱\tProvide one column segment between successive elevation nodes
+本题采用线弹性小位移杆系，连接和支座按本题说明；截面、连接简化及新增边界均为作者设定，不代表原工程设计结论\tUse a linear elastic small-displacement member model with the connections and supports specified in this task; sections, connection idealizations and added boundary conditions are authored assumptions and do not represent the original engineering design
+'''
+PAIRS+='''
+该工况无外加荷载\tThere are no applied loads in this case
+'''
+PAIRS+='''
+下弦左端节点\tthe left lower-chord node
+上弦左端节点\tthe left upper-chord node
+下弦右端节点\tthe right lower-chord node
+上弦右端节点\tthe right upper-chord node
+下弦第 {0} 节间右端节点\tthe lower-chord node at the right end of panel {0}
+上弦第 {0} 节间右端节点\tthe upper-chord node at the right end of panel {0}
+'''
+PAIRS+='''
+第 {0} 层左起第 {1} 跨梁在跨中保留节点，梁在此连续分段\tRetain a node at midspan of span {1} from the left at Level {0}; the beam remains continuous at this node
+'''
+PAIRS+='''
+平面平行弦桁架，Y = {0} m，下弦标高 {1} m，桁高 {2} m；从 X = {3} m 起，共 {4} 个节间，每节间长 {5} m\tA planar parallel-chord truss lies in Y = {0} m, with its lower chord at elevation {1} m and a depth of {2} m; it has {4} panels of {5} m, starting at X = {3} m
+'''
+PAIRS+='''
+沿 X 方向的连续梁，跨长依次为 {0} m，每跨 {1} 等分；左端 X = {2} m，Y = {3} m，标高 {4} m\tA continuous beam along X has spans of {0} m, from left to right. Divide each span into {1} equal segments. Its left end is at X = {2} m, Y = {3} m, elevation {4} m
+'''
+PAIRS+='''
+除节点 {0} 外的所有节点\tall nodes except {0}
+除{0}外的所有节点\tall nodes except {0}
+'''
+PAIRS+='''
+节点从左到右，依次编号为 {0} 起，数字逐次加 1，前缀和位数不变\tNumber nodes from left to right, starting at {0}; increment by 1 and retain the prefix and digit count
+节点按标高自下而上，依次编号为 {0} 起，数字逐次加 1，前缀和位数不变\tNumber nodes from bottom to top, starting at {0}; increment by 1 and retain the prefix and digit count
+梁从左到右\tNumber beams from left to right
+'''
+PAIRS+='''
+标高 {0} m 的 {1} 角点\tcorner {1} at elevation {0} m
+按新分区重新计算荷载分配和控制位置\tRecalculate the load distribution and governing locations for the revised zones
+'''
+PAIRS+='''
+在{0}作用{1}坐标系下的{2}：{3}\tApply the following {1} {2} at {0}: {3}
 '''

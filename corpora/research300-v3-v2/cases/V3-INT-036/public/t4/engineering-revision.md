@@ -2,6 +2,6 @@ Restore the turn-1 Q zones and pressures, retaining the equipment dead load adde
 
 Recalculate the X participating mass and its distribution from this turn's D and the specified fraction of Q.
 
-Keep all other inputs unchanged.
+Use excitation.csv for the ground motion in this turn.
 
-ground motion is given in excitation.csv.
+Keep all other inputs unchanged.

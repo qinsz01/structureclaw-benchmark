@@ -10,7 +10,7 @@ PATTERNS={
     'ordinal_location':r'标高从低到高第\s*\d+\s*排|[XY] 从小到大第\s*\d+\s*处',
     'coordinate_name':r'（X\s*=.*?Y\s*=.*?Z\s*=.*?）处的节点记为',
     'inaccessible_source':r'sourceId|source_registry',
-    'missing_space':r'[\u4e00-\u9fff](?:[JMnUSG][0-9][A-Za-z0-9_-]*|[0-9]+(?:层|轮|跨))|[A-Za-z][A-Za-z0-9_-]*[0-9][\u4e00-\u9fff]',
+    'missing_space':r'[\u3400-\u9fff][A-Za-z0-9]|[A-Za-z0-9][\u3400-\u9fff]',
     'extra_space':r'（\s+|\s+）|。[^\S\n]+',
     'positional_rounding':r'以上性质数值为舍入值',
     'unquoted_chinese_section':r'截面 [\u4e00-\u9fff]+',
@@ -23,12 +23,25 @@ PATTERNS={
 }
 
 
+def english_word_count(text,allowed,interface=False):
+    if interface:
+        from .language_audit import INTERFACE_WORDS
+        # Commands, JSON examples and inline literals are explicitly exempt in BRIEF-10.
+        text=re.sub(r'```.*?```|`[^`]*`','',text,flags=re.S)
+        text=re.sub(r'[A-Za-z0-9_./-]+\.(?:py|json|md|csv|png)','',text)
+        allowed=allowed|{w for token in INTERFACE_WORDS for w in re.findall('[A-Za-z]{4,}',token)}
+    return sum(w not in allowed for w in re.findall('[A-Za-z]{4,}',text))
+
+
 def check(edition,source=None):
     edition=Path(edition);manifest=json.loads((edition/'manifest.json').read_text());allowed={'jobId'};cases={};protocol=Counter();counts=Counter({k:0 for k in [*PATTERNS,'english_word','duplicate_sentence','irrelevant_axial_member','rounding_before_sections','duplicate_rigid_connection','irrelevant_diagonal_numbering','irrelevant_i_rule','unnecessary_ownership','floor_convention']});hits=[]
     for c in manifest['cases']:
         folder=edition/'cases'/c['id']/'public';cases[c['id']]=c
         for p in folder.rglob('*'):
             if p.is_file():allowed.update(re.findall('[A-Za-z]{4,}',p.name))
+            # A case/combination name explicitly defined in the public brief is a literal identifier.
+            if p.suffix=='.md' and p.name!='tool-contract.md':
+                for ident in re.findall(r'荷载组合 ([A-Za-z0-9_+.-]+)：',p.read_text()):allowed.update(re.findall('[A-Za-z]{4,}',ident))
             if p.name=='task.json':
                 task=json.loads(p.read_text())
                 # Only literal identifiers/keys in answer cards are exempt.
@@ -50,7 +63,7 @@ def check(edition,source=None):
             if p.suffix not in ['.md','.csv']:continue
             scanned+=1;text=p.read_text();found=Counter()
             for name,pattern in PATTERNS.items():found[name]+=len(re.findall(pattern,text))
-            found['english_word']+=sum(w not in allowed for w in re.findall('[A-Za-z]{4,}',text))
+            found['english_word']+=english_word_count(text,allowed,p.name=='tool-contract.md')
             sentences=[s.strip() for s in re.findall(r'[^。！？\n]+[。！？]|^[A-Z][^\n]+[.!?]$',text,re.M) if s.strip() and not s.startswith('#')]
             found['duplicate_sentence']+=sum(n-1 for n in Counter(sentences).values() if n>1)
             if not axial:found['irrelevant_axial_member']+=len(re.findall('桁架|斜撑',text))

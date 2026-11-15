@@ -14,14 +14,25 @@ def grid(model):
     return {k:sorted({n[k] for n in nodes}) for k in 'xyz'}
 
 
+def floor_levels(model):
+    ns={n['id']:n for n in model['nodes']}
+    tops={max(ns[n]['z'] for n in e['nodes']) for e in model['elements'] if e['type']=='column'}
+    return [min(n['z'] for n in ns.values()),*sorted(tops)] if tops else sorted({n['z'] for n in ns.values()})
+
+
 def floor(z,model):
-    zs=sorted({n['z'] for n in model['nodes']})
+    zs=floor_levels(model)
+    if z not in zs:return '柱底'
     return '柱底' if z==zs[0] else str(zs.index(z))+' 层'
 
 
 def location(n,model=None):
     if model is None:return '（'+ '，'.join(k.upper()+' = '+number(n[k])+' m' for k in 'xyz')+'）'
     axes=grid(model);xs,ys,zs=[axes[k] for k in 'xyz']
+    corners=sorted({(p['x'],p['y']) for p in model['nodes']})
+    if len(corners)==3 and len({p['y'] for p in model['nodes']})>1 and len(zs)>1 and len(model['nodes'])==3*len(zs):
+        corners=[min(corners),max(corners,key=lambda p:p[0]),next(p for p in corners if p not in [min(corners),max(corners,key=lambda p:p[0])])]
+        return '标高 '+number(n['z'])+' m 的 '+chr(65+corners.index((n['x'],n['y'])))+' 角点'
     if len(ys)==len(zs)==1:
         ns=sorted(model['nodes'],key=lambda p:p['x']);supports=sorted([p for p in ns if any(p['restraints'][i] for i in [0,2,4])],key=lambda p:p['x'])
         if n in supports:
@@ -33,11 +44,16 @@ def location(n,model=None):
             if a['x']<n['x']<b['x']:
                 t=(n['x']-a['x'])/(b['x']-a['x']);span='左跨' if len(supports)==3 and i==0 else '右跨' if len(supports)==3 else '第 '+str(i+1)+' 跨'
                 return span+('跨中' if abs(t-.5)<1e-10 else '距左支座 '+number(n['x']-a['x'])+' m 处')
-        if abs(n['x']-(ns[0]['x']+ns[-1]['x'])/2)<1e-10:return '跨中'
+        if abs(n['x']-(ns[0]['x']+ns[-1]['x'])/2)<1e-10:return '中点'
         return '距左端 '+number(n['x']-ns[0]['x'])+' m 的梁上分点'
     if n['x'] in xs and n['y'] in ys and n['z'] in zs and any(e['type']=='column' for e in model['elements']):
         mark=str(xs.index(n['x'])+1)+('/'+chr(65+ys.index(n['y'])) if len(ys)>1 else '')
-        return floor(n['z'],model)+' '+mark+' 轴交点'
+        return floor(n['z'],model)+' '+mark+(' 轴交点' if len(ys)>1 else ' 轴节点')
+    if any(e['type']=='column' for e in model['elements']) and n['z'] in zs and n['y'] in ys:
+        for a,b in zip(xs,xs[1:]):
+            if abs(n['x']-(a+b)/2)<1e-10:return floor(n['z'],model)+' '+str(xs.index(a)+1)+'~'+str(xs.index(b)+1)+' 跨梁中点'
+    if len(ys)==1 and len(zs)==2 and {e['type'] for e in model['elements']}=={'truss'} and n['x'] in xs:
+        return ('下弦' if n['z']==zs[0] else '上弦')+('左端节点' if n['x']==xs[0] else '右端节点' if n['x']==xs[-1] else '第 '+str(xs.index(n['x']))+' 节间右端节点')
     if len(ys)==1:
         return '标高 '+number(n['z'])+' m、X = '+number(n['x'])+' m 处'
     return 'X = '+number(n['x'])+' m、Y = '+number(n['y'])+' m、标高 '+number(n['z'])+' m 处'
@@ -66,6 +82,7 @@ def member_location(e,ns,model=None):
 def spacing(values,label):
     gaps=[b-a for a,b in zip(values,values[1:])]
     if not gaps:return ''
+    if len(gaps)==1:return '单跨，跨长 '+number(gaps[0])+' m' if label=='跨' else label+'长为 '+number(gaps[0])+' m'
     return (str(len(gaps))+' '+label+'，每'+label+' '+number(gaps[0])+' m') if max(gaps)-min(gaps)<1e-10 else label+'长依次为 '+marks(number(v) for v in gaps)+' m'
 
 
@@ -81,6 +98,9 @@ def numbering(model):
     """A rule is accepted only if expanding its order reproduces every mark."""
     ns={n['id']:n for n in model['nodes']};result={}
     for axes,label in [('zxy','先按标高自下而上，同标高按 X、Y 从小到大'),('xzy','先按 X 从小到大，同 X 按标高自下而上、再按 Y 从小到大'),('xyz','先按 X、Y、Z 从小到大')]:
+        if len({n['y'] for n in ns.values()})==1:
+            if len({n['z'] for n in ns.values()})==1:label='从左到右'
+            elif len({n['x'] for n in ns.values()})==1:label='按标高自下而上'
         ordered=sorted(ns,key=lambda n:tuple(ns[n][k] for k in axes));seq=sequence(ordered)
         if seq:result['nodes']={'order':axes,'sequence':seq,'text':'节点'+label+'，依次编号为 '+ordered[0]+' 起，数字逐次加 1，前缀和位数不变。'};break
     axial_nodes={n for e in model['elements'] if e['type'] in ['truss','brace'] for n in e['nodes']}
@@ -88,6 +108,13 @@ def numbering(model):
         ordered=sorted(axial_nodes,key=lambda n:tuple(ns[n][k] for k in 'xzy'))+sorted(set(ns)-axial_nodes,key=lambda n:tuple(ns[n][k] for k in 'xzy'));seq=sequence(ordered)
         if seq:result['nodes']={'order':'axial-first','sequence':seq,'text':'先对轴力杆端节点按 X、标高、Y 从小到大编号，再对其余节点按相同顺序编号；从 '+ordered[0]+' 起，数字逐次加 1，前缀和位数不变。'}
     column_nodes={n for e in model['elements'] if e['type']=='column' for n in e['nodes']}
+    if {e['type'] for e in model['elements']}=={'beam'} and len({n['y'] for n in ns.values()})==len({n['z'] for n in ns.values()})==1:
+        supports={n for n,p in ns.items() if any(p['restraints'][i] for i in [0,2,4])}
+        ordered=sorted(supports,key=lambda n:ns[n]['x'])+sorted(set(ns)-supports,key=lambda n:ns[n]['x']);seq=sequence(ordered)
+        if seq:result['nodes']={'order':'supports-first','sequence':seq,'text':'先将支座节点从左到右编号，再将其余节点从左到右编号；从 '+ordered[0]+' 起，数字逐次加 1，前缀和位数不变。'}
+        main=supports|{min(ns,key=lambda n:ns[n]['x']),max(ns,key=lambda n:ns[n]['x'])}
+        ordered=sorted(main,key=lambda n:ns[n]['x'])+sorted(set(ns)-main,key=lambda n:ns[n]['x']);seq=sequence(ordered)
+        if seq and main!=supports:result['nodes']={'order':'beam-main-first','sequence':seq,'text':'先将支座和悬挑端节点从左到右编号，再将其余梁上分点从左到右编号；从 '+ordered[0]+' 起，数字逐次加 1，前缀和位数不变。'}
     if column_nodes and column_nodes!=set(ns):
         ordered=sorted(column_nodes,key=lambda n:tuple(ns[n][k] for k in 'zxy'))+sorted(set(ns)-column_nodes,key=lambda n:tuple(ns[n][k] for k in 'zxy'));seq=sequence(ordered)
         if seq:result['nodes']={'order':'columns-first','sequence':seq,'text':'先对柱线上的节点按标高、X、Y 从小到大编号，再对其余梁内分点及悬挑端点按标高、X、Y 从小到大编号；从 '+ordered[0]+' 起，数字逐次加 1，前缀和位数不变。'}
@@ -123,6 +150,7 @@ def numbering(model):
         if order=='floor-bays' and (not column_nodes or len({n['y'] for n in ns.values()})>1):continue
         ordered=sorted(model['elements'],key=lambda e:edge_key(e,order));seq=sequence([e['id'] for e in ordered])
         if len({edge_key(e,order) for e in ordered})!=len(ordered):continue
+        if {e['type'] for e in model['elements']}=={'beam'} and len({n['y'] for n in ns.values()})==len({n['z'] for n in ns.values()})==1:label='梁从左到右'
         if seq:result['elements']={'order':order,'sequence':seq,'text':label+'，依次编号为 '+ordered[0]['id']+' 起，数字逐次加 1，前缀和位数不变。'};break
         # The distribution beam uses conventional span and quarter-point names.
     bearings=sorted([n for n in ns.values() if re.fullmatch(r'S[0-3]',n['id'])],key=lambda n:n['x'])
@@ -133,7 +161,7 @@ def numbering(model):
         if {e['id'] for e in model['elements']}=={f'U{j}-{k}' for j in range(3) for k in range(4)}:
             result['elements']={'order':'quarters','text':'每跨的四段梁从左到右记为 U跨号-0 至 U跨号-3。'}
     xy=sorted({(n['x'],n['y']) for n in ns.values()});zs=sorted({n['z'] for n in ns.values()})
-    if len(xy)==3 and len(ns)==3*len(zs):
+    if len(xy)==3 and len({n['y'] for n in ns.values()})>1 and len(zs)>1 and len(ns)==3*len(zs):
         corners=[min(xy),max(xy,key=lambda p:p[0])];corners.append(next(p for p in xy if p not in corners))
         ordered=sorted(ns,key=lambda nid:(ns[nid]['z'],corners.index((ns[nid]['x'],ns[nid]['y']))));seq=sequence(ordered)
         if seq:result['nodes']={'order':'tower','sequence':seq,'text':'平面三个角点按左下、右下、上方依次称 A、B、C；节点按标高自下而上，每层按 A、B、C 顺序，从 '+ordered[0]+' 起连续编号，数字位数不变。'}
@@ -173,6 +201,14 @@ def expand_numbering(nodes,elements,rules):
     for field in ['nodes','elements']:
         if field not in rules:continue
         rule=rules[field];order=rule['order']
+        if order in ['supports-first','beam-main-first']:
+            # Support identity is independently read from the printed restraints.
+            limits=[min(n['x'] for n in nodes),max(n['x'] for n in nodes)]
+            ordered=sorted(model['nodes'],key=lambda n:(not (order=='beam-main-first' and n['x'] in limits or any(next(p for p in nodes if p['id']==n['id']).get('restraints',[False]*6)[i] for i in [0,2,4])),n['x']))
+            prefix,start,width=rule['sequence'];mapping={n['id']:prefix+str(start+i).zfill(width) for i,n in enumerate(ordered)}
+            for n in model['nodes']:n['id']=mapping[n['id']]
+            for e in model['elements']:e['nodes']=[mapping[n] for n in e['nodes']]
+            ns={n['id']:n for n in model['nodes']};continue
         if order=='ridges':
             column_nodes={n for e in model['elements'] if e['type']=='column' for n in e['nodes']};extra=set(ns)-column_nodes
             ridges=set()
@@ -269,6 +305,13 @@ def regular_geometry(model,extended=True):
         if len(bearings)<=1 and segment:segment=segment.replace('每跨','全梁')
         kind='beam';lines=[f'{description}{segment}；左端 X = {number(xs[0])} m，Y = {number(ys[0])} m，标高 {number(zs[0])} m。'+('各分点保留节点，相邻节点之间为一段梁。' if segment else '相邻节点之间为一段梁。')]
         if len(bearings)>1 and base!=xs and not segment:lines=[f'沿 X 方向的连续梁，Y = {number(ys[0])} m，标高 {number(zs[0])} m；从 X = {number(xs[0])} m 起，{spacing(xs,"段")}，各分点保留节点。']
+        if len(bearings)>1 and segment:
+            for side,start,end in [('左',xs[0],bearings[0]),('右',bearings[-1],xs[-1])]:
+                if start==end:continue
+                parts=sum(start<x<end for x in xs)+1
+                gaps=[b-a for a,b in zip([x for x in xs if start<=x<=end],[x for x in xs if start<=x<=end][1:])]
+                if max(gaps)-min(gaps)>1e-10:return None
+                lines.append(f'最{side}侧支座外向{side}悬挑 {number(end-start)} m，悬挑段 {parts} 等分，各分点保留节点。')
 
         for a,b in zip(xs,xs[1:]):add((a,ys[0],zs[0]),(b,ys[0],zs[0]),'beam')
     elif len(zs)>1 and len(ns)!=len(xs)*len(ys)*len(zs) and any(e['type']=='column' for e in es) and {e['type'] for e in es}<={'column','beam'}:
@@ -313,6 +356,8 @@ def regular_geometry(model,extended=True):
             facts['braces']=runs;lines.append('各层斜杆位置（楼层、从左起跨号、由下端指向上端的方向）依次为：'+'；'.join(f'第 {j} 层第 {b} 跨{direction}方向的{KINDS[t]}' for j,b,direction,t in runs)+'。')
     elif len(ys)==1 and len(zs)==2 and len(ns)==len(xs)*2 and {e['type'] for e in es}=={'truss'}:
         kind='truss';lines=[f'平面平行弦桁架，Y = {number(ys[0])} m，下弦标高 {number(zs[0])} m，桁高 {number(zs[1]-zs[0])} m；从 X = {number(xs[0])} m 起，各节间依次为 '+marks(number(b-a) for a,b in zip(xs,xs[1:]))+' m。每个节间设上、下弦杆，各节间端部设竖杆。']
+        gaps=[b-a for a,b in zip(xs,xs[1:])]
+        if max(gaps)-min(gaps)<1e-10:lines[0]=lines[0].replace('各节间依次为 '+marks(number(v) for v in gaps)+' m','共 '+str(len(gaps))+' 个节间，每节间长 '+number(gaps[0])+' m')
         for x in xs:add((x,ys[0],zs[0]),(x,ys[0],zs[1]),'truss')
         patterns=[]
         for a,b in zip(xs,xs[1:]):
@@ -331,6 +376,8 @@ def regular_geometry(model,extended=True):
     if actual!=expected or len(edges)!=len(es):return None
     if {e['type'] for e in es}=={'column'}:
         lines=[re.sub(r'每条柱线上逐层设柱，各楼层相邻轴网交点之间沿 X(?:、Y)? 方向设梁，柱底不设梁。','每条柱线上逐层设柱。',line) for line in lines]
+        if len(xs)==len(ys)==1:
+            lines=[f'沿 1 轴布置单柱，柱底 X = {number(xs[0])} m，Y = {number(ys[0])} m，标高 {number(zs[0])} m；自下而上分为 {len(zs)-1} 段，段高依次为 '+marks(number(b-a) for a,b in zip(zs,zs[1:]))+' m。相邻标高节点之间为一段柱。']
     facts['kind']=kind;facts['text']='\n\n'.join(lines);return facts
 
 
@@ -353,7 +400,8 @@ def extended_frame(model):
         if n['z'] not in zs[1:]:return None
         floor=zs.index(n['z']);x=n['x'];row={k:n[k] for k in 'xyz'};facts['stations'].append(row)
         if xs[0]<x<xs[-1]:
-            bay=next(i for i,(a,b) in enumerate(zip(xs,xs[1:])) if a<x<b);fraction=(x-xs[bay])/(xs[bay+1]-xs[bay]);text.append(f'第 {floor} 层左起第 {bay+1} 跨梁在距左柱 {number(fraction)} 倍跨长处保留一个节点，梁在此连续分段。')
+            bay=next(i for i,(a,b) in enumerate(zip(xs,xs[1:])) if a<x<b);fraction=(x-xs[bay])/(xs[bay+1]-xs[bay])
+            text.append(f'第 {floor} 层左起第 {bay+1} 跨梁在跨中保留节点，梁在此连续分段。' if abs(fraction-.5)<1e-12 else f'第 {floor} 层左起第 {bay+1} 跨梁在距左柱 {number(fraction)} 倍跨长处保留一个节点，梁在此连续分段。')
         elif floor==len(zs)-1 and x>xs[-1]:text.append(f'屋面最右端梁向右悬挑 {number(x-xs[-1])} m，悬挑端保留节点。')
         else:return None
     for e in model['elements']:
@@ -406,7 +454,8 @@ def support_notes(model):
     for mask,nodes in groups.items():
         if len(nodes)==sum(n['z']==min(x['z'] for x in model['nodes']) for n in model['nodes']) and all(n['z']==min(x['z'] for x in model['nodes']) for n in nodes):label='所有底层节点'
         elif len(nodes)==len(model['nodes']):label='所有节点'
-        else:label='、'.join('节点 '+n['id'] for n in nodes)
+        elif len(nodes)>len(model['nodes'])/2 and len(model['nodes'])-len(nodes)<=3:label='除节点 '+marks(n['id'] for n in model['nodes'] if n not in nodes)+' 外的所有节点'
+        else:label='节点 '+marks(n['id'] for n in nodes)
         kind=support_kind({'restraints':list(mask)},spatial)
         description={'fixed':'固定支座','pin':'铰支座','roller':'竖向滑动支座'}.get(kind)
         if not description:description='约束 '+marks(d for d,on in zip(DOFS,mask) if on)+'，其余自由度开放'

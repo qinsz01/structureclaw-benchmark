@@ -63,9 +63,11 @@ def graphic_graph(folder,prose):
                     candidates=[t for t in texts if t.get('fill')==DIM and re.fullmatch(r'[+\-0-9.e]+',t.text) and abs(float(t.get('y'))-(a[1]-10))<.001 and abs(float(t.get('x'))+len(t.text)*28*.602/2-(a[0]+b[0])/2)<3]
                 else:
                     if a[0]!=b[0] or a[0]>min(p[0] for p in dots)-70:continue
+                    if not all(any(z.get('stroke')==DIM and z.get('stroke-width')=='2' and near(endpoints(z)[0],(p[0]-6,p[1]+5)) and near(endpoints(z)[1],(p[0]+6,p[1]-5)) for z in lines) for p in [a,b]):continue
                     candidates=sorted([t for t in texts if t.get('fill')==DIM and re.fullmatch(r'[+\-0-9.e]+',t.text) and abs(float(t.get('y'))-((a[1]+b[1])/2+10))<.001 and float(t.get('x'))<a[0]],key=lambda t:abs(float(t.get('x'))+len(t.text)*28*.602+12-a[0]))[:1]
                 assert len(candidates)==1,(path,axis,a,b)
                 deltas.append((a[0 if horizontal else 1],b[0 if horizontal else 1],candidates[0].text))
+            values=sorted(set(values)|{v for a,b,_ in deltas for v in [a,b]},reverse=not horizontal)
             result={values[0]:Decimal(origin)};history={values[0]:[origin]}
             for a,b,delta in sorted(deltas,reverse=not horizontal):
                 a=min(values,key=lambda p:abs(p-a));b=min(values,key=lambda p:abs(p-b));assert a in result and b not in result
@@ -128,7 +130,9 @@ def graphic_graph(folder,prose):
                 pair=[mapping[n] for n in edges[key]['nodes']];new=tuple(sorted(pair));edges[new]={'id':'/'.join(new),'nodes':pair}
                 if key in hinges:hinges[new]={mapping[n] for n in hinges[key]}
                 if key in directions:directions[new]=[mapping[n] for n in directions[key]]
-    levels=sorted({n['z'] for n in nodes.values()})
+    from .presentation import floor_levels
+    classify({e['id']:e for e in edges.values()},nodes,prose)
+    levels=floor_levels({'nodes':list(nodes.values()),'elements':list(edges.values())})
     for start,end,base_nodes,base_edges,low,high in shared:
         assert end<len(levels) and math.isclose(levels[start],low,rel_tol=1e-12) and math.isclose(levels[end],high,rel_tol=1e-12),'Plan elevation range differs from elevation'
         for level in range(start+1,end+1):
@@ -195,9 +199,10 @@ def public_check(edition):
 def constraints_from_prose(graph,text,spatial):
     ns={n['id']:n for n in graph['nodes']};base=[False]*6 if spatial else [False,True,False,True,False,True]
     for n in ns.values():n['restraints']=base[:]
-    for label,kind in re.findall(r'^(所有底层节点|所有节点|节点 [^\n]+?) ?采用(.*?)。',text,re.M):
+    for label,kind in re.findall(r'^(所有底层节点|所有节点|除节点 [^\n]+? 外的所有节点|节点 [^\n]+?) ?采用(.*?)。',text,re.M):
         selected=[n for n in ns.values() if label=='所有节点' or label=='所有底层节点' and n['z']==min(p['z'] for p in ns.values()) or label.startswith('节点 ') and n['id'] in label.split('节点 ')[1:]]
         if label.startswith('节点 '):selected=[ns[n.strip()] for n in label.replace('节点 ','').split('、')]
+        if label.startswith('除节点 '):selected=[n for nid,n in ns.items() if nid not in label[len('除节点 '):-len(' 外的所有节点')].split('、')]
         for n in selected:n['restraints']=decode_support(kind,spatial)
     return graph
 
@@ -238,7 +243,8 @@ def rebuild_geometry(folder,role,fact,expected,canonical,case,ref):
     low=case['level'] in ['L1','L2'];text='\n\n'.join('\n\n'.join(v) for v in canonical.values());spatial=expected['coordinate_system']['dimension']=='3d'
     if fact['form']=='drawing':
         path=folder if low else folder/role
-        geometry_pages(expected,path,case['id'] if low else case['id']+' '+{'structure':'结构','primary':'主体','upper':'上部梁'}[role],{r['upperSupport']:r['primaryJoint'] for r in ref['interface']} if role=='upper' else None,audit=True,visible=fact['visible'],language=case.get('language','zh'))
+        from .drawings import drawing_scale
+        geometry_pages(expected,path,case['id'] if low else case['id']+' '+{'structure':'结构','primary':'主体','upper':'上部梁'}[role],{r['upperSupport']:r['primaryJoint'] for r in ref['interface']} if role=='upper' else None,audit=True,visible=fact['visible'],language=case.get('language','zh'),scale_hint=min(drawing_scale(m)[0] for m in models(ref).values()))
         try:graph=graphic_graph(path,text)
         except AssertionError as e:
             if 'Oblique projections require' not in str(e):raise
@@ -338,6 +344,7 @@ def parameters_check(ref,text,folder):
         with (folder/'excitation.csv').open(newline='') as f:rows=list(csv.DictReader(f))
         values=[list(r.values()) for r in rows];compare([float(v[1]) for v in values],motion,'Ground motion')
         compare([float(v[0]) for v in values],[i*params['timeStep'] for i in range(len(motion))],'Time steps')
+    if ref.get('massRule'):params.pop('direction',None)
     assert parameter_notes(params).strip() in text,'Unspecified analysis parameters'
 
 
@@ -382,13 +389,13 @@ def audit_packets(source,edition,output):
                     for key in ['nodes','elements']:got[key].sort(key=lambda n:next(i for i,x in enumerate(expected[key]) if x['id']==n['id']))
                     model={**deepcopy(expected),**got,'load_cases':[],'load_combinations':deepcopy(expected['load_combinations'])};rebuilt[role]=model
                 if low:
-                    text=load_notes_for_audit(ref['model']);compare(loads(text),ref['model']['load_cases'],case['id']+'/loads');rebuilt['structure']['load_cases']=loads(text)
+                    text=load_notes_for_audit(ref['model']);compare(loads(text),[{**c,'loads':[{k:v for k,v in l.items() if not (k in ['fx','fy','fz','mx','my','mz','wx','wy','wz'] and v==0)} for l in c['loads']]} for c in ref['model']['load_cases']],case['id']+'/loads');rebuilt['structure']['load_cases']=loads(text)
                     for n in rebuilt['structure']['nodes']:
                         original=next(x for x in ref['model']['nodes'] if x['id']==n['id']);compare(n.get('mass',0),original.get('mass',0))
                     from .wording import load_notes
                     grouped=loads(load_notes(ref['model']['load_cases'],ref['model']),ref['model'])
                     for a,b in zip(grouped,ref['model']['load_cases']):
-                        clean=lambda ls:sorted([{k:v for k,v in l.items() if k!='id'} for l in ls],key=lambda l:json.dumps(l,sort_keys=True))
+                        clean=lambda ls:sorted([{k:v for k,v in l.items() if k!='id' and not (k in ['fx','fy','fz','mx','my','mz','wx','wy','wz'] and v==0)} for l in ls],key=lambda l:json.dumps(l,sort_keys=True))
                         compare(clean(a['loads']),clean(b['loads']),'Expanded grouped loads')
                     counts['loadStates']+=1
                 else:

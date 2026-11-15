@@ -6,19 +6,13 @@ Vertical members are columns; all other members are beams.
 
 Node positions and supports are given in nodes.csv; member connectivity and i- and j-ends are given in members.csv.
 
-Storey s1 starts at elevation 0 m and has height 3.3 m.
-
-Storey s2 starts at elevation 3.3 m and has height 3.3 m.
-
-Storey s3 starts at elevation 6.6 m and has height 3.3 m.
-
 ## Materials and sections
 
-Assign material M1 and section C1 to all column members.
+Assign material M1 and section C1 to all columns.
 
-Assign material M1 and section B1 to all beam members.
+Assign material M1 and section B1 to all beams.
 
-Material M1 is steel: Young's modulus E (MPa) = 200000; Poisson's ratio ν = 0.3.
+Material M1 is steel: E = 200000 MPa, ν = 0.3.
 
 Section B1 is rectangular, with width × depth = 360 × 720 mm.
 
@@ -34,13 +28,13 @@ Beam-column connections are rigid unless releases are specified.
 
 Load case D is a dead-load case.
 
-Apply a uniform line load to member x0-0-1 and member x0-2-1 and member x0-0-2 and member x0-2-2 and member x0-0-3 and member x0-2-3, in the global coordinate system: wz = -25 kN/m.
+Apply the following global uniform line load to member x0-0-1 and member x0-2-1 and member x0-0-2 and member x0-2-2 and member x0-0-3 and member x0-2-3: wz = -25 kN/m.
 
-Apply a uniform line load to inner X-direction beams, in the global coordinate system: wz = -50 kN/m.
+Apply the following global uniform line load to inner X-direction beams: wz = -50 kN/m.
 
-Apply a concentrated load to node tip-0, in the global coordinate system: Fz = -5 kN.
+Apply the following global concentrated load to node tip-0: Fz = -5 kN.
 
-Apply a concentrated load to node tip-2, in the global coordinate system: Fz = -5 kN.
+Apply the following global concentrated load to node tip-2: Fz = -5 kN.
 
 ## Analysis
 

@@ -1,20 +1,20 @@
 ## Structure
 
-Level n denotes the nth storey columns from the bottom and the beams and nodes at their tops; the column bases are at Level 0.
+Level n denotes the nth story columns from the bottom and the beams and nodes at their tops; the column bases are at Level 0.
 
 Use SI units, with global Z upward and X and Y horizontal; drawing lengths and elevations are in m. The structure lies in the X-Z plane.
 
 Vertical members are columns; all other members are beams.
 
-The i-end of each beam is at the end with smaller X; The i-end of each column is at the lower end.
+The i-end of each beam is at the end with smaller X. The i-end of each column is at the lower end.
 
 ## Materials and sections
 
-Assign material S and section C to corner column.
+Assign material S and section C to all columns.
 
-Assign material S and section B to all beam members.
+Assign material S and section B to all beams.
 
-Material S is steel: Young's modulus E (MPa) = 206000; Poisson's ratio ν = 0.3.
+Material S is steel: E = 206000 MPa, ν = 0.3.
 
 Section B is rectangular, with width × depth = 160 × 280 mm.
 
@@ -30,17 +30,17 @@ Beam-column connections are rigid unless releases are specified.
 
 Load case D is a dead-load case.
 
-Apply a uniform line load to all beam members, in the global coordinate system: wz = -8 kN/m.
+Apply the following global uniform line load to all beams: wz = -8 kN/m.
 
 Load case Q is a live-load case.
 
-Apply a uniform line load to all beam members, in the global coordinate system: wz = -5 kN/m.
+Apply the following global uniform line load to all beams: wz = -5 kN/m.
 
 Load case W is a wind-load case.
 
-Apply a concentrated load to node the intersection of gridlines 1 at Level 1, in the global coordinate system: Fx = 6 kN.
+Apply the following global concentrated load to the node on gridline 1 at Level 1: Fx = 6 kN.
 
-Apply a concentrated load to node J004, in the global coordinate system: Fx = 6 kN.
+Apply the following global concentrated load to node J004: Fx = 6 kN.
 
 Load combination SERVICE: 1.0D + 1.0Q.
 

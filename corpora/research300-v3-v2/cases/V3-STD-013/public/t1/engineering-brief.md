@@ -1,14 +1,14 @@
 ## Structure
 
-Level n denotes the nth storey columns from the bottom and the beams and nodes at their tops; the column bases are at Level 0.
+Level n denotes the nth story columns from the bottom and the beams and nodes at their tops; the column bases are at Level 0.
 
 Use SI units, with global Z upward and X and Y horizontal; lengths and elevations are in m. Analyze the structure in three dimensions.
 
-A 3-storey space frame, with uniform storey height 3.3 m. In X: 1 spans of 6 m each, with gridlines 1~2; In Y: 2 spans of 5 m each, with gridlines A~C in order from left to right. The first gridlines are at X = 0 m and Y = 0 m; column bases are at elevation 0 m. Provide columns on every column line in each storey, and beams in X and Y between adjacent grid intersections at every floor; provide no beams at the column bases.
+The structure is a 3-story space frame with uniform story height 3.3 m. Provide a single 6 m span along X, with gridlines 1–2. Provide 2 spans of 5 m each along Y, with gridlines A–C from left to right. The first gridlines are at X = 0 m and Y = 0 m; column bases are at elevation 0 m. Provide columns on every column line in each story, and beams in X and Y between adjacent grid intersections at every floor; provide no beams at the column bases.
 
 Vertical members are columns; all other members are beams.
 
-The i-end of each beam is at the end with smaller X (smaller Y when X is equal); The i-end of each column is at the lower end.
+The i-end of each beam is at the end with smaller X (smaller Y when X is equal). The i-end of each column is at the lower end.
 
 Use node IDs n{Xindex}-{Yindex}-{level}; X and Y indices start at 0, and levels start at 0 at the column bases and increase by 1 upward.
 
@@ -16,13 +16,13 @@ Use member ID prefixes c, x and y for columns, X-direction beams and Y-direction
 
 ## Materials and sections
 
-Assign material M1 and section C1 to all column members.
+Assign material M1 and section C1 to all columns.
 
 Assign material M1 and section B1 to X-direction beams.
 
 Assign material M1 and section B2 to Y-direction beams.
 
-Material M1 is Q355 steel: Young's modulus E (MPa) = 206000; Poisson's ratio ν = 0.3.
+Material M1 is Q355 steel: E = 206000 MPa, ν = 0.3.
 
 Section B1 is rectangular, with width × depth = 264 × 528 mm.
 
@@ -42,9 +42,9 @@ Provide fixed supports at all base nodes.
 
 Load case D is a dead-load case.
 
-Apply a uniform line load to outer X-direction beams, in the global coordinate system: wz = -25 kN/m.
+Apply the following global uniform line load to outer X-direction beams: wz = -25 kN/m.
 
-Apply a uniform line load to inner X-direction beams, in the global coordinate system: wz = -50 kN/m.
+Apply the following global uniform line load to inner X-direction beams: wz = -50 kN/m.
 
 ## Analysis
 

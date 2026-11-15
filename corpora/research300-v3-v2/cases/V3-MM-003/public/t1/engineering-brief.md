@@ -1,20 +1,20 @@
 ## Structure
 
-Level n denotes the nth storey columns from the bottom and the beams and nodes at their tops; the column bases are at Level 0.
+Level n denotes the nth story columns from the bottom and the beams and nodes at their tops; the column bases are at Level 0.
 
 Use SI units, with global Z upward and X and Y horizontal; drawing lengths and elevations are in m. Analyze the structure in three dimensions.
 
 Vertical members are columns; all other members are beams.
 
-The i-end of each beam is at the end with smaller X (smaller Y when X is equal); The i-end of each column is at the lower end.
+The i-end of each beam is at the end with smaller X (smaller Y when X is equal). The i-end of each column is at the lower end.
 
 ## Materials and sections
 
-Assign material M1 and section C1 to all column members.
+Assign material M1 and section C1 to all columns.
 
-Assign material M1 and section B1 to all beam members.
+Assign material M1 and section B1 to all beams.
 
-Material M1 is C30 concrete: Young's modulus E (MPa) = 30000; Poisson's ratio ν = 0.2.
+Material M1 is C30 concrete: E = 30000 MPa, ν = 0.2.
 
 Section C1 is rectangular, with width × depth = 500 × 500 mm.
 
@@ -30,9 +30,9 @@ Beam-column connections are rigid unless releases are specified.
 
 Load case D is a dead-load case.
 
-Apply a uniform line load to X-direction beam and X-direction beam members at Level 2 members at Level 1, in the global coordinate system: wz = -30 kN/m.
+Apply the following global uniform line load to the Level 1 X-direction beams and the Level 2 X-direction beams: wz = -30 kN/m.
 
-Apply a uniform line load to X-direction beam members at Level 3, in the global coordinate system: wz = -15 kN/m.
+Apply the following global uniform line load to the Level 3 X-direction beams: wz = -15 kN/m.
 
 At Level 1, the floor pressure in case D is 12 kN/m² in global -Z, distributed only to X-direction beams; the tributary width is the sum of half the adjacent retained Y-span widths.
 

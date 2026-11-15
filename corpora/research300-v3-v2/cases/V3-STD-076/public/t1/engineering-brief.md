@@ -4,19 +4,19 @@ Use SI units, with global Z upward and X and Y horizontal; lengths and elevation
 
 The structure lies in the X-Z plane.
 
-### primary structure
+### Primary structure
 
 Horizontal members are beams, vertical members are columns, and the remaining inclined members are truss members.
 
 Node positions and supports are given in nodes.csv; member connectivity and i- and j-ends are given in members.csv.
 
-### upper beam
+### Upper beam
 
-A continuous beam along X, span lengths of 1.25, 0.625, 3.125 m, in order, divide each span into 4 equal segments; the left end is at X = 0 m, Y = 0 m, elevation 19.2 m.
+A continuous beam along X has spans of 1.25, 0.625, 3.125 m, from left to right. Divide each span into 4 equal segments. Its left end is at X = 0 m, Y = 0 m, elevation 19.2 m.
 
 Retain a node at every division point, with one beam segment between adjacent nodes.
 
-All members are of type beam.
+All members are beams.
 
 The i-end of each beam is at the left end.
 
@@ -24,13 +24,13 @@ Label the four span-end nodes S0, S1, S2 and S3 from left to right; number spans
 
 ## Materials and sections
 
-Material S is steel: Young's modulus E (MPa) = 206000; Poisson's ratio ν = 0.3; density ρ (kg/m³) = 7850.
+Material S is steel: E = 206000 MPa, ν = 0.3, ρ = 7850 kg/m³.
 
-Assign material S and section C to corner column.
+Assign material S and section C to all columns.
 
-Assign material S and section B to all beam members.
+Assign material S and section B to all beams.
 
-Assign material S and section A to all truss member members.
+Assign material S and section A to all truss members.
 
 Section B is rectangular, with width × depth = 180 × 520 mm.
 
@@ -46,7 +46,7 @@ Section "outer span" is rectangular, with width × depth = 120 × 140 mm.
 
 Section "middle span" is rectangular, with width × depth = 120 × 140 mm.
 
-The upper beam's outer-span section, "outer span", is group G0, its middle-span section, "middle span", is group G1, and all primary sections form group G2. Independently select A, B or C from design-options.csv for each group. Multiply nominal widths and depths by the corresponding factors, round in m to 6 decimal places, convert the section dimensions, and recalculate A, Iy, Iz and J using the rectangular-section formulas; retain materials and coordinates.
+Design group G0 comprises the upper beam's outer spans (section "outer span"), G1 its middle span (section "middle span"), and G2 all primary sections. Independently select A, B or C from design-options.csv for each group. Multiply nominal widths and depths by the corresponding factors, round in m to 6 decimal places, convert the section dimensions, and recalculate A, Iy, Iz and J using the rectangular-section formulas; retain materials and coordinates.
 
 ## Supports and connections
 
@@ -60,31 +60,29 @@ Restrain uy, rx and rz at every node; apply the in-plane restraints specified be
 
 Provide pinned supports at node S0.
 
-Provide vertical rollers at node S1, node S2, node S3.
+Provide vertical rollers at nodes S1, S2, S3.
 
-Use one-way load transfer. Solve the upper structure separately for D, Q and W using the shown supports; negate the global Fx and Fz reactions at its four supports and apply them to the corresponding primary nodes listed below. Transfer each case separately and retain the primary structure's own loads; primary deformation does not feed back to the upper structure. Upper combination responses may be obtained by linear superposition of basic cases; solve all combinations for the primary structure. Do not apply upper support reactions without negating them, or convert the transferred loads from area pressures again. Report the upper support reactions in transfers.
+Use one-way load transfer. Solve the upper structure separately for D, Q and W using the specified supports; negate the global Fx and Fz reactions at its four supports and apply them to the corresponding primary nodes listed below. Transfer each case separately and retain the primary structure's own loads; primary deformation does not feed back to the upper structure. Upper combination responses may be obtained by linear superposition of basic cases; solve all combinations for the primary structure. Do not apply upper support reactions without negating them, or convert the transferred loads from area pressures again. Report the upper support reactions in transfers.
 
 The upper supports correspond to primary nodes as follows: S0 corresponds to J013; S1 corresponds to J022; S2 corresponds to J023; S3 corresponds to J014.
 
 ## Loads and combinations
 
-Take gravitational acceleration as 9.80665 m/s². Calculate D and Q area loads using horizontal projected area, acting in global -Z; calculate W using the actual sloping area, acting along the upward surface normal. Clip load zones in the X direction.
+Take gravitational acceleration as 9.80665 m/s². D and Q are downward area loads per unit horizontal projected area (global -Z); W is an upward area load per unit horizontal area. Define the load zones by their X ranges.
 
-west zone: X from 0 m to 2.15 m, width 2.6 m, area pressures for D, Q and W are 1, 3, 0.6 kN/m², respectively.
+West zone (X = 0–2.15 m): The tributary width in Y is 2.6 m; the D, Q and W area loads are 1, 3, 0.6 kN/m², respectively.
 
-east zone: X from 2.15 m to 5 m, width 3.15 m, area pressures for D, Q and W are 1.2, 4.5, 0.75 kN/m², respectively.
+East zone (X = 2.15–5 m): The tributary width in Y is 3.15 m; the D, Q and W area loads are 1.2, 4.5, 0.75 kN/m², respectively.
 
 Include member self-weight explicitly in D and disable automatic self-weight. Apply beam and column self-weight as a uniform line load ρAg/1000 in global -Z; allocate half the axial-member self-weight ρALg/1000 to each end node. Use kg/m³ for ρ, m² for A and m for L.
 
-The primary structure also carries an independent equipment force in case W at X = 3.35 m, with Fx = 19.6 kN and Fy = 0 kN; distribute it between the two adjacent interfaces using linear distance weights, preserving the resultant and first moment.
+In case W, apply an additional equipment force Fx = 19.6 kN to the primary structure at X = 3.35 m; distribute it between the two adjacent interfaces using linear distance weights to preserve the resultant and first moment.
 
 Load combination SERVICE: 1.0D + 1.0Q.
 
 Load combination WIND: 1.0D + 0.5Q + 1.0W.
 
 Load combination REVERSE: 1.0D + 0.25Q − 1.0W.
-
-Keep the total live load equal to its initial value when changing the load zones.
 
 ## Analysis
 

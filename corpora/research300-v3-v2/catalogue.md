@@ -31,7 +31,7 @@
 | [V3-INT-027](cases/V3-INT-027/public/t1/task.json) Mixed beams, columns and tension/compression members: configuration 07 | INT | L2 | en | OpenSees | static | original | test | prose |
 | [V3-INT-028](cases/V3-INT-028/public/t1/task.json) 平面轴力桁架：构造01 | INT | L2 | zh | OpenSees | static | original | test | prose |
 | [V3-INT-029](cases/V3-INT-029/public/t1/task.json) 洛阳钢构工程：洛阳卓扬春都生物科技钢结构厂房：3号分析子结构 | INT | L2 | zh | OpenSees | static | source-adapted | test | prose |
-| [V3-INT-030](cases/V3-INT-030/public/t1/task.json) Seismic retrofit cases for buildings and bridges in low-intensity regions: single-storey steel industrial building: analysis substructure 2 | INT | L2 | en | OpenSees | static | source-adapted | test | prose |
+| [V3-INT-030](cases/V3-INT-030/public/t1/task.json) Seismic retrofit cases for buildings and bridges in low-intensity regions: single-story steel industrial building: analysis substructure 2 | INT | L2 | en | OpenSees | static | source-adapted | test | prose |
 | [V3-INT-031](cases/V3-INT-031/public/t1/task.json) 多跨框架：构造05：显式节点质量模态 | INT | L3 | zh | OpenSees | modal | original | dev | prose |
 | [V3-INT-032](cases/V3-INT-032/public/t1/task.json) Multispan frame: configuration 08 | INT | L3 | en | OpenSees | scenario | original | dev | prose |
 | [V3-INT-033](cases/V3-INT-033/public/t1/task.json) Multispan frame: configuration 11: modal analysis with explicit nodal masses | INT | L3 | en | OpenSees | modal | original | dev | prose |
@@ -89,15 +89,15 @@
 | [V3-INT-085](cases/V3-INT-085/public/t1/task.json) 湖南新新线缆有限公司风电线缆项目可行性研究报告：2号分析子结构 | INT | L4 | zh | OpenSees | project | source-adapted | dev | prose |
 | [V3-INT-086](cases/V3-INT-086/public/t1/task.json) Feasibility study of the wind-power cable project of Hunan Xinxin Cable Co., Ltd.: analysis substructure 3 | INT | L4 | en | OpenSees | project | source-adapted | dev | prose-and-schedules |
 | [V3-INT-087](cases/V3-INT-087/public/t1/task.json) 某单层钢结构冷库结构设计：2号分析子结构 | INT | L4 | zh | OpenSees | project | source-adapted | dev | prose |
-| [V3-INT-088](cases/V3-INT-088/public/t1/task.json) Structural design of a single-storey steel cold-storage building: analysis substructure 3 | INT | L4 | en | OpenSees | project | source-adapted | dev | prose |
+| [V3-INT-088](cases/V3-INT-088/public/t1/task.json) Structural design of a single-story steel cold-storage building: analysis substructure 3 | INT | L4 | en | OpenSees | project | source-adapted | dev | prose |
 | [V3-INT-089](cases/V3-INT-089/public/t1/task.json) Seismic retrofit cases for buildings and bridges in low-intensity regions: reinforced concrete frame school building 1: analysis substructure 2 | INT | L4 | en | OpenSees | project | source-adapted | test | prose-and-schedules |
 | [V3-INT-090](cases/V3-INT-090/public/t1/task.json) Seismic retrofit cases for buildings and bridges in low-intensity regions: reinforced concrete frame school building 1: analysis substructure 3 | INT | L4 | en | OpenSees | project | source-adapted | test | prose-and-schedules |
 | [V3-INT-091](cases/V3-INT-091/public/t1/task.json) 不等高嵌固多层框架结构抗震性能变化规律的探讨：2号分析子结构 | INT | L4 | zh | OpenSees | project | source-adapted | test | prose-and-schedules |
-| [V3-INT-092](cases/V3-INT-092/public/t1/task.json) Study of seismic performance variation in multistorey frames with unequal restraint elevations: analysis substructure 3 | INT | L4 | en | OpenSees | project | source-adapted | test | prose-and-schedules |
+| [V3-INT-092](cases/V3-INT-092/public/t1/task.json) Study of seismic performance variation in multistory frames with unequal restraint elevations: analysis substructure 3 | INT | L4 | en | OpenSees | project | source-adapted | test | prose-and-schedules |
 | [V3-INT-093](cases/V3-INT-093/public/t1/task.json) 洛阳钢构工程：洛阳卓扬春都生物科技钢结构厂房：2号分析子结构 | INT | L4 | zh | OpenSees | project | source-adapted | test | prose-and-schedules |
 | [V3-INT-094](cases/V3-INT-094/public/t1/task.json) 桁架跨高比对用钢量影响的研究：2号分析子结构 | INT | L4 | zh | OpenSees | project | source-adapted | test | prose-and-schedules |
 | [V3-INT-095](cases/V3-INT-095/public/t1/task.json) Study of the effect of truss span-to-depth ratio on steel consumption: analysis substructure 3 | INT | L4 | en | OpenSees | project | source-adapted | test | prose-and-schedules |
-| [V3-INT-096](cases/V3-INT-096/public/t1/task.json) Seismic retrofit cases for buildings and bridges in low-intensity regions: single-storey concrete industrial building: analysis substructure 2 | INT | L4 | en | OpenSees | project | source-adapted | test | prose |
+| [V3-INT-096](cases/V3-INT-096/public/t1/task.json) Seismic retrofit cases for buildings and bridges in low-intensity regions: single-story concrete industrial building: analysis substructure 2 | INT | L4 | en | OpenSees | project | source-adapted | test | prose |
 | [V3-INT-097](cases/V3-INT-097/public/t1/task.json) 低烈度区典型房屋建筑和桥梁抗震加固案例：单层混凝土工业厂房：3号分析子结构 | INT | L4 | zh | OpenSees | project | source-adapted | test | prose-and-schedules |
 | [V3-INT-098](cases/V3-INT-098/public/t1/task.json) 低烈度区典型房屋建筑和桥梁抗震加固案例：单层钢结构工业厂房：3号分析子结构 | INT | L4 | zh | OpenSees | project | source-adapted | test | prose-and-schedules |
 | [V3-INT-099](cases/V3-INT-099/public/t1/task.json) Vibration serviceability analysis of a long-span steel floor in a sports training hall: analysis substructure 2 | INT | L4 | en | OpenSees | project | source-adapted | test | prose-and-schedules |
@@ -131,7 +131,7 @@
 | [V3-MM-027](cases/V3-MM-027/public/t1/task.json) 多跨框架：构造07 | MM | L2 | zh | OpenSees | static | original | test | drawing |
 | [V3-MM-028](cases/V3-MM-028/public/t1/task.json) 梁柱与双向轴力杆混合体系：构造03 | MM | L2 | zh | OpenSees | static | original | test | drawing |
 | [V3-MM-029](cases/V3-MM-029/public/t1/task.json) 空间轴力杆系：构造01 | MM | L2 | zh | OpenSees | static | original | test | drawing |
-| [V3-MM-030](cases/V3-MM-030/public/t1/task.json) Seismic retrofit cases for buildings and bridges in low-intensity regions: single-storey steel industrial building: analysis substructure 2 | MM | L2 | en | OpenSees | static | source-adapted | test | drawing |
+| [V3-MM-030](cases/V3-MM-030/public/t1/task.json) Seismic retrofit cases for buildings and bridges in low-intensity regions: single-story steel industrial building: analysis substructure 2 | MM | L2 | en | OpenSees | static | source-adapted | test | drawing |
 | [V3-MM-031](cases/V3-MM-031/public/t1/task.json) 多跨框架：构造10：显式节点质量模态 | MM | L3 | zh | OpenSees | modal | original | dev | drawing |
 | [V3-MM-032](cases/V3-MM-032/public/t1/task.json) 多跨框架：构造13：显式节点质量模态 | MM | L3 | zh | OpenSees | modal | original | dev | drawing |
 | [V3-MM-033](cases/V3-MM-033/public/t1/task.json) Multispan frame: configuration 16: modal analysis with explicit nodal masses | MM | L3 | en | OpenSees | modal | original | dev | drawing |
@@ -186,18 +186,18 @@
 | [V3-MM-082](cases/V3-MM-082/public/t1/task.json) Plane axial-force truss: configuration 33 | MM | L4 | en | OpenSees | project | original | test | drawing |
 | [V3-MM-083](cases/V3-MM-083/public/t1/task.json) 湖南新新线缆有限公司风电线缆项目可行性研究报告：1号分析子结构 | MM | L4 | zh | OpenSees | project | source-adapted | dev | drawing |
 | [V3-MM-084](cases/V3-MM-084/public/t1/task.json) Feasibility study of the wind-power cable project of Hunan Xinxin Cable Co., Ltd.: analysis substructure 2 | MM | L4 | en | OpenSees | project | source-adapted | dev | drawing |
-| [V3-MM-085](cases/V3-MM-085/public/t1/task.json) Structural design of a single-storey steel cold-storage building: analysis substructure 1 | MM | L4 | en | OpenSees | project | source-adapted | dev | drawing |
+| [V3-MM-085](cases/V3-MM-085/public/t1/task.json) Structural design of a single-story steel cold-storage building: analysis substructure 1 | MM | L4 | en | OpenSees | project | source-adapted | dev | drawing |
 | [V3-MM-086](cases/V3-MM-086/public/t1/task.json) 某单层钢结构冷库结构设计：2号分析子结构 | MM | L4 | zh | OpenSees | project | source-adapted | dev | drawing |
 | [V3-MM-087](cases/V3-MM-087/public/t1/task.json) Seismic retrofit cases for buildings and bridges in low-intensity regions: reinforced concrete frame school building 1: analysis substructure 1 | MM | L4 | en | OpenSees | project | source-adapted | test | drawing |
 | [V3-MM-088](cases/V3-MM-088/public/t1/task.json) Seismic retrofit cases for buildings and bridges in low-intensity regions: reinforced concrete frame school building 1: analysis substructure 2 | MM | L4 | en | OpenSees | project | source-adapted | test | drawing |
-| [V3-MM-089](cases/V3-MM-089/public/t1/task.json) Study of seismic performance variation in multistorey frames with unequal restraint elevations: analysis substructure 1 | MM | L4 | en | OpenSees | project | source-adapted | test | drawing |
-| [V3-MM-090](cases/V3-MM-090/public/t1/task.json) Study of seismic performance variation in multistorey frames with unequal restraint elevations: analysis substructure 2 | MM | L4 | en | OpenSees | project | source-adapted | test | drawing |
+| [V3-MM-089](cases/V3-MM-089/public/t1/task.json) Study of seismic performance variation in multistory frames with unequal restraint elevations: analysis substructure 1 | MM | L4 | en | OpenSees | project | source-adapted | test | drawing |
+| [V3-MM-090](cases/V3-MM-090/public/t1/task.json) Study of seismic performance variation in multistory frames with unequal restraint elevations: analysis substructure 2 | MM | L4 | en | OpenSees | project | source-adapted | test | drawing |
 | [V3-MM-091](cases/V3-MM-091/public/t1/task.json) PKPM结构V2全新三维门刚项目实测：江苏某工业厂房设计：1号分析子结构 | MM | L4 | zh | OpenSees | project | source-adapted | test | drawing |
 | [V3-MM-092](cases/V3-MM-092/public/t1/task.json) 洛阳钢构工程：洛阳卓扬春都生物科技钢结构厂房：1号分析子结构 | MM | L4 | zh | OpenSees | project | source-adapted | test | drawing |
 | [V3-MM-093](cases/V3-MM-093/public/t1/task.json) Luoyang steel construction: Luoyang Zhuoyang Chundu Biotechnology steel industrial building: analysis substructure 2 | MM | L4 | en | OpenSees | project | source-adapted | test | drawing |
 | [V3-MM-094](cases/V3-MM-094/public/t1/task.json) 桁架跨高比对用钢量影响的研究：1号分析子结构 | MM | L4 | zh | OpenSees | project | source-adapted | test | drawing |
 | [V3-MM-095](cases/V3-MM-095/public/t1/task.json) Study of the effect of truss span-to-depth ratio on steel consumption: analysis substructure 2 | MM | L4 | en | OpenSees | project | source-adapted | test | drawing |
-| [V3-MM-096](cases/V3-MM-096/public/t1/task.json) Seismic retrofit cases for buildings and bridges in low-intensity regions: single-storey concrete industrial building: analysis substructure 1 | MM | L4 | en | OpenSees | project | source-adapted | test | drawing |
+| [V3-MM-096](cases/V3-MM-096/public/t1/task.json) Seismic retrofit cases for buildings and bridges in low-intensity regions: single-story concrete industrial building: analysis substructure 1 | MM | L4 | en | OpenSees | project | source-adapted | test | drawing |
 | [V3-MM-097](cases/V3-MM-097/public/t1/task.json) 低烈度区典型房屋建筑和桥梁抗震加固案例：单层混凝土工业厂房：2号分析子结构 | MM | L4 | zh | OpenSees | project | source-adapted | test | drawing |
 | [V3-MM-098](cases/V3-MM-098/public/t1/task.json) 低烈度区典型房屋建筑和桥梁抗震加固案例：单层钢结构工业厂房：1号分析子结构 | MM | L4 | zh | OpenSees | project | source-adapted | test | drawing |
 | [V3-MM-099](cases/V3-MM-099/public/t1/task.json) 某体育综合训练馆大跨钢结构楼盖振动舒适度分析：1号分析子结构 | MM | L4 | zh | OpenSees | project | source-adapted | test | drawing |
@@ -286,19 +286,19 @@
 | [V3-STD-082](cases/V3-STD-082/public/t1/task.json) Plane axial-force truss: configuration 32 | STD | L4 | en | OpenSees | project | original | test | prose |
 | [V3-STD-083](cases/V3-STD-083/public/t1/task.json) Feasibility study of the wind-power cable project of Hunan Xinxin Cable Co., Ltd.: analysis substructure 1 | STD | L4 | en | OpenSees | project | source-adapted | dev | prose-and-schedules |
 | [V3-STD-084](cases/V3-STD-084/public/t1/task.json) 湖南新新线缆有限公司风电线缆项目可行性研究报告：3号分析子结构 | STD | L4 | zh | OpenSees | project | source-adapted | dev | prose-and-schedules |
-| [V3-STD-085](cases/V3-STD-085/public/t1/task.json) Structural design of a single-storey steel cold-storage building: analysis substructure 1 | STD | L4 | en | OpenSees | project | source-adapted | dev | prose |
-| [V3-STD-086](cases/V3-STD-086/public/t1/task.json) Structural design of a single-storey steel cold-storage building: analysis substructure 3 | STD | L4 | en | OpenSees | project | source-adapted | dev | prose |
+| [V3-STD-085](cases/V3-STD-085/public/t1/task.json) Structural design of a single-story steel cold-storage building: analysis substructure 1 | STD | L4 | en | OpenSees | project | source-adapted | dev | prose |
+| [V3-STD-086](cases/V3-STD-086/public/t1/task.json) Structural design of a single-story steel cold-storage building: analysis substructure 3 | STD | L4 | en | OpenSees | project | source-adapted | dev | prose |
 | [V3-STD-087](cases/V3-STD-087/public/t1/task.json) Seismic retrofit cases for buildings and bridges in low-intensity regions: reinforced concrete frame school building 1: analysis substructure 1 | STD | L4 | en | OpenSees | project | source-adapted | test | prose-and-schedules |
 | [V3-STD-088](cases/V3-STD-088/public/t1/task.json) Seismic retrofit cases for buildings and bridges in low-intensity regions: reinforced concrete frame school building 1: analysis substructure 3 | STD | L4 | en | OpenSees | project | source-adapted | test | prose-and-schedules |
 | [V3-STD-089](cases/V3-STD-089/public/t1/task.json) 不等高嵌固多层框架结构抗震性能变化规律的探讨：1号分析子结构 | STD | L4 | zh | OpenSees | project | source-adapted | test | prose-and-schedules |
-| [V3-STD-090](cases/V3-STD-090/public/t1/task.json) Study of seismic performance variation in multistorey frames with unequal restraint elevations: analysis substructure 3 | STD | L4 | en | OpenSees | project | source-adapted | test | prose-and-schedules |
+| [V3-STD-090](cases/V3-STD-090/public/t1/task.json) Study of seismic performance variation in multistory frames with unequal restraint elevations: analysis substructure 3 | STD | L4 | en | OpenSees | project | source-adapted | test | prose-and-schedules |
 | [V3-STD-091](cases/V3-STD-091/public/t1/task.json) PKPM结构V2全新三维门刚项目实测：江苏某工业厂房设计：1号分析子结构 | STD | L4 | zh | OpenSees | project | source-adapted | test | prose |
 | [V3-STD-092](cases/V3-STD-092/public/t1/task.json) 洛阳钢构工程：洛阳卓扬春都生物科技钢结构厂房：1号分析子结构 | STD | L4 | zh | OpenSees | project | source-adapted | test | prose-and-schedules |
 | [V3-STD-093](cases/V3-STD-093/public/t1/task.json) 桁架跨高比对用钢量影响的研究：1号分析子结构 | STD | L4 | zh | OpenSees | project | source-adapted | test | prose-and-schedules |
 | [V3-STD-094](cases/V3-STD-094/public/t1/task.json) Study of the effect of truss span-to-depth ratio on steel consumption: analysis substructure 3 | STD | L4 | en | OpenSees | project | source-adapted | test | prose-and-schedules |
 | [V3-STD-095](cases/V3-STD-095/public/t1/task.json) 低烈度区典型房屋建筑和桥梁抗震加固案例：单层混凝土工业厂房：1号分析子结构 | STD | L4 | zh | OpenSees | project | source-adapted | test | prose-and-schedules |
-| [V3-STD-096](cases/V3-STD-096/public/t1/task.json) Seismic retrofit cases for buildings and bridges in low-intensity regions: single-storey concrete industrial building: analysis substructure 3 | STD | L4 | en | OpenSees | project | source-adapted | test | prose-and-schedules |
+| [V3-STD-096](cases/V3-STD-096/public/t1/task.json) Seismic retrofit cases for buildings and bridges in low-intensity regions: single-story concrete industrial building: analysis substructure 3 | STD | L4 | en | OpenSees | project | source-adapted | test | prose-and-schedules |
 | [V3-STD-097](cases/V3-STD-097/public/t1/task.json) 低烈度区典型房屋建筑和桥梁抗震加固案例：单层钢结构工业厂房：1号分析子结构 | STD | L4 | zh | OpenSees | project | source-adapted | test | prose-and-schedules |
-| [V3-STD-098](cases/V3-STD-098/public/t1/task.json) Seismic retrofit cases for buildings and bridges in low-intensity regions: single-storey steel industrial building: analysis substructure 3 | STD | L4 | en | OpenSees | project | source-adapted | test | prose-and-schedules |
+| [V3-STD-098](cases/V3-STD-098/public/t1/task.json) Seismic retrofit cases for buildings and bridges in low-intensity regions: single-story steel industrial building: analysis substructure 3 | STD | L4 | en | OpenSees | project | source-adapted | test | prose-and-schedules |
 | [V3-STD-099](cases/V3-STD-099/public/t1/task.json) 某体育综合训练馆大跨钢结构楼盖振动舒适度分析：1号分析子结构 | STD | L4 | zh | OpenSees | project | source-adapted | test | prose-and-schedules |
 | [V3-STD-100](cases/V3-STD-100/public/t1/task.json) 某体育综合训练馆大跨钢结构楼盖振动舒适度分析：3号分析子结构 | STD | L4 | zh | OpenSees | project | source-adapted | test | prose-and-schedules |

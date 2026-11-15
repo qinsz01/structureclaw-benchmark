@@ -4,12 +4,45 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 
-from .drawings import geometry_pages,DIM
+from .drawings import geometry_pages,DIM,INK
 from .drawing_reader import specifications,reconstruct
 from .wording import model_notes
 from .support import factory
 
 class Drawings(unittest.TestCase):
+    def test_unequal_base_elevations_do_not_add_a_floor(self):
+        from .packet_audit import graphic_graph,geometry_check
+        model=factory.build_model('space_frame',12)
+        right=max(n['x'] for n in model['nodes'])
+        for n in model['nodes']:
+            if n['z']==0 and n['x']==right:n['z']=.5
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp);geometry_pages(model,path,'',audit=True,visible={'nodes':set(),'elements':set()})
+            captions=[e.text for p in path.glob('*.svg') for e in ET.parse(p).getroot() if e.tag.endswith('}text') and e.get('fill')==INK]
+            self.assertTrue(any('1~3 层平面图' in text for text in captions))
+            for page in path.glob('*.svg'):
+                elevations=sorted((float((e.text or '').split()[-1].replace('±','')),float(e.get('y'))) for e in ET.parse(page).getroot() if e.tag.endswith('}text') and (e.text or '').startswith('标高 '))
+                self.assertTrue(all(a[1]>b[1] for a,b in zip(elevations,elevations[1:])))
+            geometry_check(graphic_graph(path,model_notes(model)),model,{},True)
+
+    def test_smaller_roof_retains_grid_and_drawing_scale(self):
+        from .drawings import INK,NODE
+        model=factory.build_model('space_frame',6)
+        roof=max(n['z'] for n in model['nodes']);right=max(n['x'] for n in model['nodes'])
+        removed={n['id'] for n in model['nodes'] if n['z']==roof and n['x']==right}
+        model['nodes']=[n for n in model['nodes'] if n['id'] not in removed]
+        model['elements']=[e for e in model['elements'] if not set(e['nodes'])&removed]
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp);geometry_pages(model,path,'',audit=True,visible={'nodes':set(),'elements':set()})
+            plans=[]
+            for p in path.glob('*.svg'):
+                root=ET.parse(p).getroot();texts=[e for e in root if e.tag.endswith('}text')]
+                if not any('平面图' in (e.text or '') for e in texts):continue
+                labels=[(e.text,e.get('x')) for e in texts if e.get('fill')=='#777777' and e.text.isdigit()]
+                plans.append(labels)
+            self.assertGreater(len(plans),1)
+            self.assertTrue(all(labels==plans[0] for labels in plans))
+
     def test_visible_marks_roundtrip_and_repeat_bytes(self):
         for kind in ['beam','frame','space_frame']:
             with self.subTest(kind=kind),tempfile.TemporaryDirectory() as temp:

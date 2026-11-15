@@ -2,15 +2,15 @@
 
 Use SI units, with global Z upward and X and Y horizontal; drawing lengths and elevations are in m. The structure lies in the X-Z plane.
 
-All members are of type beam.
+All members are beams.
 
 The i-end of each beam is at the left end.
 
 ## Materials and sections
 
-Assign material S and section B to all beam members.
+Assign material S and section B to all beams.
 
-Material S is steel: Young's modulus E (MPa) = 206000; Poisson's ratio ν = 0.3.
+Material S is steel: E = 206000 MPa, ν = 0.3.
 
 Section B is rectangular, with width × depth = 240 × 280 mm.
 
@@ -24,15 +24,15 @@ Beam-end connections are rigid unless releases are specified.
 
 Load case D is a dead-load case.
 
-Apply a uniform line load to all beam members, in the global coordinate system: wz = -10 kN/m.
+Apply the following global uniform line load to all beams: wz = -10 kN/m.
 
 Load case Q is a live-load case.
 
-Apply a concentrated load to node midspan of span 1, in the global coordinate system: Fz = -12 kN.
+Apply the following global concentrated load at midspan of span 1: Fz = -12 kN.
 
 Load case W is a wind-load case.
 
-Apply a concentrated load to node J005, in the global coordinate system: Fx = 4 kN, Fz = 3 kN.
+Apply the following global concentrated load to node J005: Fx = 4 kN, Fz = 3 kN.
 
 Load combination SERVICE: 1.0D + 1.0Q.
 

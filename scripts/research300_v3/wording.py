@@ -53,6 +53,8 @@ KINDS={'beam':'梁','column':'柱','truss':'桁架杆','brace':'斜撑'}
 def member_groups(model,ids):
     """Prefer a structural description; reserve marks for isolated exceptions."""
     ns={n['id']:n for n in model['nodes']};es=model['elements'];wanted=set(ids);candidates=[]
+    for kind,label in KINDS.items():
+        if wanted=={e['id'] for e in es if e['type']==kind}:return '全部'+label
     def add(label,selected):
         selected={e['id'] for e in selected}
         if selected and selected<=wanted:candidates.append((label,selected))
@@ -83,7 +85,7 @@ def member_groups(model,ids):
         for axis in 'xy':
             directional=[e for e in group if all(ns[e['nodes'][0]][k]==ns[e['nodes'][1]][k] for k in 'xyz' if k!=axis)]
             add(axis.upper()+' 向'+label,directional)
-        if kind=='column' and group:
+        if kind=='column' and group and model['coordinate_system']['dimension']=='3d' and len({ns[e['nodes'][0]]['y'] for e in group})>1:
             bounds={k:(min(ns[e['nodes'][0]][k] for e in group),max(ns[e['nodes'][0]][k] for e in group)) for k in 'xy'}
             for count,name in [(2,'角柱'),(1,'边柱（不含角柱）'),(0,'中柱')]:
                 add(name,[e for e in group if sum(ns[e['nodes'][0]][k] in bounds[k] for k in 'xy')==count])
@@ -91,7 +93,7 @@ def member_groups(model,ids):
             for axis,other in [('x','y'),('y','x')]:
                 edges=(min(n[other] for n in ns.values()),max(n[other] for n in ns.values()))
                 parallel=[e for e in group if ns[e['nodes'][0]][other]==ns[e['nodes'][1]][other] and ns[e['nodes'][0]]['z']==ns[e['nodes'][1]]['z']]
-                for outer,name in [(True,'外侧'),(False,'内侧')]:add(name+axis.upper()+' 向梁',[e for e in parallel if (ns[e['nodes'][0]][other] in edges)==outer])
+                for outer,name in [(True,'外侧'),(False,'内侧')]:add(name+' '+axis.upper()+' 向梁',[e for e in parallel if (ns[e['nodes'][0]][other] in edges)==outer])
     add('全部杆件',es);add('竖直杆件',[e for e in es if vertical(e)]);add('非竖直杆件',[e for e in es if not vertical(e)])
     bearings=sorted(n['x'] for n in ns.values() if n['id'] in ['S0','S1','S2','S3'])
     if len(bearings)==4:
@@ -101,7 +103,7 @@ def member_groups(model,ids):
     # Intersect structural types with the target elevation range, e.g. first-storey edge columns.
     for kind,label in KINDS.items():
         group=[e for e in es if e['type']==kind]
-        if kind=='column' and group:
+        if kind=='column' and group and model['coordinate_system']['dimension']=='3d' and len({ns[e['nodes'][0]]['y'] for e in group})>1:
             xy={k:(min(ns[e['nodes'][0]][k] for e in group),max(ns[e['nodes'][0]][k] for e in group)) for k in 'xy'}
             for count,name in [(2,'角柱'),(1,'边柱（不含角柱）'),(0,'中柱')]:
                 filtered=[e for e in group if sum(ns[e['nodes'][0]][k] in xy[k] for k in 'xy')==count and all(bounds['z'][0]<=ns[n]['z']<=bounds['z'][1] for n in e['nodes'])]
@@ -155,7 +157,8 @@ def model_notes(model,parts=False,density=False):
     else:lines.append('水平杆件为梁，竖直杆件为柱，其余斜杆为桁架杆。')
     for group in plan_groups(model):
         if len(group['views'])<2:continue
-        levels=sorted({n['z'] for n in ns.values()});floors=[levels.index(v[0][3]) for v in group['views']];nd,ed=numbering_step(group['views'],ns)
+        from .presentation import floor_levels
+        levels=floor_levels(model);floors=[levels.index(v[0][3]) for v in group['views']];nd,ed=numbering_step(group['views'],ns,model)
         lines.append(f'{floors[0]}~{floors[-1]} 层共用平面图，图中标注第 {floors[0]} 层编号；每升一层，节点编号增加 {nd}，构件编号增加 {ed}，编号前缀和位数不变。各层标高见立面图。')
     ends=[]
     for kind in KINDS:
@@ -177,9 +180,9 @@ def model_notes(model,parts=False,density=False):
         if m['id'] not in {e['material'] for e in model['elements']}:continue
         label={'steel':'钢材','concrete':'混凝土'}.get(m.get('type'),'弹性材料')
         grade=m.get('name','');grade=grade if re.fullmatch(r'(?:C|Q)[0-9]+',grade) else ''
-        fields={'E':'弹性模量 E（MPa）','G':'剪切模量 G（MPa）','nu':'泊松比 ν','rho':'密度 ρ（kg/m³）'}
+        fields={'E':'E','G':'G','nu':'ν','rho':'ρ'}
         implicit='G' in m and 'nu' in m and math.isclose(m['G'],m['E']/(2*(1+m['nu'])),rel_tol=1e-12)
-        values='；'.join(label+' = '+number(m[k]) for k,label in fields.items() if k in m and not (k=='G' and implicit) and not (k=='rho' and not (density or model.get('analysis_control',{}).get('self_weight'))))
+        values='，'.join(label+' = '+number(m[k])+({'E':' MPa','G':' MPa','rho':' kg/m³'}.get(k,'')) for k,label in fields.items() if k in m and not (k=='G' and implicit) and not (k=='rho' and not (density or model.get('analysis_control',{}).get('self_weight'))))
         lines.append(f'材料 {m["id"]} 为{grade+label}，{values}。')
     for sec in model['sections']:
         if sec['id'] not in {e['section'] for e in model['elements']}:continue
@@ -187,8 +190,8 @@ def model_notes(model,parts=False,density=False):
         if shape:
             size=f'{number(shape["B"])} × {number(shape["H"])} mm'
             lines.append(f'截面 {sec["id"]} '+(f'为矩形，宽 × 高为 {size}。' if sec.get('shape') else f'按 {size} 矩形取值，惯性矩取矩形截面值的 {number(factor)} 倍。'))
-        else:lines.append(f'截面 {sec["id"]} 的性质为：'+'，'.join(k+('（m²）' if k=='A' else '（m⁴）')+' = '+number(v) for k,v in sec['properties'].items())+'。')
-    if spatial and any(section_basis(s,model)[0] for s in model['sections'] if s['id'] in {e['section'] for e in model['elements']}):
+        else:lines.append(f'截面 {sec["id"]} 的性质为：'+'，'.join(k+' = '+number(v)+(' m²' if k=='A' else ' m⁴') for k,v in sec['properties'].items())+'。')
+    if spatial and any(section_basis(s,model)[0] for s in model['sections'] if s['id'] in {e['section'] for e in model['elements'] if e['type'] in ['beam','column']}):
         lines.append('矩形截面的扭转常数按 J = at³[1/3 − 0.21(t/a)(1 − t⁴/(12a⁴))] 计算，a、t 分别为以 m 计的长、短边。')
     rotated=defaultdict(list)
     for e in model['elements']:
@@ -207,7 +210,7 @@ def model_notes(model,parts=False,density=False):
         added=tuple(d for d,on,b in zip(DOFS,n['restraints'],base) if on and not b)
         if added:extra[added].append(n['id'])
     axial={nid for nid in unmarked if all(e['type'] in ['truss','brace'] for e in model['elements'] if nid in e['nodes'])}
-    for ds,ids in extra.items():lines.append(('未标支座的节点' if set(ids)==set(unmarked) else '仅与轴力杆相连且未标支座的节点' if set(ids)==axial else '节点 '+marks(ids))+f'另约束 {marks(ds)}，其余自由度按上述约定处理。')
+    for ds,ids in extra.items():lines.append(('未标支座的节点' if set(ids)==set(unmarked) else '仅与轴力杆相连且未标支座的节点' if set(ids)==axial else '除节点 '+marks(n for n in ns if n not in ids)+' 外的所有节点' if len(ids)>len(ns)/2 and len(ns)-len(ids)<=3 else '节点 '+marks(ids))+f'另约束 {marks(ds)}，'+('其余自由度开放。' if spatial else '平面外仍约束 uy、rx、rz，其余平面内自由度开放。'))
     for e in model['elements']:
         for end,mask in e.get('releases',{}).items():lines.append(f'构件 {e["id"]} 的 {end} 端释放 {marks(k for k,v in mask.items() if v)}；未列出的端部自由度不释放。')
     lines=notes['分析要求']
@@ -218,7 +221,7 @@ def model_notes(model,parts=False,density=False):
     enabled=[label for k,label in [('p_delta','P-Δ 效应'),('rigid_offsets','刚域'),('construction_stage','施工阶段')] if control.get(k)]
     analysis=('按线弹性小位移分析' if control.get('mass_source') else '按线弹性小位移静力分析')+('，不考虑'+marks(disabled) if disabled else '')+('，考虑'+marks(enabled) if enabled else '')
     analysis+='，自重'+('自动计入 '+control.get('self_weight_case_id','D')+' 工况' if control.get('self_weight') else '不自动计入')+'。'
-    if spatial and (len({n['z'] for n in model['nodes']})>2 or control.get('rigid_floor')):analysis+=('采用' if control.get('rigid_floor') else '不采用')+'刚性楼板。'
+    if spatial and (types>={'beam','column'} and len({n['z'] for n in model['nodes']})>2 or control.get('rigid_floor')):analysis+=('采用' if control.get('rigid_floor') else '不采用')+'刚性楼板。'
     lines.append(analysis)
     if control.get('mass_source'):lines.append('质量集中于节点，只计 '+marks(k.upper() for k in control['mass_directions'])+' 向。')
     return notes if parts else '\n\n'.join('## '+k+'\n\n'+'\n\n'.join(v) for k,v in notes.items())+'\n'
@@ -230,6 +233,7 @@ def load_notes(cases,model=None):
     for case in cases:
         kind={'dead':'恒载','live':'活载','wind':'风荷载','other':'其他荷载'}[case.get('type','other')]
         lines.append(f'工况 {case["id"]} 为{kind}工况。')
+        if not case['loads']:lines.append('该工况无外加荷载。')
         grouped=[]
         for load in case['loads']:
             signature={k:v for k,v in load.items() if k not in ['id','node','element']}
@@ -242,7 +246,7 @@ def load_notes(cases,model=None):
                 lines.append('节点 '+load['node']+' 的支座位移为 '+ '，'.join(k+' = '+number(v)+(' rad' if k.startswith('r') else ' m') for k,v in load.items() if k in DOFS)+'。');continue
             target='节点 '+load['node'] if kind=='nodal' else member_groups(model,[l['element'] for l in items]) if model is not None else '构件 '+load['element'];components=[]
             for k,label in labels.items():
-                if k in load:
+                if k in load and load[k]!=0:
                     unit='kN/m' if k.startswith('w') else 'kN·m' if k.startswith('m') else 'kN';components.append(label+' = '+number(load[k])+' '+unit)
             frame='全局' if load.get('reference_frame','global')=='global' else '局部'
             extent=''
@@ -251,24 +255,32 @@ def load_notes(cases,model=None):
     return '\n\n'.join(lines)+'\n'
 
 
-def zone_notes(rules,types=None):
-    lines=[f'重力加速度取 {number(rules["gravityMPerS2"])} m/s²。D、Q 的面荷载按水平投影面积计算，方向为全局 -Z；W 按实际斜面面积计算，沿向上的表面法线。分区在 X 方向截断。']
+def zone_notes(rules,types=None,model=None):
+    from .analyses import widths
     project='equipmentAction' in rules
+    if project:
+        ns={n['id']:n for n in model['nodes']}
+        sloping=any(ns[e['nodes'][0]]['z']!=ns[e['nodes'][1]]['z'] for e in model['elements'])
+    else:sloping=any(a['z']!=b['z'] for line,_ in widths(model,rules) for a,b in zip(line,line[1:]))
+    wind='W 按实际斜面面积计算，沿向上的表面法线' if sloping else 'W 为向上的面荷载，按水平面积计算'
+    lines=[f'重力加速度取 {number(rules["gravityMPerS2"])} m/s²。D、Q 的面荷载按水平投影面积计算，方向为全局 -Z；{wind}。各分区按 X 范围划分。']
     if not project:
         lines.append('每个 X/Y 位置取最高的节点作为屋面节点；在各条 Y 线上，以相邻屋面节点为条带的两端支承。按到两端的线性距离权重积分，将条带荷载分配到两个节点，保持合力和一阶矩。这是集中到节点的单向楼盖模型，不作板壳分析。')
         if rules['stripWidthM'] is not None:lines.append('条带宽度为 '+number(rules['stripWidthM'])+' m。')
         else:lines.append('平面 Y 向两边界分别为 '+marks(number(v) for v in rules['planEdgesY'])+' m；相邻 Y 线的中点为条带分界。')
     for z in rules['zones']:
-        lines.append(f'分区 {z["id"]}：X 从 {number(z["startX"])} m 到 {number(z["endX"])} m，'+(f'宽度为 {number(z["widthM"])} m，' if 'widthM' in z else '')+'D、Q、W 的面压分别为 '+marks(number(z[k]) for k in ['D','Q','W'])+' kN/m²。')
+        lines.append(f'{z["id"]}（X = {number(z["startX"])}~{number(z["endX"])} m）：'+(f'Y 向受荷宽度为 {number(z["widthM"])} m，' if 'widthM' in z else '')+'D、Q、W 面荷载分别为 '+marks(number(z[k]) for k in ['D','Q','W'])+' kN/m²。')
     types=set(KINDS) if types is None else types
     weights=[]
     if types&{'beam','column'}:weights.append(('梁柱' if types>={'beam','column'} else '梁' if 'beam' in types else '柱')+'自重为沿全局 -Z 的均布线荷载 ρAg/1000')
     if types&{'truss','brace'}:weights.append('轴力杆的自重 ρALg/1000 由两端节点各承担一半')
-    lines.append('构件自重显式计入 D，自动自重关闭。'+'；'.join(weights)+'。ρ 的单位为 kg/m³，A 为 m²，L 为 m。')
+    lines.append('构件自重显式计入 D，自动自重关闭。'+'；'.join(weights)+'。ρ 的单位为 kg/m³，A 为 m²'+('，L 为 m' if types&{'truss','brace'} else '')+'。')
     if project:
-        e=rules['equipmentAction'];lines.append(f'主体另受独立的 {e["case"]} 工况设备力，位置 X = {number(e["positionX"])} m，Fx = {number(e["fxKN"])} kN，Fy = {number(e["fyKN"])} kN；按到相邻两个接口的线性距离权重分配，保持合力和一阶矩。')
+        e=rules['equipmentAction'];components='，'.join(k+' = '+number(e[v])+' kN' for k,v in [('Fx','fxKN'),('Fy','fyKN')] if e[v])
+        lines.append(f'主体另受独立的 {e["case"]} 工况设备力，位置 X = {number(e["positionX"])} m，{components}；按到相邻两个接口的线性距离权重分配，保持合力和一阶矩。')
     else:
-        a=rules['horizontalAction'];lines.append(f'在 Z 最高的一组屋面节点上等分 W 工况水平力，总 Fx = {number(a["fxKN"])} kN，总 Fy = {number(a["fyKN"])} kN。')
+        a=rules['horizontalAction'];components='，'.join('总 '+k+' = '+number(a[v])+' kN' for k,v in [('Fx','fxKN'),('Fy','fyKN')] if a[v])
+        lines.append(f'在 Z 最高的一组屋面节点上等分 W 工况水平力，{components}。')
     return '\n\n'.join(lines)+'\n'
 
 

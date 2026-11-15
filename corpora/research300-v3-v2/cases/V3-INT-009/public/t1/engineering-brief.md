@@ -1,24 +1,26 @@
 ## Structure
 
-Level n denotes the nth storey columns from the bottom and the nodes at their tops; column bases are at Level 0.
+Level n denotes the nth story columns from the bottom and the nodes at their tops; column bases are at Level 0.
 
 Use SI units, with global Z upward and X and Y horizontal; lengths and elevations are in m. The structure lies in the X-Z plane.
 
-A 2-storey plane frame, with storey heights 7.5, 3.85 m from bottom to top. In X, use gridlines 1~1 from left to right. The first gridlines are at X = 0 m and Y = 0 m; column bases are at elevation 0 m. Provide columns on every column line in each storey.
+A single column lies on gridline 1, with its base at X = 0 m, Y = 0 m and elevation 0 m. From bottom to top, it has 2 segments of heights 7.5, 3.85 m, respectively. Provide one column segment between successive elevation nodes.
 
-All members are of type column.
+All members are columns.
 
 The i-end of each column is at the lower end.
 
-Label the node at the base intersection of gridlines 1 as J001; Label the node at the intersection of gridlines 1 at Level 2 as J003; Label the Level 1 column at gridlines 1 as M001; Label the Level 2 column at gridlines 1 as M002.
+Number nodes from bottom to top, starting at J001; increment by 1 and retain the prefix and digit count.
+
+The Level 1 column at gridline 1 is M001; the Level 2 column at gridline 1 is M002.
 
 ## Materials and sections
 
-Assign material S and section C to all column members at Level 1.
+Assign material S and section C to all columns at Level 1.
 
-Assign material S and section B to all column members at Level 2.
+Assign material S and section B to all columns at Level 2.
 
-Material S is steel: Young's modulus E (MPa) = 206000; Poisson's ratio ν = 0.3.
+Material S is steel: E = 206000 MPa, ν = 0.3.
 
 Section B is rectangular, with width × depth = 220 × 480 mm.
 
@@ -36,19 +38,19 @@ Provide fixed supports at all base nodes.
 
 Load case D is a dead-load case.
 
-Apply a concentrated load to node the intersection of gridlines 1 at Level 1, in the global coordinate system: Fz = -30 kN.
+Apply the following global concentrated load to the node on gridline 1 at Level 1: Fz = -30 kN.
 
-Apply a concentrated load to node J003, in the global coordinate system: Fz = -12 kN.
+Apply the following global concentrated load to node J003: Fz = -12 kN.
 
 Load case Q is a live-load case.
 
-Apply a concentrated load to node the intersection of gridlines 1 at Level 1, in the global coordinate system: Fz = -25 kN.
+Apply the following global concentrated load to the node on gridline 1 at Level 1: Fz = -25 kN.
 
 Load case W is a wind-load case.
 
-Apply a concentrated load to node the intersection of gridlines 1 at Level 1, in the global coordinate system: Fx = 8 kN.
+Apply the following global concentrated load to the node on gridline 1 at Level 1: Fx = 8 kN.
 
-Apply a concentrated load to node J003, in the global coordinate system: Fx = 6 kN.
+Apply the following global concentrated load to node J003: Fx = 6 kN.
 
 Load combination SERVICE: 1.0D + 1.0Q.
 

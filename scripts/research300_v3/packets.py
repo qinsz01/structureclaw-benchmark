@@ -68,7 +68,7 @@ def position(n,model):return location(n,model)
 def without_unused_names(text,model,required):
     ns={n['id']:n for n in model['nodes']};aliases={n['id']:position(n,model) for n in model['nodes'] if n['id'] not in required}
     aliases.update({e['id']:member_location(e,ns,model) for e in model['elements'] if e['id'] not in required})
-    pattern=re.compile(r'(?<![A-Za-z0-9_-])('+ '|'.join(re.escape(k) for k in sorted(aliases,key=len,reverse=True))+r')(?![A-Za-z0-9_-])') if aliases else None
+    pattern=re.compile(r'(?<![A-Za-z0-9_-])(?:节点 |构件 )?('+ '|'.join(re.escape(k) for k in sorted(aliases,key=len,reverse=True))+r')(?![A-Za-z0-9_-])') if aliases else None
     return pattern.sub(lambda m:aliases[m[1]],text) if pattern else text
 
 
@@ -96,10 +96,10 @@ def initial(folder,case,ref,source):
     for role,model in ms.items():
         f=facts[role];notes=model_notes(model,parts=True,density=not low);spatial=model['coordinate_system']['dimension']=='3d';rules=f['numbering']
         if selective and not low:
-            rules={k:v for k,v in rules.items() if k=='nodes' and ref.get('requireShapes')};f['numbering']=rules
+            rules={k:v for k,v in rules.items() if k=='nodes'};f['numbering']=rules
         if ref['kind']=='project' and role=='upper':rules={k:v for k,v in rules.items() if k=='nodes'};f['numbering']=rules
         if drawing:
-            from .drawings import geometry_pages,views
+            from .drawings import geometry_pages,views,drawing_scale
             aliases={r['upperSupport']:r['primaryJoint'] for r in ref['interface']} if role=='upper' else None
             path=folder if low else folder/role
             visible={'nodes':required if selective else None,'elements':required if selective else None}
@@ -109,7 +109,7 @@ def initial(folder,case,ref,source):
                 visible={k:set() if k in rules else None for k in ['nodes','elements']}
                 if role=='upper':visible.update(nodes=set(aliases),elements=set())
             if selective and not low and 'nodes' in rules:visible['nodes']=set()
-            geometry_pages(model,path,case['id'] if low else case['id']+' '+{'structure':'结构','primary':'主体','upper':'上部梁'}[role],aliases,visible=visible,language=case.get('language','zh'))
+            geometry_pages(model,path,case['id'] if low else case['id']+' '+{'structure':'结构','primary':'主体','upper':'上部梁'}[role],aliases,visible=visible,language=case.get('language','zh'),scale_hint=min(drawing_scale(m)[0] for m in ms.values()))
             f['visible']=visible
             if not low:
                 notes['结构概况']=[p for p in notes['结构概况'] if '层共用平面图' not in p] if 'nodes' in rules and 'elements' in rules else notes['结构概况']
@@ -131,13 +131,14 @@ def initial(folder,case,ref,source):
                 multiple=sum(v['form']=='schedule' for v in facts.values())>1
                 notes['结构概况'].append('节点位置和支座见 nodes.csv，构件连接及 i、j 端见 members.csv'+('；两表的“所属”区分各子结构。' if multiple else '。'))
                 notes['支座与连接']=[p.replace('平面内约束按图示支座采用。','平面内约束按节点表采用。') for p in notes['支座与连接'] if '另约束' not in p]
-            for story in ([] if f['regular'] else model.get('stories',[])):notes['结构概况'].append(f'楼层 {story["id"]} 的起始标高为 {number(story["elevation"])} m，层高为 {number(story["height"])} m。')
-        if selective:notes['结构概况']+=named_positions(model,required) if not drawing and f['form']=='prose' and ('nodes' not in rules or low and rules['nodes']['order']!='grid-name') else []
-        if not drawing and f['form']=='prose' and low and 'nodes' in rules and rules['nodes']['order']=='grid-name':notes['结构概况'] += [r['text'] for r in rules.values()]
+        if selective and not drawing and f['form']=='prose':
+            if low and 'nodes' in rules:notes['结构概况'].append(rules['nodes']['text'])
+            notes['结构概况']+=named_positions(model,{n for n in required if n not in {p['id'] for p in model['nodes']} or 'nodes' not in rules})
+            if low and rules.get('nodes',{}).get('order')=='grid-name' and 'elements' in rules:notes['结构概况'].append(rules['elements']['text'])
         canonical[role]=deepcopy(notes)
         for category,paragraphs in notes.items():
             text='\n\n'.join(paragraphs)
-            if selective and f['form']!='schedule':text=without_unused_names(text,model,required)
+            if selective and f['form']!='schedule':text=without_unused_names(text,model,set() if category=='支座与连接' and f['form']=='prose' else required)
             if f['form']=='schedule':
                 ns={n['id']:n for n in model['nodes']}
                 for e in model['elements']:text=text.replace(member_location(e,ns,model),'构件 '+e['id'])
@@ -152,25 +153,28 @@ def initial(folder,case,ref,source):
     else:
         from .wording import zone_notes
         rules=ref['scenarios'][0]['loadRules'] if ref['kind']=='analysis' else ref['loadRules']
-        sections['荷载与组合'] += [zone_notes(rules,{e['type'] for m in ms.values() for e in m['elements']}),combination_notes(next(iter(ms.values()))['load_combinations'])]
+        sections['荷载与组合'] += [zone_notes(rules,{e['type'] for m in ms.values() for e in m['elements']},ms.get('upper',ms.get('structure'))),combination_notes(next(iter(ms.values()))['load_combinations'])]
         if ref['kind']=='project':
             paragraphs=old_brief.split('\n\n')
+            if ref['integration']=='rigid':
+                if ms['primary']['coordinate_system']['dimension']=='2d':paragraphs[4]=paragraphs[4].replace('平面上部接入空间主体时，其内部节点的六个自由度全部开放。','')
+                if ms['primary']['coordinate_system']['dimension']=='3d' or not any(e['type'] in ['truss','brace'] for e in ms['primary']['elements']):paragraphs[4]=paragraphs[4].replace('二维主体的纯轴力节点若原为消除无刚度自由度而固定 ry，则在连接上部梁的接口处开放 ry，其余主体约束保持不变。','')
             for category,index in [('分析要求',3),('支座与连接',4)]:
-                sections[category].append(paragraphs[index].replace('load-zones.json 中的分区面荷载','本节给出的分区面荷载').replace('承受 本节','承受本节').replace('接口表对应的主体节点','以下对应的主体节点').replace('接口表中每对节点','以下对应的每对节点'))
+                sections[category].append(paragraphs[index].replace('load-zones.json 中的分区面荷载','本节给出的分区面荷载').replace('承受 本节','承受本节').replace('接口表对应的主体节点','以下对应的主体节点').replace('接口表中每对节点','以下对应的每对节点').replace('按图示支座','按本题支座条件'))
             primary_types={e['type'] for e in ms['primary']['elements']};label='主体'+('梁柱' if primary_types>={'beam','column'} else '梁' if 'beam' in primary_types else '柱' if 'column' in primary_types else '杆件')
             sections['分析要求']=[p.replace('主体只有轴力杆时比较 N，含梁柱时比较 M2、M3','主体杆件比较 N' if not primary_types&{'beam','column'} else label+'杆端比较 M2、M3').replace('主体梁柱的所有杆端截面',label+'的所有杆端截面') for p in sections['分析要求']]
             sections['材料与截面'].append(design_notes(folder,ref))
             sections['支座与连接'].append('上部支点与主体节点一一对应：'+'；'.join(r['upperSupport']+' 对应 '+r['primaryJoint'] for r in ref['interface'])+'。')
         elif ref['kind']=='analysis' and len(ref['scenarios'])>1:
             r=ref['scenarios'][1]['loadRules']['liveRevision'];sections['荷载与组合'].append(f'方案 relocated（答题卡中的方案名）只调整 Q：以 X = {number(r["splitX"])} m 为界，西、东面压之比为 {number(r["westEastPressureRatio"])}，活荷载总量仍为 {number(r["totalLiveKN"])} kN。D、W、自重和其余输入不变。')
-        if ref.get('massRule'):sections['分析要求'].append('质量由 D + '+number(ref['massRule']['fractionQ'])+'×Q 的重力荷载除以 g 计算，仅用于 X 向运动。梁柱自重产生的质量按两端各一半分配；X 向固定节点不计入参与质量，不再由材料密度自动生成质量。')
-    if not low:sections['荷载与组合'].append('调整活荷载分区时，总量保持初始分区值不变。')
+        if ref.get('massRule'):sections['分析要求'].append('质量由 D + '+number(ref['massRule']['fractionQ'])+'×Q 的重力荷载除以 g 计算。梁柱自重产生的质量按两端各一半分配；X 向固定节点不计入参与质量，不再由材料密度自动生成质量。')
     if ref.get('parameters'):
         params=deepcopy(ref['parameters'])
         if 'groundMotion' in params:
             motion=params.pop('groundMotion')
             replace(folder/'excitation.csv',table(['时间 (s)','加速度 ('+params.get('groundMotionUnit','m/s²')+')'],[[number(i*params['timeStep']),number(v)] for i,v in enumerate(motion)]))
             params['groundMotionFile']='excitation.csv'
+        params.pop('direction',None) if ref.get('massRule') else None
         sections['分析要求'].append(parameter_notes(params))
     if ref['kind']=='project':
         for category,paragraphs in sections.items():
@@ -190,6 +194,10 @@ def initial(folder,case,ref,source):
         if columns and not beams:sections['结构概况'][0]=sections['结构概况'][0].replace('梁和节点','节点')
     sections['需要报告的结果'].append(report_notes(read(folder/'task.json')))
     replace(folder/'engineering-brief.md',public_wording('\n\n'.join('## '+k+'\n\n'+'\n\n'.join(p.strip() for p in v) for k,v in sections.items())+'\n'))
+    if low:
+        task=read(folder/'task.json');form=facts['structure']['form']
+        task['instruction']={'prose':'根据文字说明建立模型，完成指定分析。','schedule':'根据文字说明和明细表建立模型，完成指定分析。','drawing':'根据图纸和文字说明建立模型，完成指定分析。'}[form]+'报告结果时保留正负号，写明单位和求解作业编号（jobId）。'
+        replace(folder/'task.json',task)
     return facts,canonical
 
 
@@ -214,7 +222,12 @@ def revision(folder,case,ref,source,previous):
             for key in ['nodes','elements','materials']:
                 aa={x['id']:x for x in old[key]};bb={x['id']:x for x in target[key]}
                 removed=set(aa)-set(bb)
-                if removed:lines.append('删除'+{'nodes':'节点','elements':'构件','materials':'材料'}[key]+' '+marks(sorted(removed))+'。')
+                if removed:
+                    label={'nodes':'节点','elements':'构件','materials':'材料'}[key]
+                    if case['family']=='MM' or regular_geometry(old) is not None:
+                        descriptions=[location(aa[n],old) if key=='nodes' else member_location(aa[n],{p['id']:p for p in old['nodes']},old) if key=='elements' else n for n in sorted(removed)]
+                    else:descriptions=sorted(removed)
+                    lines.append('删除'+label+' '+marks(descriptions)+'。')
                 for ident,row in bb.items():
                     if ident not in aa:raise ValueError('New row requires explicit rendering')
                     before=aa[ident]
@@ -231,6 +244,9 @@ def revision(folder,case,ref,source,previous):
             old_loads={c['id']:c for c in old['load_cases']}
             for c in target['load_cases']:
                 if c==old_loads[c['id']]:continue
+                retained=[l for l in old_loads[c['id']]['loads'] if l.get('node') not in {n['id'] for n in old['nodes']} - {n['id'] for n in target['nodes']} and l.get('element') not in {e['id'] for e in old['elements']} - {e['id'] for e in target['elements']}]
+                if retained==c['loads']:
+                    lines.append(c['id']+' 工况中作用于所删节点和构件的荷载随之取消。');continue
                 # Only these revised loads are issued; all other cases persist.
                 lines.append('以以下荷载替换 '+c['id']+' 工况原有外加荷载：\n\n'+load_notes([c],target).strip())
     task=read(folder/'task.json')
@@ -244,12 +260,15 @@ def revision(folder,case,ref,source,previous):
         elif ordinal==4:lines=['将 Q 恢复为第 1 轮的分区及面压，保留第 3 轮的设备恒载。']
         else:raise ValueError('Unknown revision turn')
         if ref.get('massRule'):lines.append('按本轮 D 和规定比例的 Q 重新计算 X 向参与质量及其分布。')
-    if not lines:lines=['本轮只查询结果，沿用上一轮的求解作业，按答题卡报告本轮要求的结果。']
+    query=not lines
+    if query:lines=['本轮只查询结果，沿用上一轮的求解作业，按 task.json 报告本轮要求的结果。']
+    if query:task.pop('interactionRule',None)
     if case['level'] in ['L1','L2']:
         first=read(source.parents[3]/case['turns'][0]['private'])['model']
         if case['family']=='MM' or regular_geometry(first) is not None:
             lines=[without_unused_names(p,previous['model'],required_marks(case,source.parents[3])) for p in lines]
-    text=public_wording('\n\n'.join(lines)+'\n\n其余输入保持不变。\n')
+    if (source/'excitation.csv').exists():lines.append('本轮地震波仍见 excitation.csv。')
+    text=public_wording('\n\n'.join(lines)+('\n' if query else '\n\n其余输入保持不变。\n'))
     task['instruction']=text.strip();replace(folder/'task.json',task)
     replace(folder/'engineering-revision.md',text)
     for p in list(folder.glob('*.json')):
@@ -258,6 +277,7 @@ def revision(folder,case,ref,source,previous):
         from .rewrite import parameter_notes
         params=read(source/'analysis-parameters.json');changed={k:v for k,v in params.items() if previous.get('parameters',{}).get(k)!=v}
         changed.pop('groundMotion',None)
+        if (source/'excitation.csv').exists():changed.pop('groundMotionFile',None)
         if changed:replace(folder/'engineering-revision.md',text+'\n'+parameter_notes(changed))
     if (folder/'analysis-parameters.json').exists():(folder/'analysis-parameters.json').unlink()
     if (source/'excitation.csv').exists():
@@ -267,9 +287,9 @@ def revision(folder,case,ref,source,previous):
 
 
 def public_wording(text):
-    aliases={'C_edge':'边柱','C_corner':'角柱','C_CORNER':'角柱','C_EDGE':'边柱','C_INTERIOR':'中柱','BRACE-STEEL':'斜杆钢材','TOTAL':'总荷载','overhang':'悬挑','OUTER':'边跨','MIDDLE':'中跨','WEST':'西区','EAST':'东区','equipmentAction':'设备水平力','self_weight':'自动自重','sqrt':'√'}
+    aliases={'C_edge':'边柱','C_corner':'角柱','C_CORNER':'角柱','C_EDGE':'边柱','C_INTERIOR':'中柱','BRACE-STEEL':'斜杆钢材','overhang':'悬挑','OUTER':'边跨','MIDDLE':'中跨','WEST':'西区','EAST':'东区','equipmentAction':'设备水平力','self_weight':'自动自重','sqrt':'√'}
     for a,b in aliases.items():text=text.replace(a,b)
-    text=re.sub(r'(?<=[\u4e00-\u9fff])(?=[A-Za-z][A-Za-z0-9_-]*[0-9])',' ',text)
+    text=re.sub(r'(?<=[\u3400-\u9fff])(?=[A-Za-z0-9])',' ',text)
     text=re.sub(r'(?<=[A-Za-z0-9])(?=[\u4e00-\u9fff])',' ',text)
     text=re.sub(r'(?<=[\u4e00-\u9fff])(?=[0-9]+ 层)',' ',text)
     text=text.replace('不考虑P-','不考虑 P-')
@@ -277,12 +297,14 @@ def public_wording(text):
     text=re.sub(r'(?<=[\u4e00-\u9fff])(?=[0-9])',' ',text)
     text=re.sub(r'(?<=[0-9])(?=[\u4e00-\u9fff])',' ',text)
     text=text.replace('所有底层节点 采用','所有底层节点采用').replace('所有节点 采用','所有节点采用')
+    text=re.sub(r'(?<=[\u3400-\u9fff]) +(?=采用)','',text)
     text=re.sub(r'截面 ([\u4e00-\u9fff]+)',r'截面“\1”',text)
     text=re.sub(r'(截面“[^”]+”) +',r'\1',text)
-    text=text.replace('分区 Z-西区','西区').replace('分区 Z-东区','东区')
+    text=text.replace('分区 Z-西区','西区').replace('分区 Z-东区','东区').replace('Z-西区','西区').replace('Z-东区','东区')
     text=re.sub(r'\n{3,}','\n\n',text)
     text=text.replace('节点  ','节点 ').replace('构件  ','构件 ')
     text=text.replace('节点 跨中','跨中节点').replace('节点 左端支座','左端支座节点').replace('节点 右端支座','右端支座节点')
+    for ending in ['跨中','中点','处']:text=text.replace(ending+'上作用',ending+'作用')
     text=re.sub(r'（ +','（',text);text=re.sub(r' +）','）',text);text=re.sub(r'。 +','。',text)
     # Keep a rule once even when two substructures share its conventions.
     seen=set();parts=[]

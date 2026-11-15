@@ -2,17 +2,17 @@
 
 Use SI units, with global Z upward and X and Y horizontal; drawing lengths and elevations are in m. The structure lies in the X-Z plane.
 
-All members are of type beam.
+All members are beams.
 
 The i-end of each beam is at the left end.
 
 ## Materials and sections
 
-Assign material S and section B to all beam members.
+Assign material S and section B to all beams.
 
-Material S is steel: Young's modulus E (MPa) = 206000; Poisson's ratio ν = 0.3.
+Material S is steel: E = 206000 MPa, ν = 0.3.
 
-Section B has the following properties: A（m²） = 0.016, Iy（m⁴） = 0.00015, Iz（m⁴） = 6e-05, J（m⁴） = 2e-05.
+Section B has the following properties: A = 0.016 m², Iy = 0.00015 m⁴, Iz = 6e-05 m⁴, J = 2e-05 m⁴.
 
 ## Supports and connections
 
@@ -28,11 +28,11 @@ The prescribed support displacement at node J002 is uz = -0.006 m.
 
 Load case Q is a live-load case.
 
-Apply a concentrated load to node J002, in the global coordinate system: My = 2 kN·m.
+Apply the following global concentrated load to node J002: My = 2 kN·m.
 
 Load case W is a wind-load case.
 
-Apply a concentrated load to node J003, in the global coordinate system: Fx = 3 kN.
+Apply the following global concentrated load to node J003: Fx = 3 kN.
 
 Load combination SERVICE: 1.0D + 1.0Q.
 

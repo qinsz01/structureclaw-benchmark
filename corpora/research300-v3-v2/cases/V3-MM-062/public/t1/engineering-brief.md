@@ -2,41 +2,39 @@
 
 Use SI units, with global Z upward and X and Y horizontal; drawing lengths and elevations are in m. Analyze the structure in three dimensions.
 
-All members are of type truss member.
+All members are truss members.
 
 The i-end of each truss member is at the lower end; for horizontal members use the end with smaller X. Only exceptional members have an i-to-j direction arrow in the drawings.
 
 Call the lower-left, lower-right and upper plan corners A, B and C; number nodes by elevation from bottom to top and in A, B, C order at each level, consecutively from J001, retaining the digit count.
 
-Number members by storey from bottom to top, visiting sides A~B, B~C and C~A in each storey; on each side number the top horizontal member, the vertical at the first corner, and the diagonal from the first corner's lower end to the second corner's upper end, then the other crossing diagonal; start at M001 and retain the digit count.
+Number members by story from bottom to top, visiting sides A–B, B–C and C–A in each story; on each side number the top horizontal member, the vertical at the first corner, and the diagonal from the first corner's lower end to the second corner's upper end, then the other crossing diagonal; start at M001 and retain the digit count.
 
 ## Materials and sections
 
-Assign material S and section A to all members.
+Assign material S and section A to all truss members.
 
-Material S is steel: Young's modulus E (MPa) = 206000; Poisson's ratio ν = 0.3; density ρ (kg/m³) = 7850.
+Material S is steel: E = 206000 MPa, ν = 0.3, ρ = 7850 kg/m³.
 
 Section A is rectangular, with width × depth = 80 × 130 mm.
-
-For rectangular sections, calculate the torsion constant as J = at³[1/3 − 0.21(t/a)(1 − t⁴/(12a⁴))], where a and t are the longer and shorter sides in m.
 
 ## Supports and connections
 
 Truss members carry axial force only, in tension or compression.
 
-Additionally restrain rx, ry, rz at nodes without support symbols; apply the preceding conventions to the other degrees of freedom.
+Restrain rx, ry, rz at nodes without support symbols and leave all remaining degrees of freedom free.
 
 ## Loads and combinations
 
-Take gravitational acceleration as 9.80665 m/s². Calculate D and Q area loads using horizontal projected area, acting in global -Z; calculate W using the actual sloping area, acting along the upward surface normal. Clip load zones in the X direction.
+Take gravitational acceleration as 9.80665 m/s². D and Q are downward area loads per unit horizontal projected area (global -Z); W is an upward area load per unit horizontal area. Define the load zones by their X ranges.
 
 At each X/Y position, take the highest node as a roof node; on each line of constant Y, adjacent roof nodes support the two ends of a strip. Integrate the strip load with linear distance weights to the two ends, distributing it to the two nodes while preserving the resultant and first moment. Use this one-way floor model with loads lumped at nodes; do not perform plate or shell analysis.
 
 The strip width is 3.8 m.
 
-Load zone west zone: X from 0 m to 1.72 m, area pressures for D, Q and W are 1.4, 3.2, 0.6 kN/m², respectively.
+West zone (X = 0–1.72 m): D, Q and W area loads are 1.4, 3.2, 0.6 kN/m², respectively.
 
-Load zone east zone: X from 1.72 m to 4 m, area pressures for D, Q and W are 1.55, 4.6, 0.85 kN/m², respectively.
+East zone (X = 1.72–4 m): D, Q and W area loads are 1.55, 4.6, 0.85 kN/m², respectively.
 
 Include member self-weight explicitly in D and disable automatic self-weight. Allocate half the axial-member self-weight ρALg/1000 to each end node. Use kg/m³ for ρ, m² for A and m for L.
 
@@ -50,11 +48,9 @@ Load combination REVERSE: 1.0D + 0.25Q − 1.0W.
 
 Scenario relocated changes only Q: the boundary is X = 2.48 m, the west-to-east pressure ratio is 2.25, and the total live load remains 60.7696 kN. Keep D, W, self-weight and all other inputs unchanged.
 
-Keep the total live load equal to its initial value when changing the load zones.
-
 ## Analysis
 
-Use linear elastic small-displacement static analysis, excluding P-Δ effects, rigid offsets and construction stages; do not include self-weight automatically. Do not use rigid diaphragms.
+Use linear elastic small-displacement static analysis, excluding P-Δ effects, rigid offsets and construction stages; do not include self-weight automatically.
 
 ## Required results
 

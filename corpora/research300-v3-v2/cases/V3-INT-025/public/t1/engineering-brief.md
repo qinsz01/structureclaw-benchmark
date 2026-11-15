@@ -1,24 +1,22 @@
 ## Structure
 
-Level n denotes the nth storey columns from the bottom and the nodes at their tops; column bases are at Level 0.
-
 Use SI units, with global Z upward and X and Y horizontal; lengths and elevations are in m. The structure lies in the X-Z plane.
 
-A 1-storey plane frame, with storey height 3 m. In X, use gridlines 1~1 from left to right. The first gridlines are at X = 0 m and Y = 0 m; column bases are at elevation 0 m. Provide columns on every column line in each storey.
+A single column lies on gridline 1, with its base at X = 0 m, Y = 0 m and elevation 0 m. From bottom to top, it has 1 segment of height 3 m. Provide one column segment between successive elevation nodes.
 
-All members are of type column.
+All members are columns.
 
 The i-end of each column is at the lower end.
 
-Label the node at the base intersection of gridlines 1 as J001; Label the node at the intersection of gridlines 1 at Level 1 as J002.
+Number nodes from bottom to top, starting at J001; increment by 1 and retain the prefix and digit count.
 
 ## Materials and sections
 
-Assign material S and section C to corner column.
+Assign material S and section C to all columns.
 
-Material S is steel: Young's modulus E (MPa) = 206000; Poisson's ratio ν = 0.3; density ρ (kg/m³) = 7850.
+Material S is steel: E = 206000 MPa, ν = 0.3, ρ = 7850 kg/m³.
 
-Section C has the following properties: A（m²） = 0.024, Iy（m⁴） = 0.0003, Iz（m⁴） = 0.0001, J（m⁴） = 4e-05.
+Section C has the following properties: A = 0.024 m², Iy = 0.0003 m⁴, Iz = 0.0001 m⁴, J = 4e-05 m⁴.
 
 ## Supports and connections
 
@@ -32,11 +30,11 @@ Provide fixed supports at all base nodes.
 
 Load case D is a dead-load case.
 
-Apply a concentrated load to node J002, in the global coordinate system: Fz = -10 kN.
+Apply the following global concentrated load to node J002: Fz = -10 kN.
 
 Load case W is a wind-load case.
 
-Apply a concentrated load to node J002, in the global coordinate system: Fx = 8 kN.
+Apply the following global concentrated load to node J002: Fx = 8 kN.
 
 Load case Q is a live-load case.
 

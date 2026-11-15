@@ -4,15 +4,15 @@ Use SI units, with global Z upward and X and Y horizontal; drawing lengths and e
 
 Vertical members are columns; all other members are beams.
 
-The i-end of each beam is at the end with smaller X (smaller Y when X is equal); The i-end of each column is at the lower end.
+The i-end of each beam is at the end with smaller X (smaller Y when X is equal). The i-end of each column is at the lower end.
 
 ## Materials and sections
 
-Assign material M1 and section C1 to all column members.
+Assign material M1 and section C1 to all columns.
 
-Assign material M1 and section B1 to all beam members.
+Assign material M1 and section B1 to all beams.
 
-Material M1 is steel: Young's modulus E (MPa) = 206000; Poisson's ratio ν = 0.3.
+Material M1 is steel: E = 206000 MPa, ν = 0.3.
 
 Section C1 is rectangular, with width × depth = 580 × 580 mm.
 
@@ -28,9 +28,9 @@ Beam-column connections are rigid unless releases are specified.
 
 Load case D is a dead-load case.
 
-Apply a uniform line load to all beam members, in the global coordinate system: wz = -8 kN/m.
+Apply the following global uniform line load to all beams: wz = -8 kN/m.
 
-Apply a uniform line load to beam members within X = 0~4 m, Z = 7.2 m, in the global coordinate system: wz = -4 kN/m.
+Apply the following global uniform line load to beams within X = 0–4 m, Z = 7.2 m: wz = -4 kN/m.
 
 ## Analysis
 

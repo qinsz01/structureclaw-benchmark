@@ -140,16 +140,17 @@ def plan_groups(model):
         signature=([(ns[n]['x'],ns[n]['y'],support_kind(ns[n],True)) for n in ordered],
                    sorted((tuple(index[n] for n in e['nodes']),str(e.get('releases',{})),e['type'] in ['truss','brace']) for e in es))
         for group in groups:
-            if group['signature']==signature and numbering_step(group['views']+[(view,ordered)],ns) is not None:break
+            if group['signature']==signature and numbering_step(group['views']+[(view,ordered)],ns,model) is not None:break
         else:
             group={'signature':signature,'views':[]};groups.append(group)
         group['views'].append((view,ordered))
     return groups
 
 
-def numbering_step(views,ns):
+def numbering_step(views,ns,model):
     if len(views)<2:return None
-    base,ids=views[0];levels=sorted({n['z'] for n in ns.values()});steps=[]
+    base,ids=views[0];from .presentation import floor_levels
+    levels=floor_levels(model);steps=[]
     def delta(a,b):
         aa=re.fullmatch(r'([^0-9]*)([0-9]+)',a);bb=re.fullmatch(r'([^0-9]*)([0-9]+)',b)
         return int(bb[2])-int(aa[2]) if aa and bb and aa[1]==bb[1] else None
@@ -201,8 +202,21 @@ def elevation(value):
     label=number(value);return label+('.000' if '.' not in label else '0'*max(0,3-len(label.split('.')[1])))
 
 
-def geometry_pages(model,folder,title,aliases=None,audit=False,visible=None,language='zh'):
+def drawing_scale(model):
+    ns=model['nodes'];extents={k:max(n[k] for n in ns)-min(n[k] for n in ns) for k in 'xyz'}
+    side_widths=[math.dist(g[0][3][0],g[0][3][1]) for g in view_groups(model) if g[0][0]=='s']
+    horizontal=max(extents['x'],extents['y'],*side_widths);vertical=max(extents['y'],extents['z'])
+    scale=min(1050/horizontal if horizontal else math.inf,1250/vertical if vertical else math.inf)
+    dense=any(b-a<45/scale for k in 'yz' for a,b in zip(sorted({n[k] for n in ns}),sorted({n[k] for n in ns})[1:]))
+    return min(scale,520/horizontal if horizontal else math.inf) if dense else scale,dense
+
+
+def geometry_pages(model,folder,title,aliases=None,audit=False,visible=None,language='zh',scale_hint=None):
     folder=Path(folder);folder.mkdir(parents=True,exist_ok=True);ns={n['id']:n for n in model['nodes']};spatial=model['coordinate_system']['dimension']=='3d';files=[]
+    groups=view_groups(model,visible)
+    # One drawing scale and origin for all plans/elevations of this structure.
+    scale,dense=drawing_scale(model)
+    if scale_hint is not None:scale=min(scale,scale_hint)
     def draw(view,index):
         hx,vy,fixed,value,ids,elements=view
         nodes=[ns[n] for n in ids]
@@ -210,9 +224,7 @@ def geometry_pages(model,folder,title,aliases=None,audit=False,visible=None,lang
             if hx!='s':return n[hx]
             a,b,_,_=value;length=math.dist(a,b);result=((n['x']-a[0])*(b[0]-a[0])+(n['y']-a[1])*(b[1]-a[1]))/length
             return 0. if abs(result)<1e-12 else result
-        xs=sorted({abscissa(n) for n in nodes});ys=sorted({n[vy] for n in nodes});dx=xs[-1]-xs[0];dy=ys[-1]-ys[0]
-        dense=dy and min((b-a for a,b in zip(ys,ys[1:])),default=dy)*min(1050/dx if dx else math.inf,1250/dy)<45
-        scale=min((730 if dense else 1050)/dx if dx else math.inf,1250/dy if dy else math.inf)
+        xs=sorted({abscissa(n) for n in (ns.values() if hx!='s' else nodes)});ys=sorted({n[vy] for n in (ns.values() if vy=='y' else nodes)});dx=xs[-1]-xs[0];dy=ys[-1]-ys[0]
         lanes=[];positions=[]
         for a,b in zip(xs,xs[1:]):
             mid=(a+b-2*xs[0])*scale/2;w=face(28).getlength(difference(a,b));span=(mid-w/2-8,mid+w/2+8)
@@ -221,12 +233,13 @@ def geometry_pages(model,folder,title,aliases=None,audit=False,visible=None,lang
             else:lane=len(lanes);lanes.append([])
             lanes[lane].append(span);positions.append(lane)
         bottom=230+48*len(lanes)
-        width=2000;height=max(850,math.ceil(dy*scale+340+bottom));s=Sheet(width,height,language)
+        width=2000;height=max(850,40*len(ys)+240 if vy=='z' else 0,math.ceil(dy*scale+340+bottom));s=Sheet(width,height,language)
         left,base=(1110 if dense else 520),height-bottom
         def point(n):return left+(abscissa(n)-xs[0])*scale,base-(n[vy]-ys[0])*scale
         group=next(g for g in groups if g[0]==view)
         all_axes={k:sorted({n[k] for n in ns.values()}) for k in 'xyz'}
-        levels=all_axes['z']
+        from .presentation import floor_levels
+        levels=floor_levels(model)
         if fixed=='side':caption=value[2]+'~'+value[3]+' 侧面立面图'
         elif fixed=='z':
             floors=[levels.index(v[3]) for v in group]
@@ -239,12 +252,24 @@ def geometry_pages(model,folder,title,aliases=None,audit=False,visible=None,lang
         s.text((45,55),caption,30,INK,True)
         # The origins are ordinary drawing annotations, separate from the title.
         if fixed in 'xyz' and value is not None:
-            location=number(value)+('~'+number(group[-1][3]) if fixed=='z' and len(group)>1 else '')
+            location=number(value)+('~'+number(group[-1][3]) if len(group)>1 else '')
             s.text((45,105),fixed.upper()+' = '+location+' m',28,DIM)
         if hx!='s':s.text((left,base+70),hx.upper()+' = '+number(xs[0])+' m',28,DIM)
+        # Keep dense elevation callouts in physical order, even when their
+        # lettering needs vertical leaders to clear nearby elevations.
+        level_positions={};previous_y=130
+        for level_value in reversed(ys):
+            yy=max(base-(level_value-ys[0])*scale-8,previous_y+40)
+            level_positions[level_value]=yy;previous_y=yy
+        shift=max(0,previous_y-(height-50))
+        level_positions={v:y-shift for v,y in level_positions.items()}
+        def level_label(value,y):
+            label='标高 '+elevation(value);yy=level_positions[value]
+            s.polygon([(width-275,y),(width-257,y-12),(width-293,y-12)],DIM)
+            if abs(yy-(y-8))>1e-8:s.line((width-257,y-12),(width-252,yy-10),DIM,1)
+            s.text((width-250,yy),label,28,DIM,True)
         if vy=='z':
-            origin='标高 '+elevation(ys[0]);s.text((left-260,base-55),origin,28,DIM,True)
-            s.polygon([(left-70,base),(left-52,base-12),(left-88,base-12)],DIM)
+            level_label(ys[0],base)
         else:
             origin=vy.upper()+' = '+number(ys[0])+' m';s.text((left-face(28).getlength(origin)-55,base+70),origin,28,DIM)
         for axis,vals in [(hx,xs),(vy,ys)]:
@@ -285,11 +310,11 @@ def geometry_pages(model,folder,title,aliases=None,audit=False,visible=None,lang
                         s.text((x-face(28).getlength(label)/2,204),label,28,'#777777')
                     elif axis=='y':
                         y=base-pos;label=chr(65+all_axes[axis].index(v));s.line((left-50,y),(width-140,y),'#dddddd',1);s.circle((width-110,y),30,'#999999');s.text((width-110-face(28).getlength(label)/2,y+9),label,28,'#777777')
-                    else:
-                        y=base-pos;label=elevation(v)
-                        if j==0:continue
-                        s.line((left-40,y),(width-220,y),'#dddddd',1)
-                        s.polygon([(width-200,y),(width-182,y-12),(width-218,y-12)],DIM);s.text((width-175,y-8),label,28,DIM)
+        if vy=='z':
+            for v in ys[1:]:
+                y=base-(v-ys[0])*scale
+                s.line((left-40,y),(width-295,y),'#dddddd',1)
+                level_label(v,y)
         obstacles=[]
         for e in elements:
             a,b=[point(ns[n]) for n in e['nodes']];s.line(a,b)
@@ -313,7 +338,6 @@ def geometry_pages(model,folder,title,aliases=None,audit=False,visible=None,lang
             if visible is not None and visible.get('elements') is not None and e['id'] not in visible['elements']:continue
             a,b=[point(ns[n]) for n in e['nodes']];s.label((a[0]*.63+b[0]*.37,a[1]*.63+b[1]*.37),e['id'],28,MARK,obstacles)
         return s
-    groups=view_groups(model,visible)
     for group in groups:
         view=group[0];index=len(files)+1;s=draw(view,index)
         filename=f'drawing-{index:02}.png';render(s.root,folder/filename)
