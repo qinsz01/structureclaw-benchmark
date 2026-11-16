@@ -72,8 +72,8 @@ class Sheet:
 def support_kind(node,spatial):
     r=node['restraints']
     if all(r):return 'fixed'
-    if r[:3]==[True,True,True] and (not r[4]) and (not spatial or not any(r[3:])):return 'pin'
-    if not spatial and r[:3]==[False,True,True] and not r[4]:return 'roller'
+    if r==([True,True,True,False,False,False] if spatial else [True,True,True,True,False,True]):return 'pin'
+    if not spatial and r==[False,True,True,True,False,True]:return 'roller'
     return None
 
 def support(sheet,p,kind):

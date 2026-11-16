@@ -182,7 +182,7 @@ def model_notes(model,parts=False,density=False):
         grade=m.get('name','');grade=grade if re.fullmatch(r'(?:C|Q)[0-9]+',grade) else ''
         fields={'E':'E','G':'G','nu':'ν','rho':'ρ'}
         implicit='G' in m and 'nu' in m and math.isclose(m['G'],m['E']/(2*(1+m['nu'])),rel_tol=1e-12)
-        values='，'.join(label+' = '+number(m[k])+({'E':' MPa','G':' MPa','rho':' kg/m³'}.get(k,'')) for k,label in fields.items() if k in m and not (k=='G' and implicit) and not (k=='rho' and not (density or model.get('analysis_control',{}).get('self_weight'))))
+        values='，'.join(label+' = '+number(m[k])+({'E':' MPa','G':' MPa','rho':' kg/m³'}.get(k,'')) for k,label in fields.items() if k in m and not (k=='G' and implicit))
         lines.append(f'材料 {m["id"]} 为{grade+label}，{values}。')
     for sec in model['sections']:
         if sec['id'] not in {e['section'] for e in model['elements']}:continue
@@ -287,7 +287,7 @@ def load_notes(cases,model=None):
                 if match and '沿杆件从' not in match[3]:groups[match[2]].append((i,match[1],match[3]))
             for frame,items in groups.items():
                 if len(items)<2:continue
-                entries[items[0][0]]=frame+'坐标系下的均布线荷载：'+'；'.join(target+'为 '+value for _,target,value in items)+'。'
+                entries[items[0][0]]=frame+'坐标系下的均布线荷载：'+'；'.join(target+'：'+value for _,target,value in items)+'。'
                 for i,_,_ in items[1:]:entries[i]=''
             lines[first_line+1:]=[line for line in entries if line]
     return '\n\n'.join(lines)+'\n'
@@ -306,8 +306,11 @@ def zone_notes(rules,types=None,model=None):
         lines.append('每个 X/Y 位置取最高的节点作为屋面节点；在各条 Y 线上，以相邻屋面节点为条带的两端支承。按到两端的线性距离权重积分，将条带荷载分配到两个节点，保持合力和一阶矩。这是集中到节点的单向楼盖模型，不作板壳分析。')
         if rules['stripWidthM'] is not None:lines.append('条带宽度为 '+number(rules['stripWidthM'])+' m。')
         else:lines.append('平面 Y 向两边界分别为 '+marks(number(v) for v in rules['planEdgesY'])+' m；相邻 Y 线的中点为条带分界。')
+    if project:
+        lines += [f'受荷宽度分区（X = {number(z["startX"])}~{number(z["endX"])} m）：Y 向宽度为 {number(z["widthM"])} m。' for z in rules['zones']]
+        lines.append('受荷宽度分界与 Q 面压分界相互独立；以下为 D、Q、W 的初始面压分区。')
     for z in rules['zones']:
-        lines.append(f'{z["id"]}（X = {number(z["startX"])}~{number(z["endX"])} m）：'+(f'Y 向受荷宽度为 {number(z["widthM"])} m，' if 'widthM' in z else '')+'D、Q、W 面荷载分别为 '+marks(number(z[k]) for k in ['D','Q','W'])+' kN/m²。')
+        lines.append(f'{z["id"]}（X = {number(z["startX"])}~{number(z["endX"])} m）：D、Q、W 面荷载分别为 '+marks(number(z[k]) for k in ['D','Q','W'])+' kN/m²。')
     types=set(KINDS) if types is None else types
     weights=[]
     if types&{'beam','column'}:weights.append(('梁柱' if types>={'beam','column'} else '梁' if 'beam' in types else '柱')+'自重为沿全局 -Z 的均布线荷载 ρAg/1000')
@@ -318,7 +321,7 @@ def zone_notes(rules,types=None,model=None):
         lines.append(f'主体另受独立的 {e["case"]} 工况设备力，位置 X = {number(e["positionX"])} m，{components}；按线性距离权重分配给设备力位置两侧最近的两个传力节点（即上部支座对应的主体节点），保持合力和一阶矩。')
     else:
         a=rules['horizontalAction'];components='，'.join('总 '+k+' = '+number(a[v])+' kN' for k,v in [('Fx','fxKN'),('Fy','fyKN')] if a[v])
-        lines.append(f'在 Z 最高的一组屋面节点上等分 W 工况水平力，{components}。')
+        lines.append(f'在作为屋面条带端点的节点中，取 Z 最高的全部节点等分 W 工况水平力，{components}。')
     if project:
         gravity,area=lines[0].split('。',1)
         cut=next(i for i,p in enumerate(lines) if p.startswith('构件自重'))

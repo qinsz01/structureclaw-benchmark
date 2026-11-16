@@ -1,0 +1,107 @@
+## Structure
+
+Use SI units, with global Z upward and X and Y horizontal; drawing lengths and elevations are in m.
+
+### Primary structure
+
+The structure lies in the X-Z plane.
+
+Vertical members are columns; all other members are beams.
+
+The i-end of each beam is at the end with smaller X. The i-end of each column is at the lower end.
+
+Number column-line nodes by increasing elevation, X and Y, then number the remaining beam division points in the same order; start at J001, increment by 1 and retain the prefix and digit count.
+
+Number columns first, then beams; within each type, order by story from bottom to top, then by starting-end X and Y and finishing-end X and Y (take the end with smaller elevation, X and Y as the starting end); start at M001, increment by 1 and retain the prefix and digit count.
+
+### Upper beam
+
+The upper beam lies in the X-Z plane.
+
+All members are beams.
+
+The i-end of each beam is at the left end.
+
+Label the four span-end nodes S0, S1, S2 and S3 from left to right; number spans from 0, and label the three quarter points in each span U{span}-1, U{span}-2 and U{span}-3 from left to right.
+
+## Materials and sections
+
+Material S is steel: E = 206000 MPa, ν = 0.3, ρ = 7850 kg/m³.
+
+Design group G0 comprises the upper beam's outer spans (section "outer span"), G1 its middle span (section "middle span"), and G2 all primary sections. Independently select A, B or C from design-options.csv for each group. Multiply nominal widths and depths by the corresponding factors, round in m to 6 decimal places, convert the section dimensions, and recalculate A, Iy, Iz and J using the rectangular-section formulas; retain materials and coordinates.
+
+### Primary structure
+
+Assign material S and section C to all columns.
+
+Assign material S and section B to all beams.
+
+Section B is rectangular, with width × depth = 280 × 650 mm.
+
+Section C is rectangular, with width × depth = 450 × 750 mm.
+
+### Upper beam
+
+Assign material S and section "outer span" to the beams in the two outer spans.
+
+Assign material S and section "middle span" to the middle-span beams.
+
+Section "outer span" and section "middle span" are rectangular, with width × depth = 110 × 872 mm.
+
+## Supports and connections
+
+Beam-column connections are rigid unless releases are specified.
+
+Restrain uy, rx and rz at every node; use the supports shown for in-plane restraints.
+
+Use one-way load transfer. Solve the upper structure separately for D, Q and W using the specified supports; negate the global Fx and Fz reactions at its four supports and apply them to the corresponding primary nodes listed below. Transfer each case separately and retain the primary structure's own loads; primary deformation does not feed back to the upper structure. Upper combination responses may be obtained by linear superposition of basic cases; solve all combinations for the primary structure. Do not apply upper support reactions without negating them, or convert the transferred loads from area pressures again. Report the upper support reactions in transfers.
+
+The upper supports correspond to primary nodes as follows: S0 corresponds to J004; S1 corresponds to J007; S2 corresponds to J008; S3 corresponds to J006.
+
+### Primary structure
+
+The drawing symbol denotes a fixed support (Restrain ux, uy, uz, rx, ry, rz; leave no degrees of freedom free).
+
+### Upper beam
+
+The drawing symbol denotes a vertically supported, horizontally sliding support (Restrain uy, uz, rx, rz; leave ux, ry free).
+
+The drawing symbol denotes a pinned support (Restrain ux, uy, uz, rx, rz; leave ry free).
+
+## Loads and combinations
+
+Load combination SERVICE: 1.0D + 1.0Q.
+
+Load combination WIND: 1.0D + 0.5Q + 1.0W.
+
+Load combination REVERSE: 1.0D + 0.25Q − 1.0W.
+
+Take gravitational acceleration as 9.80665 m/s².
+
+Include member self-weight explicitly in D and disable automatic self-weight. Apply beam and column self-weight as a uniform line load ρAg/1000 in global -Z. Use kg/m³ for ρ and m² for A.
+
+In case W, apply an additional equipment force Fx = 18.4 kN to the primary structure at X = 37.3994 m; distribute it by linear distance weights to the nearest transfer node on each side of the equipment-force position (the primary nodes corresponding to the upper supports) to preserve the resultant and first moment.
+
+### Upper beam
+
+D and Q are downward area loads per unit horizontal projected area (global -Z); W is an upward area load per unit horizontal area. Define the load zones by their X ranges.
+
+Tributary-width zone (X = 0–24.0026 m): width in Y = 2.6 m.
+
+Tributary-width zone (X = 24.0026–55.82 m): width in Y = 3.15 m.
+
+The tributary-width boundaries and Q-pressure boundary are independent; the initial D, Q and W pressure zones follow.
+
+West zone (X = 0–24.0026 m): D, Q and W area loads are 0.9, 3, 0.55 kN/m², respectively.
+
+East zone (X = 24.0026–55.82 m): D, Q and W area loads are 1.1, 4.25, 0.7 kN/m², respectively.
+
+## Analysis
+
+Use linear elastic small-displacement static analysis, excluding P-Δ effects, rigid offsets and construction stages; do not include self-weight automatically.
+
+Calculate the three specified combinations, check every analysis node and all primary beam and column end sections, and report the governing locations. Compare M2 and M3 at primary beam and column ends; use √(ux²+uy²) as the lateral displacement metric. Satisfy all constraints and choose the feasible design with the smallest total volume. If no design is feasible, choose the design with the smallest maximum constraint utilization. Any equally optimal design is acceptable. Submit only the final design and its solver records; complete models for every trial design are not required.
+
+## Required results
+
+Submit the fields, locations and load selections specified in task.json, retaining signs and stating units and solver job IDs (jobId). Report the final design, feasibility, total volume, governing metrics and locations, interface forces or displacements, and solver records for each model; limits are specified in task.json.

@@ -17,9 +17,8 @@ def replace(p,text):
 def support_text(node,spatial):
     from .drawings import support_kind
     kind=support_kind(node,spatial)
-    if kind:return {'fixed':'固定','pin':'铰接','roller':'竖向滑动'}[kind]
-    baseline=[False]*6 if spatial else [False,True,False,True,False,True]
-    return '自由' if node['restraints']==baseline else '约束 '+marks(d for d,on in zip(DOFS,node['restraints']) if on)
+    from .presentation import restraint_description
+    return restraint_description(node['restraints'],kind)
 
 
 def packet_geometry(folder,case,ref,models):
@@ -100,6 +99,10 @@ def initial(folder,case,ref,source):
             rules={k:v for k,v in rules.items() if k=='nodes'};f['numbering']=rules
         if ref['kind']=='project' and role=='upper':rules={k:v for k,v in rules.items() if k=='nodes'};f['numbering']=rules
         if drawing:
+            from .presentation import restraint_description
+            from .drawings import support_kind
+            definitions={restraint_description(n['restraints'],support_kind(n,spatial)) for n in model['nodes'] if support_kind(n,spatial)}
+            notes['支座与连接'] += ['图示'+d+'。' for d in sorted(definitions)]
             from .drawings import geometry_pages,views,drawing_scale
             aliases={r['upperSupport']:r['primaryJoint'] for r in ref['interface']} if role=='upper' else None
             path=folder if low else folder/role
@@ -129,7 +132,7 @@ def initial(folder,case,ref,source):
                     ns={n['id']:n for n in model['nodes']}
                     notes['结构概况'].append('以下构件的 i 端与默认方向相反：'+marks(e['id'] for e in model['elements'] if not forward(e,ns))+'。')
             else:
-                notes['结构概况']=[p for p in notes['结构概况'] if ' i 端' not in p]
+                notes['结构概况']=[p for p in notes['结构概况'] if ' i 端' not in p and not re.search(r'所有杆件均为|杆件为|竖杆为',p)]
                 multiple=sum(v['form']=='schedule' for v in facts.values())>1
                 notes['结构概况'].append('节点位置和支座见 nodes.csv，构件连接及 i、j 端见 members.csv'+('；两表的“所属”区分各子结构。' if multiple else '。'))
                 notes['支座与连接']=[p.replace('平面内约束按图示支座采用。','平面内约束按节点表采用。') for p in notes['支座与连接'] if '另约束' not in p and '支座按图示' not in p]
@@ -269,6 +272,8 @@ def revision(folder,case,ref,source,previous):
             lines=[f'在{target}增加设备恒载 {number(r["weightKN"])} kN，竖直向下，仅计入 D；保留上一轮 Q 的分区和面压。']
         elif ordinal==4:lines=['将 Q 恢复为第 1 轮的分区及面压，保留第 3 轮的设备恒载。']
         else:raise ValueError('Unknown revision turn')
+        if ref['kind']=='project' and ordinal in [2,3]:
+            lines.append('本轮只移动 Q 面压分界，受荷宽度分界及各区宽度不变。' if ordinal==2 else '受荷宽度分界及各区宽度仍保持第 1 轮的取值。')
         if ref.get('massRule'):lines.append('按本轮 D 和规定比例的 Q 重新计算 X 向参与质量及其分布。')
     query=not lines
     if query:lines=['本轮只查询结果，沿用上一轮的求解作业，按 task.json 报告本轮要求的结果。']

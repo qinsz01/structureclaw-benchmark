@@ -225,6 +225,14 @@ class Phrase:
         return re.sub(r'⟪v(\d+)⟫',lambda m:match['v'+m[1]].replace('–','~') if '~' in originals['v'+m[1]] else match['v'+m[1]],zh)
 
 
+def split_list(text,separator):
+    if separator!='、':return text.split(separator)
+    n=r'[+\-0-9.e]+'
+    points=[m.span() for m in re.finditer(r'X = '+n+r' m、Y = '+n+r' m、标高 '+n+r' m 处|标高 '+n+r' m、X = '+n+r' m 处',text)]
+    cuts=[i for i,c in enumerate(text) if c==separator and not any(a<=i<b for a,b in points)]
+    return [text[a:b] for a,b in zip([0,*[i+1 for i in cuts]],[*cuts,len(text)])]
+
+
 @lru_cache(32768)
 def derive(text):
     if '\n' in text:
@@ -248,10 +256,21 @@ def derive(text):
     if text.startswith('“') and text.endswith('”'):return Phrase('“{0}”','"{0}"',[derive(text[1:-1])])
     if text.startswith('#'):
         prefix,body=text.split(' ',1);return Phrase(prefix+' {0}',prefix+' {0}',[derive(body)])
+    schedule=re.fullmatch(r'(全局|局部)坐标系下的均布线荷载：(.*)',text)
+    if schedule:
+        children=[derive(schedule[1])];zh=['{0}坐标系下的均布线荷载：'];en=[]
+        for i,entry in enumerate(schedule[2].split('；')):
+            target,values=entry.split('：',1)
+            children += [derive(target),derive(values)]
+            zh.append(('{'+str(2*i+1)+'}：{'+str(2*i+2)+'}'))
+            en.append('Apply the following {0} uniform line load to ({'+str(2*i+1)+'}): {'+str(2*i+2)+'}')
+        return Phrase(zh[0]+'；'.join(zh[1:]),'. '.join(en),children)
     for pattern,result,template in rules():
         match=pattern.fullmatch(text)
         if not match:continue
         values=list(match.groupdict().values())
+        if template in ['标高 {0} m、X = {1} m 处','X = {0} m、Y = {1} m、标高 {2} m 处'] and not all(re.fullmatch(r'[+\-0-9.e]+',v) for v in values):continue
+        if template=='{0} 范围内的{1}' and (not re.fullmatch(r'[XYZ] = [+\-0-9.e]+(?:~[+\-0-9.e]+)? m(?:、[XYZ] = [+\-0-9.e]+(?:~[+\-0-9.e]+)? m)*',values[0]) or values[1] not in ['梁','柱','桁架杆','斜撑','角柱','边柱（不含角柱）','中柱']):continue
         if template=='{0}另约束 {1}' and '；' in values[0]:continue
         if template=='第 {0} 跨跨中' and '、' in values[0]:result='midspans of spans {0}'
         if template=='第 {0} 层第 {1} 跨{2}方向的{3}' and (not all(v.isdigit() for v in values[:2]) or values[2] not in ['右上','左上'] or values[3] not in ['梁','柱','桁架杆','斜撑']):continue
@@ -259,6 +278,7 @@ def derive(text):
         kind_index={'{0} 层全部{1}':1,'{0} 层 {1} 向{2}':2,'{0} 向{1}':1,'上端 Z = {0} m 的全部{1}':1}.get(template)
         if kind_index is not None and values[kind_index] not in ['梁','柱','桁架杆','斜撑']:continue
         if template=='从左起第 {0} 个支座':
+            if not values[0].isdigit():continue
             ordinal=int(values[0])
             return Phrase(text,result.replace('{0}',{1:'first',2:'second',3:'third',4:'fourth',5:'fifth',6:'sixth'}.get(ordinal,str(ordinal)+'th')))
         if template.startswith('沿 1 轴布置单柱') and values[3]=='1':result=result.replace('{3} segments of heights {4} m, respectively','{3} segment of height {4} m')
@@ -282,7 +302,9 @@ def derive(text):
         except ValueError:continue
     for a,b in [('；','; '),('，','; ' if '记为' in text else ', '),('、',', '),('及',' and ')]:
         if a in text:
-            parts=text.split(a);children=[derive(p) for p in parts]
+            parts=split_list(text,a)
+            if len(parts)<2:continue
+            children=[derive(p) for p in parts]
             if a in ['、','及'] and any(',' in child._render('en') for child in children):b='; '
             slots=['{'+str(i)+'}' for i in range(len(parts))]
             en=b.join(slots)
@@ -862,3 +884,34 @@ PAIRS+='''
 '''
 
 PAIRS+='先按 X 从小到大编入所有竖杆，再按节间从左到右，每节间将斜杆按下端 X 从小到大编号\tNumber all vertical members by increasing X, then proceed panel by panel from left to right, numbering the inclined members in each panel by increasing X of their lower ends\n'
+
+PAIRS+='''
+约束 {0}，放开 {1}\tRestrain {0}; leave {1} free
+约束 {0}，无开放自由度\tRestrain {0}; leave no degrees of freedom free
+不约束任何自由度，放开 {0}\tLeave {0} free; restrain no degrees of freedom
+固定支座（{0}）\tfixed support ({0})
+铰支座（{0}）\tpinned support ({0})
+竖向支承、水平可滑动支座（{0}）\tvertically supported, horizontally sliding support ({0})
+图示{0}\tThe drawing symbol denotes a {0}
+{0}采用{1}\tAt {0}, use a {1}
+受荷宽度分区（X = {0}~{1} m）：Y 向宽度为 {2} m\tTributary-width zone (X = {0}–{1} m): width in Y = {2} m
+受荷宽度分界与 Q 面压分界相互独立；以下为 D、Q、W 的初始面压分区\tThe tributary-width boundaries and Q-pressure boundary are independent; the initial D, Q and W pressure zones follow
+本轮只移动 Q 面压分界，受荷宽度分界及各区宽度不变\tMove only the Q-pressure boundary in this turn; retain the tributary-width boundaries and widths
+受荷宽度分界及各区宽度仍保持第 1 轮的取值\tRetain the turn-1 tributary-width boundaries and widths
+在作为屋面条带端点的节点中，取 Z 最高的全部节点等分 W 工况水平力，总 Fx = {0} kN，总 Fy = {1} kN\tDistribute the W horizontal force equally among all nodes at the greatest Z among the roof-strip endpoints, with total Fx = {0} kN and total Fy = {1} kN
+在作为屋面条带端点的节点中，取 Z 最高的全部节点等分 W 工况水平力，总 Fx = {0} kN\tDistribute the W horizontal force equally among all nodes at the greatest Z among the roof-strip endpoints, with total Fx = {0} kN
+{0} 层 {1} 轴 {2} 轴之间的梁\tthe Level {0} beam on gridline {1}, between gridlines {2}
+{0} 层 {1} 轴之间的梁\tthe Level {0} beam between gridlines {1}
+{0} 层 {1} 轴之间的梁中点\tmidspan of the Level {0} beam between gridlines {1}
+'''
+
+PAIRS+='''
+，再将斜梁按下端 X 从小到大编号	, then inclined beams by increasing X of their lower ends
+先按 X 从小到大编入所有竖杆，再按节间从左到右，每节间将斜梁按下端 X 从小到大编号	Number all vertical members by increasing X, then proceed panel by panel from left to right, numbering the inclined beams in each panel by increasing X of their lower ends
+'''
+PAIRS+='''
+{0}采用固定支座（约束 {1}，无开放自由度）\tAt {0}, restrain {1} (fixed support; no degrees of freedom are free)
+{0}采用铰支座（约束 {1}，放开 {2}）\tAt {0}, use pinned supports: restrain {1}; leave {2} free
+{0}采用竖向支承、水平可滑动支座（约束 {1}，放开 {2}）\tAt {0}, provide vertical support with horizontal sliding: restrain {1}; leave {2} free
+{0}采用约束 {1}，放开 {2}\tAt {0}, restrain {1}; leave {2} free
+'''

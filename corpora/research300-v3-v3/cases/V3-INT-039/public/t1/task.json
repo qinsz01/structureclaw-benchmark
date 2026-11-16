@@ -1,0 +1,82 @@
+{
+  "caseId": "V3-INT-039",
+  "turnId": "t1",
+  "family": "INT",
+  "designedLevel": "L3",
+  "engine": "OpenSees",
+  "kind": "modal",
+  "title": "Mixed beams, columns and tension/compression members: configuration 04: modal analysis with explicit nodal masses",
+  "instruction": "Build the model from the first-turn data, convert loads as specified, and complete the design and analysis requirements in task.json. Recalculate the mass participating in X from this turn's D and the specified fraction of Q. Recalculate the mass distribution even when the total live load is unchanged.",
+  "sourceId": null,
+  "answerFile": "answer.json",
+  "requests": [
+    {
+      "id": "mode-1-period",
+      "path": [
+        "modes",
+        0,
+        "period"
+      ],
+      "unit": "s"
+    },
+    {
+      "id": "mode-1-frequency",
+      "path": [
+        "modes",
+        0,
+        "frequency"
+      ],
+      "unit": "Hz"
+    },
+    {
+      "id": "mode-1-effectiveMass",
+      "path": [
+        "modes",
+        0,
+        "effectiveMass"
+      ],
+      "unit": "tonne"
+    },
+    {
+      "id": "mode-2-period",
+      "path": [
+        "modes",
+        1,
+        "period"
+      ],
+      "unit": "s"
+    },
+    {
+      "id": "mode-2-frequency",
+      "path": [
+        "modes",
+        1,
+        "frequency"
+      ],
+      "unit": "Hz"
+    },
+    {
+      "id": "mode-2-effectiveMass",
+      "path": [
+        "modes",
+        1,
+        "effectiveMass"
+      ],
+      "unit": "tonne"
+    }
+  ],
+  "reportIds": [
+    "mode-1-period",
+    "mode-1-frequency",
+    "mode-1-effectiveMass",
+    "mode-2-period",
+    "mode-2-frequency",
+    "mode-2-effectiveMass"
+  ],
+  "requireShapes": true,
+  "reportMassTotal": true,
+  "attachments": [
+    "engineering-brief.md",
+    "tool-contract.md"
+  ]
+}

@@ -80,7 +80,7 @@ def localize_packet(folder,language):
         if path.suffix in ['.md','.csv'] and path.name!='tool-contract.md':replace(path,render_text(path.read_text(),path.suffix,language))
 
 
-def revise(source,output,language=None):
+def revise(source,output,language=None,edition='research300-v3-v2',languages_from=None):
     if output.exists():raise FileExistsError('A new edition directory is required')
     manifest=read(source/'manifest.json')
     for f in manifest['files']:
@@ -92,7 +92,7 @@ def revise(source,output,language=None):
         ref=read(source/case['turns'][0]['private']);low=case['level'] in ['L1','L2']
         schedules=any(regular_geometry(m) is None or not low and len(numbering(m))!=2 for m in models(ref).values())
         case['inputMode']='drawing' if case['family']=='MM' else 'prose-and-schedules' if schedules else 'prose'
-    assigned=assign_languages(manifest['cases'])
+    assigned={c['id']:c['language'] for c in read(Path(languages_from)/'manifest.json')['cases']} if languages_from else assign_languages(manifest['cases'])
     for case in manifest['cases']:
         case['language']=('en' if assigned[case['id']]=='zh' else 'zh') if language=='opposite' else language or assigned[case['id']]
         for turn in case['turns']:
@@ -118,7 +118,7 @@ def revise(source,output,language=None):
         print(case['id'],flush=True)
         case['title']=natural(case['title'])
         if case['language']=='en':case['title']=english(case['title'])
-    manifest['edition']='research300-v3-v2'
+    manifest['edition']=edition
     for key in ['inputMode','language']:manifest['summary'][key]=dict(Counter(c[key] for c in manifest['cases']))
     catalogue=read(source/'catalogue.json');catalogue['summary']=manifest['summary'];catalogue['cases']=manifest['cases'];replace(output/'catalogue.json',catalogue)
     with (source/'catalogue.csv').open(newline='') as f:rows=list(csv.DictReader(f))
@@ -128,7 +128,7 @@ def revise(source,output,language=None):
         for key in ['inputMode','language','title']:row[key]=case[key]
         w.writerow(row)
     replace(output/'catalogue.csv',out.getvalue())
-    lines=['# Research300 v3-v2','','| 题目 | 族 | 等级 | language | 引擎 | 分析 | 来源 | 划分 | 输入 |','| --- | --- | --- | --- | --- | --- | --- | --- | --- |']
+    lines=['# '+edition,'','| 题目 | 族 | 等级 | language | 引擎 | 分析 | 来源 | 划分 | 输入 |','| --- | --- | --- | --- | --- | --- | --- | --- | --- |']
     for c in manifest['cases']:lines.append('| '+' | '.join([f"[{c['id']}]({c['turns'][0]['public']}/task.json) {c['title']}",*[c[k] for k in ['family','level','language','engine','analysis','origin','split','inputMode']]])+' |')
     replace(output/'catalogue.md','\n'.join(lines)+'\n')
     manifest['files']=[{'path':p.relative_to(output).as_posix(),'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'bytes':p.stat().st_size} for p in sorted(output.rglob('*')) if p.is_file() and p.name!='manifest.json']

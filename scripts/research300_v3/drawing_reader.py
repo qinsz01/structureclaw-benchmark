@@ -361,7 +361,7 @@ def loads(text,model=None):
             schedule=re.fullmatch(r'(全局|局部)坐标系下的均布线荷载：(.*?)。',paragraph.strip())
             if schedule:
                 for entry in schedule[2].split('；'):
-                    target,values=entry.split('为 ',1)
+                    target,values=entry.split('：',1)
                     part=loads('工况 '+case['id']+' 为其他荷载工况。\n\n在'+target+'上作用'+schedule[1]+'坐标系下的均布线荷载：'+values+'。',model)[0]
                     case['loads']+=part['loads']
                 continue
@@ -381,10 +381,17 @@ def loads(text,model=None):
                     case['loads'].append(item)
                 continue
         match=re.fullmatch(r'(?:荷载 (.*?)：)?在(节点|构件) (.*?) ?上作用(全局|局部)坐标系下的(均布线荷载|集中荷载)：(.*?)。',paragraph.strip())
-        if not match:continue
+        if not match:
+            assert '坐标系下的' not in paragraph,('Unparsed load sentence',paragraph)
+            continue
         ident,target,nid,frame,kind,values=match.groups();l={'type':'nodal' if target=='节点' else 'distributed','node' if target=='节点' else 'element':nid,'reference_frame':'global' if frame=='全局' else 'local'}
         if ident:l['id']=ident
-        for key,value in re.findall(r'([FMw][xyz]) = ([+\-0-9.eE]+(?: / [0-9]+)?) ',values):l[key.lower() if key[0]!='w' else key]=scalar(value)
+        components=re.findall(r'([FMw][xyz]) = ([+\-0-9.eE]+) (kN/m|kN·m|kN)(?=，|$)',values.split('，沿杆件从')[0])
+        assert components,('Missing load direction/value/unit',paragraph)
+        for key,value,unit in components:
+            assert unit==('kN/m' if key.startswith('w') else 'kN·m' if key.startswith('M') else 'kN'),('Wrong load unit',paragraph)
+            l[key.lower() if key[0]!='w' else key]=scalar(value)
+        assert len(components)==len(re.findall(r'[FMw][xyz] = ',values)),('Unparsed load component',paragraph)
         match=re.search(r'沿杆件从 ([+\-0-9.eE]+) m 到 ([+\-0-9.eE]+) m',values)
         if match:l.update(start=float(match[1]),end=float(match[2]))
         assert case is not None;case['loads'].append(l)
@@ -399,6 +406,9 @@ def zones(text,project=False):
         name=ident.replace('西区','WEST').replace('东区','EAST')
         z={'id':('Z-' if project and name in ['WEST','EAST'] else '')+name,'startX':float(start),'endX':float(end),**dict(zip(['D','Q','W'],map(float,values.split('、'))))}
         if width:z['widthM']=float(width)
+        if project and not width:
+            matches=re.findall(r'受荷宽度分区（X = (.*?)~(.*?) m）：Y 向宽度为 (.*?) m。',text)
+            z['widthM']=next(float(w) for a,b,w in matches if float(a)==z['startX'] and float(b)==z['endX'])
         r['zones'].append(z)
     if project:
         match=re.search(r'主体另受独立的 (.*?) 工况设备力，位置 X = (.*?) m，(.*?)；',text)

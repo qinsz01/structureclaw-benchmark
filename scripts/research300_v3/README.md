@@ -161,3 +161,23 @@ python3 -m unittest scripts.research300_v3.test_drawings
 审阅网站使用 `viewer-v3` 分支的现有网站源码。在独立构建副本中应用 `scripts/research300_v3/viewer-corpus.patch`，即可用 `node viewer/scripts/export-v3.mjs --corpus /absolute/corpus/directory` 指定题库，并使用原有 PNG 预览。补丁同时保存在本分支，避免修改网站分支及其生成数据。测试和审查产物不提交。
 
 题面语言按族与等级精确各半，并确定性平衡引擎、分析、来源、历史划分及输入形式；同题所有轮次同语种，catalogue 与 manifest 均记录 `language`。`rewrite.revise(source, output)` 发布分配语言，传 `language='opposite'` 生成全部题目的另一语言供审查，`'zh'`、`'en'` 可生成单语全库。两语共用事实及成对语法模板，覆盖说明、CSV、图中文字及分级协议；审计读取实际英文数值并还原到工程事实检查器，不是外部盲译或 OCR。`language_audit.audit_languages(edition, annotations)` 检查可见文字及生成时收集的图纸标注；网站补丁提供语言显示与筛选。
+
+## v3-v3 试跑题面修订
+
+保持 v3-v1 私有参考及 v3-v2 逐题语言分配，修订密度、支座自由度、荷载合并句、独立的受荷宽度与 Q 面压分界、轴线范围、构件类型及屋面水平风力节点范围。图纸沿用相同几何及字节；重现 PNG 时使用 Pillow 12.2.0。
+
+```sh
+python3 -m scripts.research300_v3.build --source corpora/research300-v3-v1 \
+  --output corpora/research300-v3-v3 --edition research300-v3-v3 \
+  --languages-from corpora/research300-v3-v2
+python3 -m scripts.research300_v3.audit --source corpora/research300-v3-v1 \
+  --edition corpora/research300-v3-v3 --output .bench-work/v3-v3-audit
+```
+
+往返检查不再豁免不计自重的材料密度；低等级修改轮直接解析最终修改说明，不借用旧 change-order.json。`literalFields` 与 `revisionLiteralFields` 保存读出的计算字段，英文按配对语法读取实际数值。用 `rewrite.revise(..., language='opposite', edition='research300-v3-v3', languages_from=...)` 生成另一语言后，可执行八项专项检查：
+
+```sh
+python3 -m scripts.research300_v3.pilot_audit --edition corpora/research300-v3-v3 \
+  --opposite .bench-work/v3-v3-opposite --output .bench-work/v3-v3-checks.json
+python3 -m unittest scripts.research300_v3.test_pilot_audit
+```

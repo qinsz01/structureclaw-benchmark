@@ -51,6 +51,13 @@ def check_scope(text,models):
             if re.search(r'(?:结构|上部梁)位于 X-Z 平面内',p):
                 checked+=1
                 if m['coordinate_system']['dimension']!='2d':fail('plane_scope',scope,original,role,{})
+            if re.search(r'杆件为|竖杆为',p):
+                from copy import deepcopy
+                from .drawing_reader import classify
+                checked+=1;typed={e['id']:deepcopy(e) for e in es}
+                classify(typed,ns,p)
+                bad=[e['id'] for e in es if typed[e['id']]['type']!=e['type']]
+                if bad:fail('member_type_prose',scope,original,role,{'members':bad})
             match=re.fullmatch(r'所有杆件均为(梁|柱|桁架杆|斜撑)。',p)
             if match:
                 checked+=1;kind=next(k for k,v in KINDS.items() if v==match[1])

@@ -1,0 +1,48 @@
+{
+  "caseId": "V3-INT-036",
+  "turnId": "t1",
+  "family": "INT",
+  "designedLevel": "L3",
+  "engine": "OpenSees",
+  "kind": "transient",
+  "title": "Multispan frame: configuration 20: linear elastic time history with explicit nodal masses",
+  "instruction": "Build the model from the first-turn data, convert loads as specified, and complete the design and analysis requirements in task.json. Recalculate the mass participating in X from this turn's D and the specified fraction of Q. Recalculate the mass distribution even when the total live load is unchanged.",
+  "sourceId": null,
+  "answerFile": "answer.json",
+  "requests": [
+    {
+      "id": "J011-ux-at-sample",
+      "path": [
+        "timeHistory",
+        39,
+        "nodes",
+        "J011",
+        "ux"
+      ],
+      "unit": "m"
+    },
+    {
+      "id": "J011-signed-peak-ux",
+      "path": [
+        "timeHistory",
+        "*",
+        "nodes",
+        "J011",
+        "ux"
+      ],
+      "operation": "max_abs",
+      "unit": "m"
+    }
+  ],
+  "reportIds": [
+    "J011-ux-at-sample",
+    "J011-signed-peak-ux"
+  ],
+  "requireShapes": false,
+  "reportMassTotal": true,
+  "attachments": [
+    "engineering-brief.md",
+    "excitation.csv",
+    "tool-contract.md"
+  ]
+}

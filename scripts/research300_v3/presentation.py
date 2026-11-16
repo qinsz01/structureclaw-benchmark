@@ -51,7 +51,7 @@ def location(n,model=None):
         return floor(n['z'],model)+' '+mark+(' 轴交点' if len(ys)>1 else ' 轴节点')
     if any(e['type']=='column' for e in model['elements']) and n['z'] in zs and n['y'] in ys:
         for a,b in zip(xs,xs[1:]):
-            if abs(n['x']-(a+b)/2)<1e-10:return floor(n['z'],model)+' '+str(xs.index(a)+1)+'~'+str(xs.index(b)+1)+' 跨梁中点'
+            if abs(n['x']-(a+b)/2)<1e-10:return floor(n['z'],model)+' '+str(xs.index(a)+1)+'~'+str(xs.index(b)+1)+' 轴之间的梁中点'
     if len(ys)==1 and len(zs)==2 and {e['type'] for e in model['elements']}=={'truss'} and n['x'] in xs:
         return ('下弦' if n['z']==zs[0] else '上弦')+('左端节点' if n['x']==xs[0] else '右端节点' if n['x']==xs[-1] else '第 '+str(xs.index(n['x']))+' 节间右端节点')
     if len(ys)==1:
@@ -67,8 +67,8 @@ def member_location(e,ns,model=None):
         if a['x']==b['x'] and a['y']==b['y']:
             return level+' '+str(xs.index(a['x'])+1)+('/'+chr(65+ys.index(a['y'])) if len(ys)>1 else '')+' 轴柱'
         if a['z']==b['z']:
-            if a['y']==b['y']:return level+(' '+chr(65+ys.index(a['y']))+' 轴' if len(ys)>1 else '')+' '+str(xs.index(min(a['x'],b['x']))+1)+'~'+str(xs.index(max(a['x'],b['x']))+1)+' 跨梁'
-            if a['x']==b['x']:return level+' '+str(xs.index(a['x'])+1)+' 轴 '+chr(65+ys.index(min(a['y'],b['y'])))+'~'+chr(65+ys.index(max(a['y'],b['y'])))+' 跨梁'
+            if a['y']==b['y']:return level+(' '+chr(65+ys.index(a['y']))+' 轴' if len(ys)>1 else '')+' '+str(xs.index(min(a['x'],b['x']))+1)+'~'+str(xs.index(max(a['x'],b['x']))+1)+' 轴之间的梁'
+            if a['x']==b['x']:return level+' '+str(xs.index(a['x'])+1)+' 轴 '+chr(65+ys.index(min(a['y'],b['y'])))+'~'+chr(65+ys.index(max(a['y'],b['y'])))+' 轴之间的梁'
     if len(ys)==len(zs)==1:
         if len(model['elements'])==1:return '整根梁'
         if len(model['elements'])==2 and len(model['nodes'])==3:
@@ -196,6 +196,9 @@ def numbering(model):
     for rule in result.values():
         if not any(e['type']=='beam' for e in model['elements']):rule['text']=rule['text'].replace('；再按原轴力杆节间从左到右编梁，每节间先下弦、再上弦，各弦梁段从左到右','').replace('、再梁','')
         if not any(e['type']=='column' for e in model['elements']):rule['text']=rule['text'].replace('；最后柱从左到右','').replace('先柱、再','先')
+    diagonals=[e for e in model['elements'] if ns[e['nodes'][0]]['z']!=ns[e['nodes'][1]]['z'] and any(ns[e['nodes'][0]][k]!=ns[e['nodes'][1]][k] for k in 'xy')]
+    if diagonals and all(e['type']=='beam' for e in diagonals):
+        for rule in result.values():rule['text']=rule['text'].replace('斜杆','斜梁')
     return result
 
 
@@ -461,7 +464,14 @@ def support_notes(model):
         elif len(nodes)>len(model['nodes'])/2 and len(model['nodes'])-len(nodes)<=3:label='除节点 '+marks(n['id'] for n in model['nodes'] if n not in nodes)+' 外的所有节点'
         else:label='节点 '+marks(n['id'] for n in nodes)
         kind=support_kind({'restraints':list(mask)},spatial)
-        description={'fixed':'固定支座','pin':'铰支座','roller':'竖向滑动支座'}.get(kind)
-        if not description:description='约束 '+marks(d for d,on in zip(DOFS,mask) if on)+'，其余自由度开放'
+        description=restraint_description(mask,kind)
         lines.append(label+' 采用'+description+'。')
     return lines
+
+
+def restraint_description(mask,kind=None):
+    """Every named support states its six global degrees of freedom."""
+    fixed=marks(d for d,on in zip(DOFS,mask) if on)
+    free=marks(d for d,on in zip(DOFS,mask) if not on)
+    rule=('约束 '+fixed if fixed else '不约束任何自由度')+('，放开 '+free if free else '，无开放自由度')
+    return ({'fixed':'固定支座','pin':'铰支座','roller':'竖向支承、水平可滑动支座'}[kind]+'（'+rule+'）') if kind else rule

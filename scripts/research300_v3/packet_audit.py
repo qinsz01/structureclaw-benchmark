@@ -24,7 +24,7 @@ def compare(a,b,path=''):
     elif isinstance(b,list):
         assert isinstance(a,list) and len(a)==len(b),(path,len(a),len(b))
         for i,(x,y) in enumerate(zip(a,b)):compare(x,y,path+'/'+str(i))
-    elif isinstance(b,(int,float)) and not isinstance(b,bool):assert math.isclose(a,b,rel_tol=1e-12,abs_tol=0),(path,a,b)
+    elif isinstance(b,(int,float)) and not isinstance(b,bool):assert isinstance(a,(int,float)) and not isinstance(a,bool) and math.isclose(a,b,rel_tol=1e-12,abs_tol=0),(path,a,b)
     else:assert a==b,(path,a,b)
 
 
@@ -212,7 +212,7 @@ def constraints_from_prose(graph,text,spatial):
             if any(math.isclose(n['x'],x,abs_tol=1e-10) for x in bearings):n['restraints'][2]=True
     aliases={location(n,graph):n['id'] for n in ns.values()}
     for n in ns.values():n['restraints']=base[:]
-    for label,kind in re.findall(r'^([^\n]+?) ?采用(固定支座|铰支座|竖向滑动支座|约束 [^。]+)。',text,re.M):
+    for label,kind in re.findall(r'^([^\n]+?) ?采用(固定支座（[^。]+）|铰支座（[^。]+）|竖向支承、水平可滑动支座（[^。]+）|约束 [^。]+|不约束任何自由度[^。]*)。',text,re.M):
         label=label.strip()
         if label=='所有节点':selected=list(ns.values())
         elif label=='所有底层节点':selected=[n for n in ns.values() if n['z']==min(p['z'] for p in ns.values())]
@@ -229,6 +229,11 @@ def constraints_from_prose(graph,text,spatial):
 
 def decode_support(text,spatial):
     baseline=[False]*6 if spatial else [False,True,False,True,False,True]
+    explicit=re.search(r'(约束 [urxyz、]+|不约束任何自由度)，(放开 [urxyz、]+|无开放自由度)',text)
+    if explicit:
+        on=re.findall(r'[ur][xyz]',explicit[1]);off=re.findall(r'[ur][xyz]',explicit[2])
+        assert set(on).isdisjoint(off) and sorted(on+off)==sorted(DOFS),('Incomplete support DOFs',text)
+        return [d in on for d in DOFS]
     if text in ['固定','固定支座']:return [True]*6
     if text in ['铰接','铰支座']:return [True,True,True,False,False,False] if spatial else [True,True,True,True,False,True]
     if text in ['竖向滑动','竖向滑动支座']:return [False,True,True,True,False,True]
@@ -306,8 +311,7 @@ def rebuild_geometry(folder,role,fact,expected,text,case,ref):
         keys={'nodes':['x','y','z','restraints'],'elements':['nodes','type','material','section'],'materials':['E','G','nu','rho'],'sections':['shape','properties']}[field]
         for ident,row in wanted.items():
             for key in keys:
-                if field=='materials' and key=='rho' and key not in actual[ident]:assert low and not expected['analysis_control'].get('self_weight')
-                elif key in row:compare(actual[ident].get(key),row[key],case['id']+'/'+role+'/'+ident+'/'+key)
+                if key in row:compare(actual[ident].get(key),row[key],case['id']+'/'+role+'/'+ident+'/'+key)
             if field=='elements':
                 compare(actual[ident].get('releases',{}),row.get('releases',{}))
     compare(got['analysis_control'],expected['analysis_control']);orientation_check(got,expected)
@@ -328,12 +332,13 @@ def physical_model(actual,expected,label):
         if field in ['nodes','elements']:assert aa.keys()==bb.keys(),(label,field)
         for ident,row in bb.items():
             for key in keys:
-                if field=='materials' and key=='rho' and key not in aa[ident]:assert not expected['analysis_control'].get('self_weight') and expected['analysis_control'].get('mass_source','nodal')=='nodal'
-                elif key in row:compare(aa[ident].get(key),row[key],label+'/'+ident+'/'+key)
+                if key in row:compare(aa[ident].get(key),row[key],label+'/'+ident+'/'+key)
             if field=='nodes':compare(aa[ident].get('mass',0),row.get('mass',0),label+'/'+ident+'/mass')
             if field=='elements':
                 compare(aa[ident].get('releases',{}),row.get('releases',{}))
-    for key in ['analysis_control','load_cases','load_combinations']:compare(actual[key],expected[key],label+'/'+key)
+    from .literal_inputs import normalized_loads
+    compare(normalized_loads(actual['load_cases']),normalized_loads(expected['load_cases']),label+'/load_cases')
+    for key in ['analysis_control','load_combinations']:compare(actual[key],expected[key],label+'/'+key)
     orientation_check(actual,expected)
 
 
@@ -411,22 +416,23 @@ def audit_packets(source,edition,output):
                         graphic_folder=role_folder if low else role_folder/role;printed=edition/first['public'] if low else edition/first['public']/role
                         for png in graphic_folder.glob('drawing-*.png'):assert png.read_bytes()==(printed/png.name).read_bytes(),('Audit primitive/PNG binding',case['id'],png.name)
                     for key in ['nodes','elements']:got[key].sort(key=lambda n:next(i for i,x in enumerate(expected[key]) if x['id']==n['id']))
-                    model={**deepcopy(expected),**got,'load_cases':[],'load_combinations':deepcopy(expected['load_combinations'])};rebuilt[role]=model
+                    from .literal_inputs import combinations
+                    printed_combinations=combinations(public_text)
+                    compare({c['id']:c['factors'] for c in printed_combinations},{c['id']:c['factors'] for c in expected['load_combinations']},'Printed combinations')
+                    model={**deepcopy(expected),**got,'load_cases':[],'load_combinations':printed_combinations};rebuilt[role]=model
+                    from .literal_inputs import field_values
+                    record.setdefault('literalFields',{})[role]=field_values(model)
                 if low:
-                    text=load_notes_for_audit(ref['model']);parsed={c['id']:c for c in loads(text)}
-                    # Presentation order does not change source array indices used by later patches.
-                    ordered=[parsed[c['id']] for c in ref['model']['load_cases']]
-                    compare(ordered,[{**c,'loads':[{k:v for k,v in l.items() if not (k in ['fx','fy','fz','mx','my','mz','wx','wy','wz'] and v==0)} for l in c['loads']]} for c in ref['model']['load_cases']],case['id']+'/loads')
-                    rebuilt['structure']['load_cases']=ordered
                     for n in rebuilt['structure']['nodes']:
                         original=next(x for x in ref['model']['nodes'] if x['id']==n['id']);compare(n.get('mass',0),original.get('mass',0))
-                    from .wording import load_notes
-                    grouped=loads(internal_names(public_text,ref['model']),ref['model'])
+                    grouped=loads(internal_names(public_text,rebuilt['structure']),rebuilt['structure'])
                     assert {c['id'] for c in grouped}=={c['id'] for c in ref['model']['load_cases']}
                     for a in grouped:
                         b=next(c for c in ref['model']['load_cases'] if c['id']==a['id'])
                         clean=lambda ls:sorted([{k:v for k,v in l.items() if k!='id' and not (k in ['fx','fy','fz','mx','my','mz','wx','wy','wz'] and v==0)} for l in ls],key=lambda l:json.dumps(l,sort_keys=True))
                         compare(clean(a['loads']),clean(b['loads']),'Expanded grouped loads')
+                    rebuilt['structure']['load_cases']=grouped
+                    record['literalFields']['structure']=field_values(rebuilt['structure'])
                     counts['loadStates']+=1
                 else:
                     from .analyses import load_model,mass_model
@@ -445,10 +451,15 @@ def audit_packets(source,edition,output):
                         for a,b in zip(actual['nodes'],ref['model']['nodes']):compare(a.get('mass',0),b.get('mass',0))
                         counts['massStates']+=1
                     else:
+                        interface=[{'upperSupport':a,'primaryJoint':b} for a,b in re.findall(r'(S[0-3]) 对应 ([A-Za-z0-9_-]+)',public_text)]
+                        compare(interface,ref['interface'],'Printed interface pairs')
+                        with (folder/'design-options.csv').open(newline='') as f:
+                            catalog=[{'id':r['方案'],'widthFactor':float(r['宽度系数']),'depthFactor':float(r['高度系数'])} for r in csv.DictReader(f)]
+                        compare(catalog,ref['catalog'],'Printed design catalog')
                         from .mechanics import project,rigid_project
                         calc=rigid_project if ref['integration']=='rigid' else project
                         for truth in ref['truths']:
-                            a=calc(rebuilt['primary'],rebuilt['upper'],ref['interface'],rules,truth['choice']);b=calc(expected_models['primary'],expected_models['upper'],ref['interface'],expected_rules,truth['choice'])
+                            a=calc(rebuilt['primary'],rebuilt['upper'],interface,rules,truth['choice']);b=calc(expected_models['primary'],expected_models['upper'],ref['interface'],expected_rules,truth['choice'])
                             for key in ['primarySections','upperSections','combinedSections','primaryLoadCases','upperLoadCases','combinedLoadCases']:
                                 if key in a:
                                     if key.endswith('Sections'):
@@ -480,10 +491,11 @@ def audit_packets(source,edition,output):
                     task['instruction']=(revision_folder/'engineering-revision.md').read_text().strip()
                     (revision_folder/'task.json').write_text(json.dumps(task,ensure_ascii=False))
                     if low:
-                        from scripts.research300_v2.audit import apply_change
-                        if (source/turn['public']/'change-order.json').exists():
-                            state,_=apply_change(state,read(source/turn['public']/'change-order.json'),history);physical_model(state,current['model'],case['id']+'/'+turn['id'])
-                        else:physical_model(state,current['model'],case['id']+'/'+turn['id'])
+                        from .literal_inputs import apply_revision
+                        state=apply_revision(state,internal_names(task['instruction'],state),history)
+                        physical_model(state,current['model'],case['id']+'/'+turn['id'])
+                        history[turn['id']]=deepcopy(state)
+                        record.setdefault('revisionLiteralFields',{})[turn['id']]=field_values(state)
                     else:
                         from .audit import revision_check
                         base=ref['scenarios'][0]['loadRules'] if ref['kind']=='analysis' else ref['loadRules'];new=current['scenarios'][0]['loadRules'] if current['kind']=='analysis' else current['loadRules'];revision_check(revision_folder,new,base)
@@ -499,7 +511,7 @@ def audit_packets(source,edition,output):
                             got,_=mass_model(rebuilt['structure'],current_rules,current['massRule']['fractionQ']);physical_model(got,current['model'],case['id']+'/'+turn['id'])
                         else:
                             for truth in current['truths']:
-                                a=calc(rebuilt['primary'],rebuilt['upper'],current['interface'],current_rules,truth['choice']);b=calc(expected_models['primary'],expected_models['upper'],current['interface'],new,truth['choice'])
+                                a=calc(rebuilt['primary'],rebuilt['upper'],interface,current_rules,truth['choice']);b=calc(expected_models['primary'],expected_models['upper'],current['interface'],new,truth['choice'])
                                 for key in ['primaryLoadCases','upperLoadCases','combinedLoadCases']:
                                     if key in a:compare(a[key],b[key],case['id']+'/'+turn['id']+'/'+truth['id']+'/'+key)
                                 counts['designLoadStates']+=1
@@ -511,14 +523,10 @@ def audit_packets(source,edition,output):
         except Exception as error:
             import traceback
             traceback.print_exc();record['error']=repr(error)
-        print(json.dumps(record,ensure_ascii=False),flush=True)
+        print(json.dumps({k:v for k,v in record.items() if k not in ['literalFields','revisionLiteralFields']},ensure_ascii=False),flush=True)
     result={'cases':len(records),'passed':sum(r['passed'] for r in records),'checks':dict(counts),'publicFiles':public_check(edition),'rows':records,'scope':'Public carrier bytes bound to regenerated prose facts/visible PNG primitives; regular geometry and numbering independently expanded, CSV and printed properties read; all turns checked. Relative tolerance 1e-12. No solver/SUT/model execution.'}
     (output/'roundtrip.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n');(output/'dimension-chains.json').write_text(json.dumps(proof,ensure_ascii=False,indent=2)+'\n');return result
 
-
-def load_notes_for_audit(model):
-    from .wording import load_notes
-    return load_notes(model['load_cases'])
 
 if __name__=='__main__':
     import argparse

@@ -104,10 +104,10 @@ def build(output,assignment):
     return summary
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--output',type=Path,required=True);p.add_argument('--assignment',type=Path);p.add_argument('--source',type=Path);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--output',type=Path,required=True);p.add_argument('--assignment',type=Path);p.add_argument('--source',type=Path);p.add_argument('--edition',default='research300-v3-v2');p.add_argument('--languages-from',type=Path);a=p.parse_args()
     if bool(a.source)==bool(a.assignment):p.error('Specify exactly one of --source or --assignment')
     if a.source:
         from .rewrite import revise
-        result=revise(a.source.resolve(),a.output.resolve())
+        result=revise(a.source.resolve(),a.output.resolve(),edition=a.edition,languages_from=a.languages_from)
     else:result=build(a.output.resolve(),a.assignment.resolve())
     print(json.dumps(result,ensure_ascii=False))
