@@ -135,14 +135,14 @@ function staticViews(ref,jobs){
  assert(jobs.length&&complete.some(r=>r.pass),'No protected execution carries the complete current model');
  assert(ref.engine==='OpenSees','Cross-version static reuse is only qualified for linear OpenSees');
  const controls=['self_weight','p_delta','rigid_floor','rigid_offsets','construction_stage'];
- assert(controls.every(k=>ref.model.analysis_control?.[k]===false),'Static reuse requires explicit inactive automatic/nonlinear controls');
+ assert(controls.every(k=>(ref.model.analysis_control?.[k]??false)===false),'Static reuse requires explicit inactive automatic/nonlinear controls');
  const groups=new Map();
  for(const q of ref.requests){const key=selectionKey(q.selection);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(q);}
  const candidates=new Map([...groups.keys()].map(key=>[key,[]])),bindings=[];
  for(let i=0;i<jobs.length;i++){
   const job=jobs[i];
   assert(job.verified&&job.engine===ref.engine&&job.state.analysisResult?.meta?.engineId==='builtin-opensees','Verified designated-engine static job required');
-  assert(controls.every(k=>job.state.model.analysis_control?.[k]===false),'Cached execution has active or unspecified controls');
+  assert(controls.every(k=>(job.state.model.analysis_control?.[k]??false)===false),'Cached execution has active or unspecified controls');
   let supported=false;
   for(const [nativeKey,record]of Object.entries(job.state.analysisResult.results||{})){
    const separator=nativeKey.indexOf(':'),selection={kind:nativeKey.slice(0,separator),id:nativeKey.slice(separator+1)};
@@ -187,7 +187,7 @@ function dynamicPhysicalView(model){
  const m=clone(model),c=m.analysis_control;
  // Explicit nodal inertia and linear base excitation do not execute static
  // source cases. Their D/Q conversion is checked through every nodal mass.
- if(c?.mass_source==='nodal'&&['self_weight','p_delta','rigid_floor','rigid_offsets','construction_stage'].every(k=>c[k]===false)){m.load_cases=[];m.load_combinations=[];}
+ if(c?.mass_source==='nodal'&&['self_weight','p_delta','rigid_floor','rigid_offsets','construction_stage'].every(k=>(c[k]??false)===false)){m.load_cases=[];m.load_combinations=[];}
  return m;
 }
 function dynamicViews(ref,jobs){

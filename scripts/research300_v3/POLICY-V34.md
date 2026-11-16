@@ -8,7 +8,7 @@
 | 缺省 G=E/[2(1+ν)]；显式 G 与 E/ν 矛盾拒绝 | 同版本 `opensees_shared/model.py:55–65`；YJK `yjk_native_materials.py:225`。E、ν 严格比较；有效 G 不用字符串写法判断。 |
 | custom/rectangular 等截面标签可不同，A/Iy/Iz/J、方向保留；两侧有尺寸仍比较尺寸 | OpenSees `model.py:135–155`。商业适配器实际使用的截面类别和剪切性质保留。有效审计注释沿用 `audit-metadata-v32.cjs` 的内容验证，并覆盖二维及轴力截面；扩展中以 note/purpose/description/label/source 结尾的纯文字说明不计分，数值或未知扩展保留。 |
 | consideration_torsion 缺省 true；design_params 缺省 {}；空 extra 等价于缺省；节点质量 0 等价于缺省 | `structure_protocol/structure_model_v2.py` 的 AnalysisControlV2、NodeV2、各实体 extra；OpenSees `model.py` 初始化节点质量为 0。固定线弹性 OpenSees 路径不读取 consideration_torsion/design_params，故它们不参与比较；商业引擎保留非默认/非空值，其他有效控制仍严格。荷载工况同时声明 kind/type 时，仅 permanent/dead、variable/live 等一致别名可合并，矛盾仍拒绝（固定适配器读取 type）。 |
-| OpenSees rigid_offsets、construction_stage 缺省 false；标准重力 9.80665 / -z 与缺省等价 | `model.py:_control_evidence` 的 legacy-engine-default；原 v3.1 的重力默认规则。其余自动控制不推断。 |
+| OpenSees self_weight、p_delta、rigid_floor、rigid_offsets、construction_stage 缺省 false；标准重力 9.80665 / -z 与缺省等价 | `model.py:_control_evidence` 的 legacy-engine-default；原 v3.1 的重力默认规则。其他未知控制不推断。 |
 | modal_count 可与 parameters.numModes 重复，但必须一致；有效模态数必须等于题目 | 动态入口以执行参数为准，模型 modal_count 不另行控制该调用。其他动态参数及输出由原结果比较器检查。 |
 | 二维/三维在闭合 XZ 域可互换；无作用的楼层表可作分组 | 沿用 `closedPlanarDomain` / `liftPlanar`，保留实际局部轴和所有有效约束；二维细分点的 uy/rx/rz 隐含约束沿用 v3.3 规则，仍禁止新增有效支承或质量；OpenSees 楼层无荷载、质量、楼板约束、施工作用时，删除纯几何分组。is_basement=false、空 extra、零楼面荷载采用 schema 默认；未知楼层属性保留。非平面模型不能改成二维。 |
 | 单位声明的常见别名可不同，数值仍按字段的规范单位比较 | `structure_model_v2.py` 文件头：坐标 m、力 kN、E/G MPa、密度 kg/m³；缺省 SI，并支持 SI、kN-m、N-mm 声明。这里不换算数值；实际执行必须先取得封存原生成功证据。坐标、荷载缩放仍失败。 |

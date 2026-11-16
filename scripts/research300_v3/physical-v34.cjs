@@ -22,7 +22,7 @@ function normalize(original,{engine='OpenSees',analysis='static',parameters={}}=
   if(material.grade==null&&/^(?:C\d+|Q\d+[A-E]?|HRB\d+)$/.test(material.name||''))material.grade=material.name;
  }
  for(const [k,v]of Object.entries({consideration_torsion:true,design_params:{}}))if(c[k]==null)c[k]=v;
- if(open)for(const k of ['rigid_offsets','construction_stage'])if(c[k]==null)c[k]=false;
+ if(open)for(const k of ['self_weight','p_delta','rigid_floor','rigid_offsets','construction_stage'])if(c[k]==null)c[k]=false;
  if(c.gravity_m_s2===9.80665)delete c.gravity_m_s2;
  if(c.gravity_direction==='-z')delete c.gravity_direction;
  if(open&&analysis==='dynamic'&&c.modal_count!=null){

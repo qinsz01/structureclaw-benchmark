@@ -19,6 +19,7 @@ test('G derives from E/nu, properties and both supplied dimensions remain strict
  fail((a,b)=>{a.sections[0].shape={kind:'rectangular',B:400,H:200};b.sections[0].shape={kind:'rectangular',B:200,H:400};});
 });
 test('schema defaults, empty extra, zero mass; active controls stay strict',()=>{
+ pass(a=>{for(const k of ['self_weight','p_delta','rigid_floor','rigid_offsets','construction_stage'])delete a.analysis_control[k];});
  pass(a=>{a.analysis_control.consideration_torsion=true;a.analysis_control.design_params={};a.extra={};a.nodes[0].mass=0;});
  for(const k of ['self_weight','p_delta','rigid_floor','rigid_offsets','construction_stage'])fail(a=>{a.analysis_control[k]=true;});
  fail(a=>{a.analysis_control.design_params={pkpm:{satwe_indices:{30:4}}};},{engine:'PKPM'});
