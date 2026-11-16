@@ -60,13 +60,13 @@ test('old qualification totals cannot qualify modified scorer code',t=>{
  const r=f.run();assert.equal(r.runtimeQualification,'not-run');assert.equal(r.formalComparisonScore,false);
 });
 
-test('authenticated v3.4 policy can qualify; v3.2 with identical current hashes cannot',t=>{
+test('authenticated v3.4.1 policy can qualify; v3.2 with identical current hashes cannot',t=>{
  const f=setup(t);f.readiness.cases[0].status='ready';f.readiness.cases[0].reasonCodes=[];f.readiness.formalExperimentReady=true;
  const names=['audit-metadata-equivalence','unknown-audit-fields','physical-input-strictness','controlled-capture-identity','native-execution-bindings','failure-attribution','verbatim-public-delivery'];
  const qualify=revision=>{f.readiness.runtimeQualification=f.put('policy-'+revision+'.json',{
   kind:'research300-v3-policy-qualification',revision,allPassed:true,manifestSha256:f.readiness.editionManifestSha256,
   inputProtocol:f.options.inputProtocol,positiveTurns:560,positivePassed:560,controls:6591,controlsPassed:6591,evaluationCode:codeBinding(),
   controlFamilies:Object.fromEntries(names.map(name=>[name,{executed:1,failed:0}]))});};
- qualify('v3.4');let r=f.run();assert.equal(r.runtimeQualification,'qualified');assert.equal(r.counts.passed,1);assert.equal(r.formalComparisonScore,true);
+ qualify('v3.4.1');let r=f.run();assert.equal(r.runtimeQualification,'qualified');assert.equal(r.counts.passed,1);assert.equal(r.formalComparisonScore,true);
  qualify('v3.2');r=f.run();assert.equal(r.runtimeQualification,'not-run');assert.equal(r.counts.needs_review,1);assert.equal(r.formalComparisonScore,false);
 });

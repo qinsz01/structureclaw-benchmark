@@ -2,7 +2,9 @@
 
 > 2026-11-11 冻结前验证约束：全部 300 题均只用于评测，catalogue 中的 dev/test 字段作废。候选接入调试、冒烟及验收只用排除同源/相近模型后的旧题或非 benchmark 产品夹具。下文历史开发集叙述只解释过去运行，不再构成运行授权。冻结协议草案见 [freeze-draft-20261111](../../docs/implementation/freeze-draft-20261111.md)。
 
-独立版本为 [research300-v3-v1](../../corpora/research300-v3-v1/catalogue.md)。300题、560轮，STD/MM/INT各100题；每种形态的L1/L2/L3/L4为10/20/40/30，全局为30/60/120/90。旧版题库、默认导出和历史成绩保留。
+当前正式入口为 [research300-v3-v4](../../corpora/research300-v3-v4/catalogue.md) 与评分 **v3.4.1**；使用 `prepare_readiness_v34.py`、`grade_candidate_v34.cjs`，配置模板为 `run-configuration-v341.template.json`。资格、源码绑定、pin 及独立公开条件审计见 [POLICY-V34](POLICY-V34.md)。具体运行的模型、采集器和运行时回执仍须就绪。
+
+历史初版为 [research300-v3-v1](../../corpora/research300-v3-v1/catalogue.md)。300题、560轮，STD/MM/INT各100题；每种形态的L1/L2/L3/L4为10/20/40/30，全局为30/60/120/90。旧版题库、默认导出和历史成绩保留。
 
 2026-11-11 冻结验证约定：全部 300 题仅用于评测，catalogue 中的历史 dev/test 字段作废。候选系统的接入调试、冒烟和验收使用与 v3 来源及几何/拓扑不重叠的旧题或独立探针；下文候选运行示例仅记录历史入口，不用于本次冻结验证。
 

@@ -29,7 +29,7 @@ function grade({edition,controlRoot,indexPath,indexSha256,readinessPath,readines
  }
  const qualificationFamilies=['audit-metadata-equivalence','unknown-audit-fields','physical-input-strictness',
   'controlled-capture-identity','native-execution-bindings','failure-attribution','verbatim-public-delivery'];
- const qualified=qualification?.kind==='research300-v3-policy-qualification'&&qualification?.revision==='v3.4'
+ const qualified=qualification?.kind==='research300-v3-policy-qualification'&&qualification?.revision==='v3.4.1'
   &&qualification?.allPassed===true&&isDeepStrictEqual(qualification?.evaluationCode,binding)
   &&qualification?.manifestSha256===hash&&qualification?.inputProtocol===readiness.inputProtocol
   &&qualification?.positiveTurns===560&&qualification?.positivePassed===560
@@ -69,7 +69,7 @@ function grade({edition,controlRoot,indexPath,indexSha256,readinessPath,readines
  const counts=Object.fromEntries(['passed','candidate_failure','blocked_configuration','ungradable_evidence','needs_review'].map(k=>[k,rows.filter(r=>r.outcome===k).length]));
  const resolved=counts.blocked_configuration+counts.ungradable_evidence+counts.needs_review===0;
  const fullyReady=!provisional&&qualified&&resolved&&readiness.formalExperimentReady===true;
- return {evaluationRevision:'v3.4',formalComparisonScore:fullyReady,
+ return {evaluationRevision:'v3.4.1',formalComparisonScore:fullyReady,
   runtimeQualification:qualified?'qualified':'not-run',provisional,manifestSha256:hash,sutCommit:readiness.sutCommit,
   inputProtocol:readiness.inputProtocol,executionSpecificationSha256:readiness.executionSpecificationSha256,
   readinessSha256,indexSha256,

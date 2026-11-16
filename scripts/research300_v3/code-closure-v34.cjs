@@ -2,8 +2,8 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const ROOT=path.resolve(__dirname,'../..');
 function codeBinding(){
- const pending=['grade_candidate_v34.cjs','grade_codex_corpus_v3v3.cjs','code-closure-v34.cjs','evaluate-v34.cjs','physical-v34.cjs','prepare_readiness_v34.py','audit-metadata-v32.cjs','controlled-evidence-v32.cjs',
-  'prepare_readiness_v32.py','run-configuration-v32.template.json','publish_capture_v32.cjs',
+ const pending=['qualify-v34.cjs','controls-v34.cjs','grade_candidate_v34.cjs','grade_codex_corpus_v3v4.cjs','code-closure-v34.cjs','evaluate-v34.cjs','physical-v34.cjs','prepare_readiness_v34.py','audit-metadata-v32.cjs','controlled-evidence-v32.cjs',
+  'prepare_readiness_v32.py','run-configuration-v341.template.json','run-configuration-v32.template.json','publish_capture_v32.cjs',
   'prepare_native_bundle_v32.py','capture_structureclaw_worker_v32.py','CaptureWorkerLauncher.cs','Build-CaptureLauncher.ps1']
   .map(name=>path.join(__dirname,name)),seen=new Map();
  while(pending.length){

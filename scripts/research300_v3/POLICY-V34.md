@@ -1,4 +1,4 @@
-# 评分 v3.4：按物理内容比对
+# 评分 v3.4.1：按物理内容比对
 
 适用于 **v3-v2 及以后的自然语言题库**；正式跑分选用 `evaluate-v34.cjs`。v3.3 及以前入口、题库、原始答案和原生输入输出保持原样。结果读取、符号、极值、监测对象、证据门槛、数值结果容差均沿用 v3.3；输入坐标 1e-8 m、性质与荷载相对容差 1e-6 保持不变。
 
@@ -17,6 +17,25 @@
 
 验证：`node --test scripts/research300_v3/test_{physical,evaluate}_v34.cjs`；每条规则有等价正例和物理改动反例，包含 E/ν/有效ρ/G、截面及宽高、节点/约束/释放/偏移、荷载/位置/组合、模态数/控制/质量。`check-corpus-v34.cjs EDITION OUTPUT` 对全部 560 轮执行自身、等价改写和固定种子的随机物理改动检查；商业引擎保留实际读取的标签，只有闭合平面模型执行二维/三维改写。
 
-正式程序切换：新增 `regrade-v34.cjs EDITION CAPTURE PIN BASELINE OUTPUT` 用于已封存证据的重评分；保留外部 pin、原始答案哈希、原生回执及 source binding 校验。后续采集/正式入口需将 `grade_candidate_v32.cjs`、`grade_codex_full_v32.cjs` / `grade_codex_corpus_v3v2.cjs` 的评分器引用及代码闭包绑定改指 v3.4，并重新生成新运行的 source binding / pin，不能改写旧绑定。此次只离线重评，不宣称完成新采集路径的运行资格认证。
+正式程序使用 `prepare_readiness_v34.py` 与 `grade_candidate_v34.cjs`，选用 `corpora/research300-v3-v4` 和 `run-configuration-v341.template.json`。新运行的评分闭包由 `code-closure-v34.cjs` 绑定，须以本版 `qualify-v34.cjs` 的真实原生作业和控制检查签发资格，再生成 source binding、readiness pin 和外部 operator pin。资格证书与具体候选运行的配置就绪状态分别核验；模板没有实际模型、采集器和运行时回执时仍会阻塞。旧资格和 pin 不能套用于新闭包。
 
-v3-v3 采集使用 `run_codex_corpus_v3v3.py`，六题及全量封存后使用 `grade_codex_corpus_v3v3.cjs`；新运行的 evaluationCode 由 `code-closure-v34.cjs` 绑定。通用入口为 `prepare_readiness_v34.py` 与 `grade_candidate_v34.cjs`，参数沿用 v3.2；v3.4 运行资格未签发时仍返回 needs_review。旧入口及绑定逐字节保留，不能把 v3.2 资格文件用于 v3.4。
+`regrade-v34.cjs EDITION CAPTURE PIN BASELINE OUTPUT` 仅重评封存证据；保留外部 pin、原始答案哈希、原生回执及 source binding 校验。v3-v3 历史采集使用原运行的 `run_codex_corpus_v3v3.py`、`grade_codex_corpus_v3v3.cjs` 和 source-snapshot。旧入口、共享库、绑定及证据不改写。
+
+2026-11-16 修订 v3.4.1：正式入口选 `corpora/research300-v3-v4`、`prepare_readiness_v34.py`、`grade_candidate_v34.cjs`；新运行必须重新生成 source binding、readiness pin 和外部 operator pin。旧 pin 及原始 source-snapshot 保留。12 题开发复跑使用 `run_codex_corpus_v3v4.py` / `grade_codex_corpus_v3v4.cjs`，固定 48 轮，始终为非正式诊断。
+
+- 静力活动视图支持 `displacement`，组合系数同时作用于 ux/uy/uz/rx/ry/rz；作用节点及位移值仍通过同一物理比较器严格检查。
+- 仅当执行模型省略 `unit_system` 且原杆件后处理因 units/mesh 不可读时，在只读派生视图中补 schema 默认 SI 并调用本版冻结的原生后处理副本。副本来自固定 db3c0b1 的 `backend/dist/engineering/member-response{,-query}.js`，只改模块语法；其他单位声明、原始模型、原生数组和旧评分共用库不变。只从真实保护的位移/杆端力恢复，不用私参合成响应。
+- `qualify-v34.cjs` 对新运行的维护者原生作业执行全库正例及既有 mutation controls；资格签发还需覆盖审计等价、未知字段、物理严格性、采集身份、原生绑定、失败归因和逐字投递的实际契约检查。无模型 key 的步骤可独立执行，不能用旧资格或合成测试回执冒充新证书。
+
+重现最小题面生成：`python -m scripts.research300_v3.revision_v4 --source corpora/research300-v3-v3 --output corpora/research300-v3-v4`。输出必须不存在；只重发 INT-055～066 第3轮的公开两份文本及 manifest。全量重建及两语往返另作审计；原有 catalogue 字节保留。
+
+公开条件选取审计分为两步：先从最终 Markdown、task instruction、CSV 及 PNG 提取并封存对象集合，再读取 private 比较。PNG 只读取像素和可见文字，不重建作者 SVG，也不调用题库荷载转换或编号函数；只使用题面明示的名字和连续编号约定。光学提取依赖 Pillow、NumPy、SciPy 和 Tesseract；全部输出写到题库外的工作目录。
+
+```sh
+python -m scripts.research300_v3.optical_selection_v4 --edition EDITION --output OPTICAL
+python -m scripts.research300_v3.audit_selections_v4 --edition EDITION --optical OPTICAL --public-output SPATIAL_PARSE --comparison-output SPATIAL_RESULT
+python -m scripts.research300_v3.audit_explicit_v4 --edition EDITION --optical OPTICAL --public-output EXPLICIT_PARSE --comparison-output EXPLICIT_RESULT
+python -m scripts.research300_v3.audit_selection_coverage_v4 --edition EDITION --public-parses SPATIAL_PARSE EXPLICIT_PARSE --output COVERAGE
+```
+
+第一项覆盖屋面/条带端点/最近/最高/两侧传力/边跨中跨/悬挑，第二项覆盖层轴、坐标范围、角边中柱、点荷载、支座、斜杆端点、排除、删除、释放及参与质量对象；覆盖清单扫描当前语法中的条件指令，遇到未解析指令报错。它不是任意自然语言理解器，也不替代全部模型属性的字面往返。比较前的公开解析文件包含所有原句、对象及输入哈希；存在覆盖清单语法以外的新措辞时必须扩展规则和负例。

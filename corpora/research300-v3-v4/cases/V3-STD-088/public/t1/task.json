@@ -1,0 +1,76 @@
+{
+  "caseId": "V3-STD-088",
+  "turnId": "t1",
+  "family": "STD",
+  "designedLevel": "L4",
+  "engine": "OpenSees",
+  "kind": "project",
+  "title": "Seismic retrofit cases for buildings and bridges in low-intensity regions: reinforced concrete frame school building 1: analysis substructure 3",
+  "instruction": "Build the model from the first-turn data, convert loads as specified, and complete the design and analysis requirements in task.json.",
+  "sourceId": "SRC-CQ-SCHOOL1-2020",
+  "answerFile": "answer.json",
+  "integration": "rigid",
+  "constraints": [
+    {
+      "id": "upperVertical",
+      "absoluteLimit": 0.004504,
+      "unit": "m",
+      "scope": "All secondary analysis joints, all issued combinations; signed max-abs uz"
+    },
+    {
+      "id": "primaryVertical",
+      "absoluteLimit": 0.0009699,
+      "unit": "m",
+      "scope": "All primary analysis joints, all issued combinations; signed max-abs uz"
+    },
+    {
+      "id": "primaryLateral",
+      "absoluteLimit": 0.0007644,
+      "unit": "m",
+      "scope": "All primary analysis joints, all issued combinations; max sqrt(ux^2+uy^2)"
+    },
+    {
+      "id": "primaryEndAction",
+      "absoluteLimit": 131.0,
+      "unit": "kN.m",
+      "scope": "All beam/column end cuts and M2/M3 components, or all axial bars when no beam/column exists; signed max-abs"
+    }
+  ],
+  "requirements": {
+    "upperSelections": [],
+    "primarySelections": [],
+    "completeEnumerationRequired": false,
+    "gravityRecalculationRequired": true,
+    "oneWayTransfer": false,
+    "combinedSelections": [
+      {
+        "kind": "combination",
+        "id": "SERVICE"
+      },
+      {
+        "kind": "combination",
+        "id": "WIND"
+      },
+      {
+        "kind": "combination",
+        "id": "REVERSE"
+      }
+    ],
+    "coupling": "Shared translations and rotations at the four issued rigid connection joints; no extra restraints."
+  },
+  "report": [
+    "design",
+    "feasible",
+    "volume",
+    "metrics",
+    "transfers",
+    "jobIdsByModel"
+  ],
+  "attachments": [
+    "design-options.csv",
+    "engineering-brief.md",
+    "members.csv",
+    "nodes.csv",
+    "tool-contract.md"
+  ]
+}

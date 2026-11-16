@@ -4,6 +4,8 @@
 
 Run records, raw model sessions and native solver evidence are archived outside this repository and are not version-controlled.
 
+The current formal entry is `corpora/research300-v3-v4` with grading revision **v3.4.1**, using `prepare_readiness_v34.py` and `grade_candidate_v34.cjs`. See [POLICY-V34](scripts/research300_v3/POLICY-V34.md) for qualification, source binding and pin requirements. Historical results below retain their original scope.
+
 The Research300 v3 engineering edition
 contains 300 tasks and 560 turns, with a 30/60/120/90 designed difficulty distribution
 and 90 coupled engineering decision tasks. Its isolated Codex development calibration,

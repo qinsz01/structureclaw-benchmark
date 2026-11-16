@@ -346,4 +346,11 @@ def equipment_target(model,x):
     if len(tied)>1:
         if len({n['z'] for n in tied})>1:rules.append('先取 Z 最高');tied=[n for n in tied if n['z']==max(p['z'] for p in tied)]
         if len(tied)>1 and len({abs(n['y']) for n in tied})>1:rules.append(('再' if rules else '')+'取 |Y| 最小')
-    return f'屋面距 X = {number(x)} m 最近的节点'+('（距离相同时'+'、'.join(rules)+'的节点）' if rules else '')
+    # Name the narrower set when the public roof definition includes closer isolated points.
+    roofs={}
+    for n in model['nodes']:
+        key=(n['x'],n['y'])
+        if key not in roofs or n['z']>roofs[key]['z']:roofs[key]=n
+    narrower=min(abs(n['x']-x) for n in roofs.values())<nearest
+    scope='屋面条带端点中距' if narrower else '屋面距'
+    return f'{scope} X = {number(x)} m 最近的节点'+('（距离相同时'+'、'.join(rules)+'的节点）' if rules else '')

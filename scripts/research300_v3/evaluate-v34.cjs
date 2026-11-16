@@ -33,6 +33,14 @@ function evidenceViews(jobs){return jobs.map(job=>{
  if(!result)return {...job,state:{...job.state,model}};
  const results={};for(const [key,record]of Object.entries(result.results||{})){
   let data=record.data;
+  // Repair only the omitted schema default in a disposable postprocessing view.
+  // Raw solver output, protected model and declared non-SI behavior stay intact.
+  if(!Object.hasOwn(model,'unit_system')&&job.engine==='OpenSees'
+   &&data.memberResponses?.some(r=>r.state==='unavailable'&&['units','mesh'].includes(r.reason))){
+   const selection=record.selection||{kind:key.slice(0,key.indexOf(':')),id:key.slice(key.indexOf(':')+1)};
+   const factors=selection.kind==='case'?{[selection.id]:1}:model.load_combinations?.find(c=>c.id===selection.id)?.factors;
+   data={...data,memberResponses:require('./native-recovery-v34/member-response-query.cjs').recoverAnalysisMembers({...model,unit_system:'SI'},data,'OpenSees',factors)};
+  }
   const affected=model.elements.some(e=>explicitZeroOffsets(e)&&data.memberResponses?.some(r=>r.id===e.id&&r.state==='interpolated'&&r.reason==='consistency'));
   if(affected&&!data.memberStations){
    assert(data.meta?.forceConvention==='element-end-resisting-actions','Explicit native end-action convention required');
@@ -71,8 +79,8 @@ function activeView(model,selection){
   assert(finite(factor),'Invalid combination factor');const c=m.load_cases.find(c=>c.id===id);assert(c,'Missing selected load case');
   if(!factor)continue;
   for(const load of c.loads){
-   assert(['nodal','distributed'].includes(load.type),'High-level tasks require the issued nodal/distributed mechanical loads');
-   const row=clone(load);for(const k of ['fx','fy','fz','mx','my','mz','wx','wy','wz','wx_start','wx_end','wy_start','wy_end','wz_start','wz_end'])if(row[k]!==undefined)row[k]*=factor;
+   assert(['nodal','distributed','displacement'].includes(load.type),'Issued nodal, distributed or support-displacement mechanical loads required');
+   const row=clone(load);for(const k of ['fx','fy','fz','mx','my','mz','wx','wy','wz','wx_start','wx_end','wy_start','wy_end','wz_start','wz_end','ux','uy','uz','rx','ry','rz'])if(row[k]!==undefined)row[k]*=factor;
    row.id='active-'+loads.length;loads.push(row);
   }
  }

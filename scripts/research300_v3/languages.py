@@ -848,6 +848,7 @@ PAIRS+="""
 将 {0} 工况中的外加荷载乘以 {1}\tMultiply the applied loads in case {0} by {1}
 将矩形截面 {0} 的高度乘以 {1}，宽度不变，按新尺寸重算截面性质\tMultiply the depth of rectangular section {0} by {1}, retain its width, and recalculate its properties from the new dimensions
 将矩形截面 {0} 的宽度乘以 {1}，高度不变，按新尺寸重算截面性质\tMultiply the width of rectangular section {0} by {1}, retain its depth, and recalculate its properties from the new dimensions
+屋面条带端点中距 X = {0} m 最近的节点\tthe node nearest X = {0} m among the roof-strip endpoints
 屋面距 X = {0} m 最近的节点\tthe roof node nearest X = {0} m
 屋面距 X = {0} m 最近的节点（距离相同时取 |Y| 最小的节点）\tthe roof node nearest X = {0} m (break ties by smallest |Y|)
 屋面距 X = {0} m 最近的节点（距离相同时先取 Z 最高的节点）\tthe roof node nearest X = {0} m (break ties by greatest Z)

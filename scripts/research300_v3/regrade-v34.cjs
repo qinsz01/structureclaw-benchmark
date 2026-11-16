@@ -56,7 +56,7 @@ function regrade({edition,work,pinPath,baselinePath,output}){
  }
  assert.equal(rows.length,560);
  const counts=Object.fromEntries(['passed','candidate_failure','blocked_configuration','ungradable_evidence','needs_review'].map(k=>[k,rows.filter(r=>r.outcome===k).length]));
- const result={formalComparisonScore:false,runtimeQualification:'not-qualified',sourceCode:Object.fromEntries(['evaluate-v34.cjs','physical-v34.cjs','regrade-v34.cjs'].map(name=>[name,sha(fs.readFileSync(path.join(__dirname,name)))])),evaluationRevision:'v3.4',candidateInvocations:0,nativeSolverInvocations:0,numericalTolerancesChanged:false,
+ const result={formalComparisonScore:false,runtimeQualification:'not-qualified',sourceCode:Object.fromEntries(['evaluate-v34.cjs','physical-v34.cjs','regrade-v34.cjs'].map(name=>[name,sha(fs.readFileSync(path.join(__dirname,name)))])),evaluationRevision:'v3.4.1',candidateInvocations:0,nativeSolverInvocations:0,numericalTolerancesChanged:false,
   operatorPinSha256:sha(pinBytes),indexSha256:pin.index.sha256,baselineSha256:sha(fs.readFileSync(baselinePath)),counts,rows};
  fs.writeFileSync(path.join(output,'diagnostic-v34.json'),JSON.stringify(result,null,2)+'\n');return result;
 }
