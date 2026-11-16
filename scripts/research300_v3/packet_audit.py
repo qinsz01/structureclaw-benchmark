@@ -373,8 +373,17 @@ def parameters_check(ref,text,folder):
     assert parameter_notes(params).strip() in text,'Unspecified analysis parameters'
 
 
-def audit_packets(source,edition,output):
+def audit_packets(source,edition,output,model_sink=None):
     source,edition,output=map(Path,[source,edition,output]);output.mkdir(parents=True,exist_ok=True);manifest=read(edition/'manifest.json');records=[];counts=Counter();proof={}
+    def emit(case,turn,label,actual,expected,ref):
+        if model_sink:model_sink(case,turn,label,actual,expected,ref)
+    def emit_project(case,turn,ref,truth,actual,rebuilt):
+        if not model_sink:return
+        from .mechanics import selected_models,combine_rigid
+        public_ref={'integration':ref['integration'],'primaryTemplate':rebuilt['primary'],'upperTemplate':rebuilt['upper']}
+        if ref['integration']=='rigid':public_ref['combinedTemplate']=combine_rigid(rebuilt['primary'],rebuilt['upper'],interface)[0]
+        expected=selected_models(ref,truth)
+        for role,model in selected_models(public_ref,actual).items():emit(case,turn,truth['id']+'/'+role,model,expected[role],ref)
     for row in manifest['files']:assert hashlib.sha256((edition/row['path']).read_bytes()).hexdigest()==row['sha256'],row['path']
     for case in manifest['cases']:
         record={'caseId':case['id'],'passed':False};records.append(record)
@@ -432,6 +441,7 @@ def audit_packets(source,edition,output):
                         clean=lambda ls:sorted([{k:v for k,v in l.items() if k!='id' and not (k in ['fx','fy','fz','mx','my','mz','wx','wy','wz'] and v==0)} for l in ls],key=lambda l:json.dumps(l,sort_keys=True))
                         compare(clean(a['loads']),clean(b['loads']),'Expanded grouped loads')
                     rebuilt['structure']['load_cases']=grouped
+                    emit(case,first,'structure',rebuilt['structure'],ref['model'],ref)
                     record['literalFields']['structure']=field_values(rebuilt['structure'])
                     counts['loadStates']+=1
                 else:
@@ -446,9 +456,11 @@ def audit_packets(source,edition,output):
                                 current['liveRevision']=dict(zip(['splitX','westEastPressureRatio','totalLiveKN'],map(float,match.groups())))
                                 exact=live_total(rules,rebuilt['structure'],False);compare(current['liveRevision']['totalLiveKN'],exact);current['liveRevision']['totalLiveKN']=exact
                             actual=load_model(rebuilt['structure'],current);compare(actual['load_cases'],scenario['model']['load_cases']);counts['loadStates']+=1
+                            emit(case,first,scenario['id'],actual,scenario['model'],ref)
                     elif ref['kind'] in ['modal','transient']:
                         fraction=float(re.search(r'质量由 D \+ (.*?)×Q',public_text)[1]);actual,_=mass_model(rebuilt['structure'],rules,fraction);compare(actual['load_cases'],ref['model']['load_cases'])
                         for a,b in zip(actual['nodes'],ref['model']['nodes']):compare(a.get('mass',0),b.get('mass',0))
+                        emit(case,first,'structure',actual,ref['model'],ref)
                         counts['massStates']+=1
                     else:
                         interface=[{'upperSupport':a,'primaryJoint':b} for a,b in re.findall(r'(S[0-3]) 对应 ([A-Za-z0-9_-]+)',public_text)]
@@ -467,6 +479,7 @@ def audit_packets(source,edition,output):
                                             bb=next(x for x in b[key] if x['id']==aa['id']);compare(aa['shape'],bb['shape']);compare(aa['properties'],bb['properties'])
                                     else:compare(a[key],b[key],case['id']+'/'+truth['id']+'/'+key)
                             counts['designLoadStates']+=1
+                            emit_project(case,first,ref,truth,a,rebuilt)
                 previous=ref;state=rebuilt.get('structure');history={'t1':deepcopy(state)};prior_rules=rules if not low else None
                 parameters_check(ref,public_text,edition/first['public'])
                 for turn in case['turns']:
@@ -494,6 +507,7 @@ def audit_packets(source,edition,output):
                         from .literal_inputs import apply_revision
                         state=apply_revision(state,internal_names(task['instruction'],state),history)
                         physical_model(state,current['model'],case['id']+'/'+turn['id'])
+                        emit(case,turn,'structure',state,current['model'],current)
                         history[turn['id']]=deepcopy(state)
                         record.setdefault('revisionLiteralFields',{})[turn['id']]=field_values(state)
                     else:
@@ -506,15 +520,18 @@ def audit_packets(source,edition,output):
                         if current['kind']=='analysis':
                             from .analyses import load_model
                             got=load_model(rebuilt['structure'],current_rules);physical_model(got,current['scenarios'][0]['model'],case['id']+'/'+turn['id'])
+                            emit(case,turn,current['scenarios'][0]['id'],got,current['scenarios'][0]['model'],current)
                         elif current['kind'] in ['modal','transient']:
                             from .analyses import mass_model
                             got,_=mass_model(rebuilt['structure'],current_rules,current['massRule']['fractionQ']);physical_model(got,current['model'],case['id']+'/'+turn['id'])
+                            emit(case,turn,'structure',got,current['model'],current)
                         else:
                             for truth in current['truths']:
                                 a=calc(rebuilt['primary'],rebuilt['upper'],interface,current_rules,truth['choice']);b=calc(expected_models['primary'],expected_models['upper'],current['interface'],new,truth['choice'])
                                 for key in ['primaryLoadCases','upperLoadCases','combinedLoadCases']:
                                     if key in a:compare(a[key],b[key],case['id']+'/'+turn['id']+'/'+truth['id']+'/'+key)
                                 counts['designLoadStates']+=1
+                                emit_project(case,turn,current,truth,a,rebuilt)
                         prior_rules=current_rules
                     compare(current.get('parameters'),previous.get('parameters'),'Unchanged analysis parameters')
 

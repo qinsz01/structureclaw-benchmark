@@ -302,6 +302,8 @@ def revision(folder,case,ref,source,previous):
 
 
 def public_wording(text):
+    # A list of identifiers shares its noun in both language renderings.
+    text=re.sub(r'构件 ([A-Za-z0-9_-]+)(?:\s*[及、]构件 [A-Za-z0-9_-]+)+',lambda m:'构件 '+'、'.join(re.findall(r'构件 ([A-Za-z0-9_-]+)',m[0])),text)
     aliases={'C_edge':'边柱','C_corner':'角柱','C_CORNER':'角柱','C_EDGE':'边柱','C_INTERIOR':'中柱','BRACE-STEEL':'斜杆钢材','overhang':'悬挑','OUTER':'边跨','MIDDLE':'中跨','WEST':'西区','EAST':'东区','equipmentAction':'设备水平力','self_weight':'自动自重','sqrt':'√'}
     for a,b in aliases.items():text=text.replace(a,b)
     text=re.sub(r'(?<=[\u3400-\u9fff])(?=[A-Za-z0-9])',' ',text)

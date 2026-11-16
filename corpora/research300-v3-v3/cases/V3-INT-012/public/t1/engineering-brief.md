@@ -46,7 +46,7 @@ At all base nodes, restrain ux, uy, uz, rx, ry, rz (fixed support; no degrees of
 
 Load case D is a dead-load case.
 
-Apply the following global uniform line load to (all beams at Level 1): wz = -8 kN/m. Apply the following global uniform line load to (all beams at Level 2): wz = -6 kN/m.
+Apply a uniform line load wz = -8 kN/m in global coordinates to all beams at Level 1. Apply a uniform line load wz = -6 kN/m in global coordinates to all beams at Level 2.
 
 ## Analysis
 

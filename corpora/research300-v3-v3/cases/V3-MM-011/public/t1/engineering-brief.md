@@ -30,7 +30,7 @@ The drawing symbol denotes a fixed support (Restrain ux, uy, uz, rx, ry, rz; lea
 
 Load case D is a dead-load case.
 
-Apply the following global uniform line load to (all beams): wz = -8 kN/m. Apply the following global uniform line load to (beams within X = 0–4 m, Z = 7.2 m): wz = -4 kN/m.
+Apply a uniform line load wz = -8 kN/m in global coordinates to all beams. Apply a uniform line load wz = -4 kN/m in global coordinates to beams within X = 0–4 m, Z = 7.2 m.
 
 ## Analysis
 

@@ -31,6 +31,8 @@ ENGLISH_PROSE={
     'duplicated_direction':r'rising toward the upper (?:right|left) rising',
 }
 SHARED_PROSE={
+    'awkward_load_target':r'\b(?:load|loads) to [（(]|(?:线荷载|集中荷载)(?:施加于|作用于)[（(]',
+    'repeated_target_noun':r'\b(member|node)s? [A-Za-z0-9_-]+(?:,? and |[,;] )\1s?\b|(构件|节点) [A-Za-z0-9_-]+\s*[、及]\s*\2 ',
     'zero_force_component':r'\b[FwM][xyz] = -?0(?:\.0+)? (?:kN|kN/m)',
     'unit_before_value':r'(?:E|G|ρ)[（(](?:MPa|kg/m³)[）)] =',
     'clip_zone':r'分区在 X 方向截断|Clip load zones',

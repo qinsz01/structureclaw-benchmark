@@ -42,7 +42,7 @@ At all base nodes, restrain ux, uy, uz, rx, ry, rz (fixed support; no degrees of
 
 Load case D is a dead-load case.
 
-Apply the following global uniform line load to (the Level 1 X-direction beams): wz = -30 kN/m. Apply the following global uniform line load to (the Level 2 X-direction beams): wz = -25 kN/m.
+Apply a uniform line load wz = -30 kN/m in global coordinates to the Level 1 X-direction beams. Apply a uniform line load wz = -25 kN/m in global coordinates to the Level 2 X-direction beams.
 
 ## Analysis
 

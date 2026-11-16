@@ -41,6 +41,15 @@ function normalize(original,{engine='OpenSees',analysis='static',parameters={}}=
   if(open&&c.self_weight===false&&(analysis==='static'||c.mass_source==='nodal'))delete material.rho;
  }
  for(const section of m.sections||[]){
+  if(engine==='PKPM'&&section.type==='__pkpm_numeric__')throw Error('Reserved comparison section type');
+  // db3c0b1 native_model_contract.pkpm_numeric_section_properties: these two
+  // shapeless numeric-section names enter the very same compiler path.
+  if(engine==='PKPM'&&['custom','general'].includes(String(section.type).toLowerCase())
+    &&!Object.keys(section.shape||{}).length
+    &&['A','Iy','Iz','J'].every(k=>finite(section.properties?.[k])&&section.properties[k]>0)
+    &&!section.standard_steel_name&&['width','height','thickness','diameter','I','Iyy','Izz'].every(k=>section[k]==null)
+    &&!Object.keys(section.extra||{}).length
+    &&Object.keys(section.properties).every(k=>['A','Iy','Iz','J','Asy','Asz'].includes(k)))section.type='__pkpm_numeric__';
   if(open&&['A','Iy','Iz','J'].every(k=>finite(section.properties?.[k])))section.type='custom';
   if(section.shape){delete section.shape.description;if(open)section.shape.kind='custom';}
  }

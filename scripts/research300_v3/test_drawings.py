@@ -50,6 +50,8 @@ class Drawings(unittest.TestCase):
                 geometry_pages(m,folder,'EXAMPLE');self.assertFalse(list(folder.glob('*.svg')))
                 geometry_pages(m,folder,'EXAMPLE',audit=True);(folder/'engineering-brief.md').write_text(model_notes(m))
                 got=specifications(folder,m['coordinate_system']['dimension']=='3d')
+                self.assertTrue(all(s['type']=='rectangular' for s in got['sections']))
+                self.assertTrue(all(v['type']=='steel' for v in got['materials']))
                 self.assertEqual({n['id'] for n in m['nodes']},{n['id'] for n in got['nodes']})
                 expected={e['id']:e['nodes'] for e in m['elements']};self.assertEqual(expected,{e['id']:e['nodes'] for e in got['elements']})
                 expected={n['id']:n['restraints'] for n in m['nodes']};self.assertEqual(expected,{n['id']:n['restraints'] for n in got['nodes']})

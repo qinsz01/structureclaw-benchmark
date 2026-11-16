@@ -24,9 +24,10 @@ def load_sentences(text,english=False):
     assert not glued,('Unit joined to a letter',glued)
     if english:
         for p in re.split(r'\n\n|(?<=\.) (?=Apply )',text):
-            if re.match(r'Apply (?:uniform line loads|the following .*?(?:load|loads)|identical .*?point loads)',p):
+            if re.match(r'Apply (?:a uniform line load|uniform line loads|the following .*?(?:load|loads)|identical .*?point loads)',p):
                 assert re.search(r'\b(?:global|local)\b',p),('Missing coordinate frame',p)
-                parts=p.split('as follows: ',1)[1].split('; ') if 'as follows: ' in p else [p]
+                natural=re.fullmatch(r'Apply a uniform line load (.*?) in (?:global|local) coordinates to (.+?)\.?',p.strip())
+                parts=[natural[2]+': '+natural[1]] if natural else p.split('as follows: ',1)[1].split('; ') if 'as follows: ' in p else [p]
                 for part in parts:
                     target,values=part.rsplit(': ',1)
                     assert target.strip() and not re.search(r'\b[FMw][xyz] = |kN',target),('Damaged target',part)

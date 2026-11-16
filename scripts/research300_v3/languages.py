@@ -263,7 +263,7 @@ def derive(text):
             target,values=entry.split('：',1)
             children += [derive(target),derive(values)]
             zh.append(('{'+str(2*i+1)+'}：{'+str(2*i+2)+'}'))
-            en.append('Apply the following {0} uniform line load to ({'+str(2*i+1)+'}): {'+str(2*i+2)+'}')
+            en.append('Apply a uniform line load {'+str(2*i+2)+'} in {0} coordinates to {'+str(2*i+1)+'}')
         return Phrase(zh[0]+'；'.join(zh[1:]),'. '.join(en),children)
     for pattern,result,template in rules():
         match=pattern.fullmatch(text)
@@ -290,7 +290,7 @@ def derive(text):
         if any(word in v for v in values for word in ['采用材料','记为']):continue
         try:
             children=[derive(match['v'+str(i)]) for i in range(len(values))]
-            if template in ['第 {0} 跨跨中','{0} 层为 {1} kN/m²'] and '、' in values[0]:
+            if template in ['第 {0} 跨跨中','{0} 层为 {1} kN/m²','构件 {0}'] and '、' in values[0]:
                 items=values[0].split('、');slots=['{'+str(i)+'}' for i in range(len(items))]
                 children[0]=Phrase('、'.join(slots),', '.join(slots[:-1])+(' and ' if len(slots)==2 else ', and ')+slots[-1],[derive(v) for v in items])
             if template.startswith('{0} 工况楼面面荷载：') and '，' in values[1]:

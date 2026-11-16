@@ -28,7 +28,7 @@ Beam-column connections are rigid unless releases are specified.
 
 Load case D is a dead-load case.
 
-Apply the following global uniform line load to (all beams at Level 1): wz = -10 kN/m. Apply the following global uniform line load to (beams within X = 0–6 m, Y = 0–5 m, Z = 7.2 m): wz = -8 kN/m. Apply the following global uniform line load to (beams within X = 6–12 m, Y = 5–10 m, Z = 7.2 m): wz = -6 kN/m.
+Apply a uniform line load wz = -10 kN/m in global coordinates to all beams at Level 1. Apply a uniform line load wz = -8 kN/m in global coordinates to beams within X = 0–6 m, Y = 0–5 m, Z = 7.2 m. Apply a uniform line load wz = -6 kN/m in global coordinates to beams within X = 6–12 m, Y = 5–10 m, Z = 7.2 m.
 
 ## Analysis
 

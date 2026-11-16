@@ -32,7 +32,7 @@ The drawing symbol denotes a fixed support (Restrain ux, uy, uz, rx, ry, rz; lea
 
 Load case D is a dead-load case.
 
-Apply the following global uniform line load to (the Level 1 X-direction beams and the Level 2 X-direction beams): wz = -30 kN/m. Apply the following global uniform line load to (the Level 3 X-direction beams): wz = -15 kN/m.
+Apply a uniform line load wz = -30 kN/m in global coordinates to the Level 1 X-direction beams and the Level 2 X-direction beams. Apply a uniform line load wz = -15 kN/m in global coordinates to the Level 3 X-direction beams.
 
 In case D, the floor area loads are 12 kN/m² on Levels 1 and 2 and 6 kN/m² on Level 3, acting in global -Z on X-direction beams only; take the tributary width as the sum of half the adjacent retained Y-span widths.
 

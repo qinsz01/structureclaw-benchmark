@@ -26,7 +26,7 @@ Beam-column connections are rigid unless releases are specified.
 
 Load case D is a dead-load case.
 
-Apply the following global uniform line load to (member x0-0-1 and member x0-2-1 and member x0-0-2 and member x0-2-2 and member x0-0-3 and member x0-2-3): wz = -25 kN/m. Apply the following global uniform line load to (inner X-direction beams): wz = -50 kN/m.
+Apply a uniform line load wz = -25 kN/m in global coordinates to members x0-0-1, x0-2-1, x0-0-2, x0-2-2, x0-0-3, and x0-2-3. Apply a uniform line load wz = -50 kN/m in global coordinates to inner X-direction beams.
 
 Apply identical global point loads at nodes tip-0, tip-2: Fz = -5 kN.
 

@@ -17,11 +17,28 @@ class PilotRegressions(unittest.TestCase):
     def test_ranges_cannot_swallow_load_clauses(self):
         text='全局坐标系下的均布线荷载：全部梁：wz = -8 kN/m；X = 0~4 m、Z = 7.2 m 范围内的梁：wz = -4 kN/m。'
         actual=english(text)
-        self.assertIn('to (all beams): wz = -8 kN/m. Apply the following global uniform line load to (beams within X = 0–4 m, Z = 7.2 m): wz = -4 kN/m',actual)
+        self.assertIn('Apply a uniform line load wz = -8 kN/m in global coordinates to all beams. Apply a uniform line load wz = -4 kN/m in global coordinates to beams within X = 0–4 m, Z = 7.2 m',actual)
         self.assertEqual(derive(text).recover(actual),text)
         self.assertTrue(load_sentences(actual,True))
-        for broken in [actual.replace('kN/m.','kN/ms.'),actual.replace('wz = -4','value -4'),actual.replace('global','unknown')]:
+        for broken in [actual.replace('kN/m','kN/ms'),actual.replace('wz = -4','value -4'),actual.replace('global','unknown')]:
             with self.assertRaises(AssertionError):load_sentences(broken,True)
+
+    def test_identifier_lists_share_the_noun_and_recover(self):
+        from .packets import public_wording
+        from .language_audit import SHARED_PROSE
+        import re
+        text=public_wording('全局坐标系下的均布线荷载：构件 x0-0-1及构件 x0-2-1及构件 x0-2-3：wz = -25 kN/m。')
+        actual=english(text)
+        self.assertIn('to members x0-0-1, x0-2-1, and x0-2-3.',actual)
+        self.assertEqual(derive(text).recover(actual),text)
+        for bad in ['Apply a uniform line load to (all beams)', '线荷载作用于（全部梁）', 'member a and member b', 'members a and member b', '构件 a 及构件 b']:
+            self.assertTrue(any(re.search(p,bad) for p in SHARED_PROSE.values()),bad)
+        for good in [actual,text]:
+            for key in ['awkward_load_target','repeated_target_noun']:self.assertNotRegex(good,SHARED_PROSE[key])
+        from .drawing_reader import member_selector
+        model=factory.build_model('space_frame',0);ids=[e['id'] for e in model['elements'][:3]]
+        self.assertEqual(member_selector(model)('构件 '+'、'.join(ids)),set(ids))
+        self.assertEqual(public_wording('除构件 a、构件 b 外的梁'),'除构件 a、b 外的梁')
 
     def test_load_parser_rejects_missing_direction_and_glued_units(self):
         prefix='工况 D 为恒载工况。\n\n在构件 M001上作用全局坐标系下的均布线荷载：'

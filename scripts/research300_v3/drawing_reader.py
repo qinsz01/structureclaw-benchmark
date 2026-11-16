@@ -222,6 +222,8 @@ def member_selector(model):
         model={'nodes':list(nodes.values()),'elements':list(elements.values())}
         matches={e['id'] for e in elements.values() if re.sub(r'(?<=[\u3400-\u9fff])(?=[A-Za-z0-9])|(?<=[A-Za-z0-9])(?=[\u3400-\u9fff])',' ',member_location(e,nodes,model))==description}
         if matches:return matches
+        identifiers=re.fullmatch(r'构件 ([A-Za-z0-9_-]+(?:、[A-Za-z0-9_-]+)*)',description)
+        if identifiers:return set(identifiers[1].split('、'))
         match=re.fullmatch(r'除(.*?)以外的(.*)',description) or re.fullmatch(r'除(.*?) ?外的(.*)',description)
         if match:return select(match[2])-select(match[1])
         if '及' in description:return set().union(*(select(p) for p in description.split('及')))
@@ -304,6 +306,10 @@ def specifications(folder,spatial,text_folder=None,drawing=None):
     materials=[]
     for mid,body in re.findall(r'材料 (\S+) 为([^\n]+)',text):
         m={'id':mid}
+        if '钢材' in body:m['type']='steel'
+        elif '混凝土' in body:m['type']='concrete'
+        grade=re.search(r'\b(?:Q\d+[A-E]?|C\d+|HRB\d+)\b',body)
+        if grade:m['name']=grade[0]
         for key,label in [('E','E'),('G','G'),('nu','ν'),('rho','ρ')]:
             match=re.search(re.escape(label)+r' = ([+\-0-9.eE]+(?: / [0-9]+)?)',body)
             if match:m[key]=scalar(match[1])
@@ -323,6 +329,7 @@ def specifications(folder,spatial,text_folder=None,drawing=None):
             if factor:
                 for key in ['Iy','Iz']:calculated[key]*=float(factor[1])
             s['properties']=calculated
+        s['type']='rectangular' if shape and not factor else 'custom'
         sections.append(s)
     vectors={}
     if spatial:

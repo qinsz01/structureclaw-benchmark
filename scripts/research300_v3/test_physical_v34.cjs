@@ -7,6 +7,18 @@ function model(){const m=structuredClone(example().ref.model);for(const s of m.s
 function pair(change,options={}){const b=model(),a=structuredClone(b);change(a,b);return physical(a,b,options);}
 const pass=(change,options)=>assert.equal(pair(change,options).pass,true,JSON.stringify(pair(change,options).failures));
 const fail=(change,options)=>assert.equal(pair(change,options).pass,false);
+test('PKPM general/custom numeric-section aliases preserve properties and geometry boundaries',()=>{
+ const b=model();for(const s of b.sections){s.type='general';delete s.shape;}
+ const a=structuredClone(b);for(const s of a.sections)s.type='custom';
+ const compare=x=>physical(x,b,{engine:'PKPM'}).pass;
+ assert.equal(compare(a),true);
+ for(const key of ['A','Iy','Iz','J']){const wrong=structuredClone(a);wrong.sections[0].properties[key]*=1.01;assert.equal(compare(wrong),false);}
+ const shear=structuredClone(a);shear.sections[0].properties.Asy=.1;assert.equal(compare(shear),false);
+ const shape=structuredClone(a);shape.sections[0].shape={kind:'rectangular',B:200,H:400};assert.equal(compare(shape),false);
+ const unknown=structuredClone(a);unknown.sections[0].type='unknown-numeric';assert.equal(compare(unknown),false);
+ unknown.sections[0].type='__pkpm_numeric__';assert.equal(compare(unknown),false);
+ pass(x=>{for(const s of x.sections)s.type='__pkpm_numeric__';});
+});
 test('labels are immaterial; E/nu and explicit inconsistent G are physical',()=>{
  pass(a=>{for(const r of [...a.materials,...a.sections]){r.name='different';r.purpose='other';delete r.type;}});
  for(const k of ['E','nu'])fail(a=>{a.materials[0][k]*=1.1;});
