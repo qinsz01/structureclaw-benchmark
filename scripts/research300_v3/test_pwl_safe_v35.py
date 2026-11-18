@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
-from .run_pwl_safe_v35 import isolated, authorize
+from .run_pwl_safe_v35 import isolated, authorize, guarded_probe, DISPATCHES
 from .continue_codex_unissued_v35 import digest
 
 
@@ -27,6 +27,23 @@ class SafeTests(unittest.TestCase):
             self.assertEqual(len(set(paths)),8)
             self.assertTrue(all(Path(x).parent==Path(directory) for x in paths))
             self.assertEqual(os.environ['TMPDIR'],directory)
+
+    def test_probe_timeout_pauses_before_any_retry(self):
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, TMPDIR=directory):
+            root=Path(directory)/'capture';output=root/'runs/C/t1/isolation.json';output.parent.mkdir(parents=True)
+            events=[]
+            class Controller:
+                def pause(self,*args):events.append('pause')
+                def wait(self):events.append('operator-resume')
+            DISPATCHES[str(root.resolve())]=Controller()
+            def probe(*args):
+                events.append('probe')
+                return subprocess.run(['nonmodel-probe'])
+            with patch('subprocess.run',side_effect=[subprocess.TimeoutExpired(['nonmodel-probe'],30),'passed']):
+                self.assertEqual(guarded_probe(probe)(None,output),'passed')
+            self.assertEqual(events,['probe','pause','operator-resume','probe'])
+            self.assertEqual(json.loads((output.parent/'isolation-timeout-1.json').read_bytes())['modelCalls'],0)
+            DISPATCHES.pop(str(root.resolve()))
 
     def test_authorize_only_sealed_unissued_whole_case(self):
         with tempfile.TemporaryDirectory() as directory:

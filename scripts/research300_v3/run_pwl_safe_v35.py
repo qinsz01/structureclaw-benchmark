@@ -70,6 +70,35 @@ def isolated(function, method):
     return call
 
 
+DISPATCHES = {}
+
+
+def tracked_dispatch(base_dispatch):
+    class Tracked(base_dispatch):
+        def __init__(self, work, *args, **kwargs):
+            super().__init__(work, *args, **kwargs)
+            DISPATCHES[str(Path(work).resolve())] = self
+    return Tracked
+
+
+def guarded_probe(function):
+    def call(*args):
+        output = Path(args[-1])
+        controller = DISPATCHES[str(output.parents[3].resolve())]
+        for attempt in range(1, 4):
+            try:
+                return isolated(function, 'run')(*args)
+            except subprocess.TimeoutExpired:
+                (output.parent/('isolation-timeout-'+str(attempt)+'.json')).write_text(json.dumps({
+                    'phase':'before-model-dispatch','timeoutSeconds':30,'attempt':attempt,'modelCalls':0})+'\n')
+                controller.pause(output.parents[1].name, output.parent.name,
+                                 'PREDISPATCH_ISOLATION_TIMEOUT', None, True)
+                if attempt == 3:
+                    raise
+                controller.wait()  # Only an explicit operator resume permits another probe.
+    return call
+
+
 def main():
     p = argparse.ArgumentParser(add_help=False)
     p.add_argument('--unissued-root', type=Path)
@@ -85,10 +114,10 @@ def main():
     source = Path(base.__file__).read_text()
     source = base.replace_once(source, "'cliBinding':cli_binding,", "'cliBinding':cli_binding, 'runtimeMaintenance':'unique-NAS-temp-per-probe-and-invoke', 'unissuedContinuation':RECOVERY,")
     source = base.replace_once(source, "'grade_pwl_weak_v35.cjs'):", "'grade_pwl_weak_v35.cjs','run_pwl_safe_v35.py','grade_pwl_safe_v35.cjs'):")
-    source = base.replace_once(source, "invoke, probe = ns['invoke'], ns['isolation_probe']", "invoke, probe = SAFE_INVOKE(ns['invoke']), SAFE_PROBE(ns['isolation_probe'])")
+    source = base.replace_once(source, "invoke, probe = ns['invoke'], ns['isolation_probe']", "ns['Dispatch'] = SAFE_DISPATCH(ns['Dispatch'])\n    invoke, probe = SAFE_INVOKE(ns['invoke']), SAFE_PROBE(ns['isolation_probe'])")
     namespace = {'__name__': 'scripts.research300_v3._pwl_safe', '__package__': 'scripts.research300_v3',
                  '__file__': base.__file__, 'RECOVERY': recovery,
-                 'SAFE_INVOKE': lambda f: isolated(f, 'Popen'), 'SAFE_PROBE': lambda f: isolated(f, 'run')}
+                 'SAFE_INVOKE': lambda f: isolated(f, 'Popen'), 'SAFE_PROBE': guarded_probe, 'SAFE_DISPATCH': tracked_dispatch}
     exec(compile(source, base.__file__, 'exec'), namespace)
     if recovery:
         def selected(reg, model, phase):
