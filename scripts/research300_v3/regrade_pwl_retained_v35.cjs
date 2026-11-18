@@ -23,7 +23,8 @@ function grade(authorityPath,authoritySha){
   assert.deepEqual(spec.sourceBinding,pin.sourceBinding);
   for(const [file,sha256] of Object.entries({...binding.controllerCode,...binding.evaluationCode}))readSealed(s.root,{path:'source-snapshot/'+file,sha256});
   const index=JSON.parse(readSealed(s.root,pin.index)),inventory=JSON.parse(readSealed(s.root,pin.inventory));
-  const relevant={files:inventory.files.filter(f=>!['runs','solver-jobs'].includes(f.path.split('/')[0])||selected.has(f.path.split('/')[1]))};
+  const owned=new Set(reg.retainedCaseIds.filter(cid=>a.sources[cid].root===s.root));
+  const relevant={files:inventory.files.filter(f=>!['runs','solver-jobs'].includes(f.path.split('/')[0])||owned.has(f.path.split('/')[1]))};
   const errors=auditInventory(s.root,relevant,index);
   const evidence=loadControlledIndex({root:s.root,indexPath:pin.index.path,indexSha256:pin.index.sha256,editionManifestSha256:spec.editionManifestSha256,sutCommit:spec.sutCommit,inputProtocol:spec.inputProtocol,executionSpecificationSha256:pin.specification.sha256});
   readers.set(s.root,{errors,evidence});
@@ -48,7 +49,7 @@ function grade(authorityPath,authoritySha){
  }
  assert.equal(rows.length,delivery.turns);
  return {kind:'v35-pwl-authenticated-retained-regrade',formalComparisonScore:false,candidateInvocations:0,nativeSolverInvocations:0,
-  authoritySha256:authoritySha,allIssuedDeliveryBytesEqual:true,originalAnswersChanged:false,allOutcomesEquivalent:true,
+  authoritySha256:authoritySha,gradingControllerSha256:sha(fs.readFileSync(__filename)),allIssuedDeliveryBytesEqual:true,originalAnswersChanged:false,allOutcomesEquivalent:true,
   manifestSha256:reg.manifestSha256,cases:cases.length,turns:rows.length,evaluationCode:codeBinding(),
   counts:Object.fromEntries(['passed','candidate_failure','ungradable_evidence','blocked_configuration','needs_review'].map(k=>[k,rows.filter(r=>r.outcome===k).length])),rows};
 }
