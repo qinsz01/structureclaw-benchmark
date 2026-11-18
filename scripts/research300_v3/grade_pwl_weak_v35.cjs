@@ -11,7 +11,9 @@ function grade(options){
  const auth=JSON.parse(readSealed(options.controlRoot,spec.pilotAuthority));
  const regBytes=fs.readFileSync(path.join(options.controlRoot,'preregistration.json'));
  assert.equal(sha(regBytes),auth.registrationSha256);
- const reg=JSON.parse(regBytes),ids=spec.model==='gpt-6.1-sol'?reg.rerunCaseIds:reg.sampleCaseIds;
+ const reg=JSON.parse(regBytes);let ids=spec.model==='gpt-6.1-sol'?reg.rerunCaseIds:reg.sampleCaseIds;
+ const phase=auth.phase||'all';assert(['all','smoke','remaining'].includes(phase));
+ if(phase!=='all'){assert.equal(spec.model,'gpt-6.1-sol');const smoke=new Set(['V3-INT-031','V3-MM-074','V3-STD-071']);ids=ids.filter(cid=>smoke.has(cid)===(phase==='smoke'));}
  assert(reg.models.includes(spec.model));assert.equal(spec.model,auth.model);
  assert.deepEqual(auth.caseIds,ids);assert.deepEqual([...spec.cases].sort(),[...ids].sort());
  assert.equal(sha(fs.readFileSync(path.join(options.controlRoot,'runtime-pin.json'))),auth.runtimePinSha256);

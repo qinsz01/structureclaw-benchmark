@@ -8,10 +8,17 @@ import sys
 
 from .pwl_runtime_v35 import verify, digest, install
 
+SMOKE = {'V3-INT-031', 'V3-MM-074', 'V3-STD-071'}
 
-def selected(registration, model):
+
+def selected(registration, model, phase='all'):
     assert model in ('gpt-6.1-sol', 'gpt-6-luna', 'gpt-5.6-luna')
-    return registration['rerunCaseIds' if model == 'gpt-6.1-sol' else 'sampleCaseIds']
+    assert phase in ('all', 'smoke', 'remaining')
+    assert model == 'gpt-6.1-sol' or phase == 'all'
+    ids = registration['rerunCaseIds' if model == 'gpt-6.1-sol' else 'sampleCaseIds']
+    if phase == 'all': return ids
+    assert SMOKE <= set(ids)
+    return [cid for cid in ids if (cid in SMOKE) == (phase == 'smoke')]
 
 
 def replace_once(source, before, after):
@@ -26,6 +33,7 @@ def main():
     p.add_argument('--registration-sha256', required=True)
     p.add_argument('--runtime-pin-sha256', required=True)
     p.add_argument('--model', required=True)
+    p.add_argument('--phase', choices=('all','smoke','remaining'), default='all')
     p.add_argument('--remote-state', type=Path)
     p.add_argument('--remote-sut', type=Path)
     a = p.parse_args()
@@ -33,7 +41,7 @@ def main():
     reg = json.loads(a.registration.read_bytes())
     pin = verify(a.sut, a.runtime_pin, a.runtime_pin_sha256)
     assert digest(a.edition/'manifest.json') == reg['manifestSha256']
-    ids = selected(reg, a.model)
+    ids = selected(reg, a.model, a.phase)
     from . import run_codex_corpus_v3v5 as frozen
     cli = Path(subprocess.check_output(['which', 'codex'], text=True).strip()).resolve()
     cli_binding = json.loads((a.runtime_pin.parent/'cli-binding.json').read_bytes())
@@ -54,7 +62,7 @@ def main():
     source = replace_once(source, "    remote_post = {'allPassed': True, 'executed': False, 'nativeHostUsed': False, 'checks': [], 'scope': '246 excluded from pilot'}", '    remote_post = check_remote(work)')
     source = source.replace("'remoteNativeUsed': False", "'remoteNativeUsed': REMOTE_USED")
     authority = {'registrationSha256':a.registration_sha256, 'runtimePinSha256':a.runtime_pin_sha256,
-                 'caseIds':ids, 'model':a.model, 'sutCommit':pin['commit'],
+                 'caseIds':ids, 'model':a.model, 'phase':a.phase, 'sutCommit':pin['commit'],
                  'cliBinding':cli_binding, 'executedControllerSha256':__import__('hashlib').sha256(source.encode()).hexdigest()}
 
     def prepare(work):
