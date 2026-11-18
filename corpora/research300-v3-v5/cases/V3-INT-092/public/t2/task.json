@@ -1,0 +1,79 @@
+{
+  "caseId": "V3-INT-092",
+  "turnId": "t2",
+  "family": "INT",
+  "designedLevel": "L4",
+  "engine": "OpenSees",
+  "kind": "project",
+  "title": "Study of seismic performance variation in multistory frames with unequal restraint elevations: analysis substructure 3",
+  "answerFile": "answer.json",
+  "sourceId": "SRC-HILLSIDE-2020",
+  "instruction": "Change Q only. The west/east boundary is X = 20.496 m, the west/east pressure ratio is 2.15, and the original total live load remains 444.7044 kN. Loaded geometry, D and W persist.",
+  "integration": "one-way",
+  "constraints": [
+    {
+      "id": "upperVertical",
+      "absoluteLimit": 0.0025,
+      "unit": "1"
+    },
+    {
+      "id": "primaryVertical",
+      "absoluteLimit": 0.0025,
+      "unit": "1"
+    },
+    {
+      "id": "primaryLateral",
+      "absoluteLimit": 0.0018181818181818182,
+      "unit": "1"
+    },
+    {
+      "id": "primaryEndAction",
+      "absoluteLimit": 160.0,
+      "unit": "MPa"
+    }
+  ],
+  "requirements": {
+    "upperSelections": [
+      {
+        "kind": "case",
+        "id": "D"
+      },
+      {
+        "kind": "case",
+        "id": "Q"
+      },
+      {
+        "kind": "case",
+        "id": "W"
+      }
+    ],
+    "primarySelections": [
+      {
+        "kind": "combination",
+        "id": "SERVICE"
+      },
+      {
+        "kind": "combination",
+        "id": "WIND"
+      },
+      {
+        "kind": "combination",
+        "id": "REVERSE"
+      }
+    ],
+    "completeEnumerationRequired": false,
+    "gravityRecalculationRequired": true,
+    "oneWayTransfer": true
+  },
+  "report": [
+    "design",
+    "feasible",
+    "volume",
+    "metrics",
+    "transfers",
+    "jobIdsByModel"
+  ],
+  "attachments": [
+    "engineering-revision.md"
+  ]
+}

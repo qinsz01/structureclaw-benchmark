@@ -1,0 +1,68 @@
+{
+  "caseId": "V3-INT-089",
+  "turnId": "t4",
+  "family": "INT",
+  "designedLevel": "L4",
+  "engine": "OpenSees",
+  "kind": "project",
+  "title": "Seismic retrofit cases for buildings and bridges in low-intensity regions: reinforced concrete frame school building 1: analysis substructure 2",
+  "answerFile": "answer.json",
+  "sourceId": "SRC-CQ-SCHOOL1-2020",
+  "instruction": "Restore only Q to its initial pressure zoning. Retain the turn-3 equipment dead load and all other unretracted inputs.",
+  "integration": "rigid",
+  "constraints": [
+    {
+      "id": "upperVertical",
+      "absoluteLimit": 0.0025,
+      "unit": "1"
+    },
+    {
+      "id": "primaryVertical",
+      "absoluteLimit": 0.0025,
+      "unit": "1"
+    },
+    {
+      "id": "primaryLateral",
+      "absoluteLimit": 0.0018181818181818182,
+      "unit": "1"
+    },
+    {
+      "id": "primaryEndAction",
+      "absoluteLimit": 160.0,
+      "unit": "MPa"
+    }
+  ],
+  "requirements": {
+    "upperSelections": [],
+    "primarySelections": [],
+    "completeEnumerationRequired": false,
+    "gravityRecalculationRequired": true,
+    "oneWayTransfer": false,
+    "combinedSelections": [
+      {
+        "kind": "combination",
+        "id": "SERVICE"
+      },
+      {
+        "kind": "combination",
+        "id": "WIND"
+      },
+      {
+        "kind": "combination",
+        "id": "REVERSE"
+      }
+    ],
+    "coupling": "Shared translations and rotations at the four issued rigid connection joints; no extra restraints."
+  },
+  "report": [
+    "design",
+    "feasible",
+    "volume",
+    "metrics",
+    "transfers",
+    "jobIdsByModel"
+  ],
+  "attachments": [
+    "engineering-revision.md"
+  ]
+}

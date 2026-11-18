@@ -1,0 +1,79 @@
+{
+  "caseId": "V3-INT-085",
+  "turnId": "t3",
+  "family": "INT",
+  "designedLevel": "L4",
+  "engine": "OpenSees",
+  "kind": "project",
+  "title": "湖南新新线缆有限公司风电线缆项目可行性研究报告：2号分析子结构",
+  "answerFile": "answer.json",
+  "sourceId": "SRC-CABLE-2010",
+  "instruction": "在上部节点 U1-2 增加设备恒载 21 kN，沿全局 -Z，仅计入 D。保留第 2 轮 Q 分区及其他输入。",
+  "integration": "one-way",
+  "constraints": [
+    {
+      "id": "upperVertical",
+      "absoluteLimit": 0.0025,
+      "unit": "1"
+    },
+    {
+      "id": "primaryVertical",
+      "absoluteLimit": 0.0025,
+      "unit": "1"
+    },
+    {
+      "id": "primaryLateral",
+      "absoluteLimit": 0.002,
+      "unit": "1"
+    },
+    {
+      "id": "primaryEndAction",
+      "absoluteLimit": 160.0,
+      "unit": "MPa"
+    }
+  ],
+  "requirements": {
+    "upperSelections": [
+      {
+        "kind": "case",
+        "id": "D"
+      },
+      {
+        "kind": "case",
+        "id": "Q"
+      },
+      {
+        "kind": "case",
+        "id": "W"
+      }
+    ],
+    "primarySelections": [
+      {
+        "kind": "combination",
+        "id": "SERVICE"
+      },
+      {
+        "kind": "combination",
+        "id": "WIND"
+      },
+      {
+        "kind": "combination",
+        "id": "REVERSE"
+      }
+    ],
+    "completeEnumerationRequired": false,
+    "gravityRecalculationRequired": true,
+    "oneWayTransfer": true
+  },
+  "report": [
+    "design",
+    "feasible",
+    "volume",
+    "metrics",
+    "transfers",
+    "jobIdsByModel"
+  ],
+  "attachments": [
+    "engineering-revision.md"
+  ]
+}

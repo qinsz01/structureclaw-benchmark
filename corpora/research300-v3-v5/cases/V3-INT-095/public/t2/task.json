@@ -1,0 +1,79 @@
+{
+  "caseId": "V3-INT-095",
+  "turnId": "t2",
+  "family": "INT",
+  "designedLevel": "L4",
+  "engine": "OpenSees",
+  "kind": "project",
+  "title": "Study of the effect of truss span-to-depth ratio on steel consumption: analysis substructure 3",
+  "answerFile": "answer.json",
+  "sourceId": "SRC-PIPE-2020",
+  "instruction": "Change Q only. The west/east boundary is X = 12.2 m, the west/east pressure ratio is 2, and the original total live load remains 246.346 kN. Loaded geometry, D and W persist.",
+  "integration": "one-way",
+  "constraints": [
+    {
+      "id": "upperVertical",
+      "absoluteLimit": 0.0025,
+      "unit": "1"
+    },
+    {
+      "id": "primaryVertical",
+      "absoluteLimit": 0.0025,
+      "unit": "1"
+    },
+    {
+      "id": "primaryLateral",
+      "absoluteLimit": 0.0018181818181818182,
+      "unit": "1"
+    },
+    {
+      "id": "primaryEndAction",
+      "absoluteLimit": 160.0,
+      "unit": "MPa"
+    }
+  ],
+  "requirements": {
+    "upperSelections": [
+      {
+        "kind": "case",
+        "id": "D"
+      },
+      {
+        "kind": "case",
+        "id": "Q"
+      },
+      {
+        "kind": "case",
+        "id": "W"
+      }
+    ],
+    "primarySelections": [
+      {
+        "kind": "combination",
+        "id": "SERVICE"
+      },
+      {
+        "kind": "combination",
+        "id": "WIND"
+      },
+      {
+        "kind": "combination",
+        "id": "REVERSE"
+      }
+    ],
+    "completeEnumerationRequired": false,
+    "gravityRecalculationRequired": true,
+    "oneWayTransfer": true
+  },
+  "report": [
+    "design",
+    "feasible",
+    "volume",
+    "metrics",
+    "transfers",
+    "jobIdsByModel"
+  ],
+  "attachments": [
+    "engineering-revision.md"
+  ]
+}

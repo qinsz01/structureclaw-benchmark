@@ -1,0 +1,82 @@
+--- a/viewer/src/v3-data.ts
++++ b/viewer/src/v3-data.ts
+@@ -3,6 +3,7 @@
+ export type Quantity = Raw & { id: string; value?: number; unit?: string; tolerance?: Raw };
+ export type Truth = Raw & {
+   id: string;
++  modelChanges?: Record<string, [(string | number)[], unknown][]>;
+   choice: Raw;
+   volume: number;
+   feasible: boolean;
+@@ -24,6 +25,9 @@
+   upperTemplate?: Model;
+   combinedTemplate?: Model;
+   truths?: Truth[];
++  enumeration?: (string | number)[][];
++  enumerationColumns?: string[];
++  modelBases?: Record<string, Model>;
+   optimalDesigns?: string[];
+   leastViolationDesigns?: string[];
+   catalog?: Raw[];
+@@ -34,6 +38,18 @@
+ 
+ // A design uses the recorded sections AND loads (including gravity and transfers).
+ export function projectModels(reference: V3Reference, truth?: Truth): [string, Model][] {
++  if (truth?.modelChanges && reference.modelBases) {
++    return Object.entries(truth.modelChanges).map(([role, changes]) => {
++      let model: any = structuredClone(reference.modelBases![role]);
++      for (const [route, value] of changes as [(string | number)[], unknown][]) {
++        if (!route.length) { model = structuredClone(value); continue; }
++        let parent = model;
++        for (const key of route.slice(0, -1)) parent = parent[key];
++        parent[route.at(-1)!] = structuredClone(value);
++      }
++      return [`${role} · ${truth.id}`, model as Model];
++    });
++  }
+   const models: [string, Model][] = [];
+   for (const [key, label] of [
+     ['primary', '主结构'],
+--- a/viewer/src/v3-reference.tsx
++++ b/viewer/src/v3-reference.tsx
+@@ -173,18 +173,18 @@
+             最优方案：{r.optimalDesigns?.join(', ') || '无可行方案'}；最小违约方案：
+             {r.leastViolationDesigns?.join(', ')}；最小最大利用率：{text(r.minimumWorstUtilization)}
+           </p>
+-          <h4>全部设计组合（含可行与最优方案）</h4>
++          <details>
++          <summary>全部设计组合（{r.enumeration?.length || r.truths.length} 项）</summary>
+           <Table
+-            rows={r.truths.map((t) => ({
+-              id: t.id,
+-              choice: t.choice,
+-              feasible: t.feasible,
+-              optimal: r.optimalDesigns?.includes(t.id),
+-              volume: t.volume,
+-              volumeUnit: 'm³',
+-              ...t.utilizations,
+-            }))}
+-          />
++            rows={r.enumeration
++              ? r.enumeration.map((row) => Object.fromEntries(r.enumerationColumns!.map((key, i) => [key, row[i]])))
++              : r.truths.map((t) => ({
++                  id: t.id, choice: t.choice, feasible: t.feasible,
++                  optimal: r.optimalDesigns?.includes(t.id), volume: t.volume,
++                  volumeUnit: 'm³', ...t.utilizations,
++                }))}
++          />
++          </details>
+           <label>
+             方案{' '}
+             <select
+--- a/viewer/v3/index.html
++++ b/viewer/v3/index.html
+@@ -1,7 +1,7 @@
+ <!doctype html>
+ <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StructureClaw · 工程综合版 v3</title></head>
+ <body><header><a href="../">← 原基准浏览器</a><span>StructureClaw / Research 300</span><button id="maintainer" aria-pressed="false">维护者模式</button></header>
+-<main><div class="intro"><p class="eyebrow">工程建模与决策 · v3</p><h1>Research 300 · v3 题库审阅</h1><p>300题、560轮。难度分布为基础30、中等60、进阶120、综合90。工程综合题包含反力传递或刚接组合、三个独立设计组及27种组合。</p></div>
++<main><div class="intro"><p class="eyebrow">工程建模与决策 · v3</p><h1>Research 300 · v3-v5 题库审阅</h1><p>300题、560轮。难度分布为基础30、中等60、进阶120、综合90。工程综合题包含反力传递或刚接组合、四个独立设计组、每组五档及625种组合。</p></div>
+ <div class="stats"><div><b>300</b><span>题目</span></div><div><b>90</b><span>工程综合题</span></div><div><b>560</b><span>对话轮次</span></div><div><b>3</b><span>目标引擎</span></div></div>
+ <p class="notice">此站含全部标准答案，仅供维护者本地审阅；不得作为任何被评测模型的输入，不得发布到公网。参考值来自题库，不代表独立核查已通过。</p>
+ <section class="filters" aria-label="筛选题目"><input id="search" placeholder="搜索题号、题目、来源" aria-label="搜索"><select id="family" aria-label="题目形态"><option value="">全部形态</option><option>STD</option><option>MM</option><option>INT</option></select><select id="level" aria-label="设计难度"><option value="">全部难度</option><option>L1</option><option>L2</option><option>L3</option><option>L4</option></select><select id="language" aria-label="题目语言"><option value="">全部语言</option><option value="zh">中文</option><option value="en">English</option></select><select id="engine" aria-label="目标引擎"><option value="">全部引擎</option></select><select id="analysis" aria-label="分析类型"><option value="">全部分析类型</option></select><select id="inputMode" aria-label="输入方式"><option value="">全部输入方式</option></select><span id="count"></span></section>

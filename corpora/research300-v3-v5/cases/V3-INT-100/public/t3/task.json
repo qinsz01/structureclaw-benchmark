@@ -1,0 +1,79 @@
+{
+  "caseId": "V3-INT-100",
+  "turnId": "t3",
+  "family": "INT",
+  "designedLevel": "L4",
+  "engine": "OpenSees",
+  "kind": "project",
+  "title": "某体育综合训练馆大跨钢结构楼盖振动舒适度分析：3号分析子结构",
+  "answerFile": "answer.json",
+  "sourceId": "SRC-SPORT-2023",
+  "instruction": "在上部节点 U1-2 增加设备恒载 16 kN，沿全局 -Z，仅计入 D。保留第 2 轮 Q 分区及其他输入。",
+  "integration": "one-way",
+  "constraints": [
+    {
+      "id": "upperVertical",
+      "absoluteLimit": 0.0025,
+      "unit": "1"
+    },
+    {
+      "id": "primaryVertical",
+      "absoluteLimit": 0.0025,
+      "unit": "1"
+    },
+    {
+      "id": "primaryLateral",
+      "absoluteLimit": 0.0018181818181818182,
+      "unit": "1"
+    },
+    {
+      "id": "primaryEndAction",
+      "absoluteLimit": 160.0,
+      "unit": "MPa"
+    }
+  ],
+  "requirements": {
+    "upperSelections": [
+      {
+        "kind": "case",
+        "id": "D"
+      },
+      {
+        "kind": "case",
+        "id": "Q"
+      },
+      {
+        "kind": "case",
+        "id": "W"
+      }
+    ],
+    "primarySelections": [
+      {
+        "kind": "combination",
+        "id": "SERVICE"
+      },
+      {
+        "kind": "combination",
+        "id": "WIND"
+      },
+      {
+        "kind": "combination",
+        "id": "REVERSE"
+      }
+    ],
+    "completeEnumerationRequired": false,
+    "gravityRecalculationRequired": true,
+    "oneWayTransfer": true
+  },
+  "report": [
+    "design",
+    "feasible",
+    "volume",
+    "metrics",
+    "transfers",
+    "jobIdsByModel"
+  ],
+  "attachments": [
+    "engineering-revision.md"
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "caseId": "V3-STD-043",
+  "turnId": "t1",
+  "family": "STD",
+  "designedLevel": "L3",
+  "engine": "OpenSees",
+  "kind": "transient",
+  "title": "Mixed beams, columns and tension/compression members: configuration 20: linear elastic time history with explicit nodal masses",
+  "answerFile": "answer.json",
+  "instruction": "Complete the analysis or design from the issued engineering conditions and report the required results with actual solver records.",
+  "requests": [
+    {
+      "id": "J010-ux-at-sample",
+      "path": [
+        "timeHistory",
+        39,
+        "nodes",
+        "J010",
+        "ux"
+      ],
+      "unit": "m"
+    },
+    {
+      "id": "J010-signed-peak-ux",
+      "path": [
+        "timeHistory",
+        "*",
+        "nodes",
+        "J010",
+        "ux"
+      ],
+      "operation": "max_abs",
+      "unit": "m"
+    }
+  ],
+  "reportIds": [
+    "J010-ux-at-sample",
+    "J010-signed-peak-ux"
+  ],
+  "requireShapes": false,
+  "reportMassTotal": true,
+  "analysisParameters": {
+    "analysisType": "time_history",
+    "timeStep": 0.01,
+    "duration": 1.2,
+    "dampingRatio": 0.04,
+    "direction": "x",
+    "groundMotionUnit": "g",
+    "monitorNodeIds": [
+      "J003",
+      "J004",
+      "J005",
+      "J006",
+      "J007",
+      "J008",
+      "J009",
+      "J010",
+      "J011",
+      "J012",
+      "J013",
+      "J014"
+    ],
+    "monitorElementIds": [
+      "M001"
+    ],
+    "monitorSupportNodeIds": [
+      "J001",
+      "J002"
+    ],
+    "groundMotionFile": "excitation.csv"
+  },
+  "attachments": [
+    "engineering-brief.md",
+    "excitation.csv",
+    "load-zones.csv",
+    "panels.csv",
+    "terminology.md",
+    "tool-contract.md"
+  ]
+}

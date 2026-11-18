@@ -1,0 +1,394 @@
+{
+  "caseId": "V3-STD-100",
+  "turnId": "t1",
+  "family": "STD",
+  "designedLevel": "L4",
+  "engine": "OpenSees",
+  "kind": "project",
+  "title": "某体育综合训练馆大跨钢结构楼盖振动舒适度分析：3号分析子结构",
+  "answerFile": "answer.json",
+  "sourceId": "SRC-SPORT-2023",
+  "instruction": "按本轮工程条件完成分析或设计，提交规定的结果及真实求解记录。",
+  "integration": "one-way",
+  "constraints": [
+    {
+      "id": "upperVertical",
+      "absoluteLimit": 0.0025,
+      "unit": "1"
+    },
+    {
+      "id": "primaryVertical",
+      "absoluteLimit": 0.0025,
+      "unit": "1"
+    },
+    {
+      "id": "primaryLateral",
+      "absoluteLimit": 0.0018181818181818182,
+      "unit": "1"
+    },
+    {
+      "id": "primaryEndAction",
+      "absoluteLimit": 160.0,
+      "unit": "MPa"
+    }
+  ],
+  "requirements": {
+    "upperSelections": [
+      {
+        "kind": "case",
+        "id": "D"
+      },
+      {
+        "kind": "case",
+        "id": "Q"
+      },
+      {
+        "kind": "case",
+        "id": "W"
+      }
+    ],
+    "primarySelections": [
+      {
+        "kind": "combination",
+        "id": "SERVICE"
+      },
+      {
+        "kind": "combination",
+        "id": "WIND"
+      },
+      {
+        "kind": "combination",
+        "id": "REVERSE"
+      }
+    ],
+    "completeEnumerationRequired": false,
+    "gravityRecalculationRequired": true,
+    "oneWayTransfer": true
+  },
+  "report": [
+    "design",
+    "feasible",
+    "volume",
+    "metrics",
+    "transfers",
+    "jobIdsByModel"
+  ],
+  "metricScopes": {
+    "upperVertical": {
+      "role": "upper",
+      "kind": "relative-deflection",
+      "spans": [
+        {
+          "id": "U0",
+          "ends": [
+            "S0",
+            "S1"
+          ],
+          "points": [
+            "U0-1",
+            "U0-2",
+            "U0-3"
+          ],
+          "members": [
+            "U0-0",
+            "U0-1",
+            "U0-2",
+            "U0-3"
+          ]
+        },
+        {
+          "id": "U1",
+          "ends": [
+            "S1",
+            "S2"
+          ],
+          "points": [
+            "U1-1",
+            "U1-2",
+            "U1-3"
+          ],
+          "members": [
+            "U1-0",
+            "U1-1",
+            "U1-2",
+            "U1-3"
+          ]
+        },
+        {
+          "id": "U2",
+          "ends": [
+            "S2",
+            "S3"
+          ],
+          "points": [
+            "U2-1",
+            "U2-2",
+            "U2-3"
+          ],
+          "members": [
+            "U2-0",
+            "U2-1",
+            "U2-2",
+            "U2-3"
+          ]
+        }
+      ]
+    },
+    "primaryVertical": {
+      "role": "primary",
+      "kind": "reference-displacement",
+      "component": "uz",
+      "nodes": [
+        "J001",
+        "J002",
+        "J003",
+        "J004",
+        "J005",
+        "J006",
+        "J007",
+        "J008",
+        "J009",
+        "J010",
+        "J011",
+        "J012",
+        "J013",
+        "J014",
+        "J015",
+        "J016",
+        "J017",
+        "J018",
+        "J019",
+        "J020",
+        "J021",
+        "J022",
+        "J023",
+        "J024",
+        "J025",
+        "J026",
+        "J027",
+        "J028",
+        "J029",
+        "J030",
+        "J031",
+        "J032",
+        "J033",
+        "J034",
+        "J035",
+        "J036",
+        "J037",
+        "J038",
+        "J039",
+        "J040",
+        "J041",
+        "J042",
+        "J043",
+        "J044",
+        "J045",
+        "J046",
+        "J047",
+        "J048",
+        "J049",
+        "J050",
+        "J051",
+        "J052",
+        "J053",
+        "J054",
+        "J055",
+        "J056",
+        "J057",
+        "J058",
+        "J059",
+        "J060",
+        "J061",
+        "J062",
+        "J063",
+        "J064",
+        "J065",
+        "J066"
+      ],
+      "referenceNodes": [
+        "J001",
+        "J021"
+      ],
+      "scopeId": "primary-reference",
+      "lengthBasis": "overall-X-extent-or-cantilever-height"
+    },
+    "primaryLateral": {
+      "role": "primary",
+      "kind": "interstory-drift",
+      "pairs": [
+        {
+          "id": "M001",
+          "ends": [
+            "J001",
+            "J002"
+          ]
+        },
+        {
+          "id": "M011",
+          "ends": [
+            "J021",
+            "J022"
+          ]
+        },
+        {
+          "id": "M042",
+          "ends": [
+            "J023",
+            "J024"
+          ]
+        },
+        {
+          "id": "M052",
+          "ends": [
+            "J043",
+            "J044"
+          ]
+        }
+      ]
+    },
+    "primaryEndAction": {
+      "role": "primary",
+      "kind": "elastic-normal-stress",
+      "members": [
+        "M001",
+        "M002",
+        "M003",
+        "M004",
+        "M005",
+        "M006",
+        "M007",
+        "M008",
+        "M009",
+        "M010",
+        "M011",
+        "M012",
+        "M013",
+        "M014",
+        "M015",
+        "M016",
+        "M017",
+        "M018",
+        "M019",
+        "M020",
+        "M021",
+        "M022",
+        "M023",
+        "M024",
+        "M025",
+        "M026",
+        "M027",
+        "M028",
+        "M029",
+        "M030",
+        "M031",
+        "M032",
+        "M033",
+        "M034",
+        "M035",
+        "M036",
+        "M037",
+        "M038",
+        "M039",
+        "M040",
+        "M041",
+        "M042",
+        "M043",
+        "M044",
+        "M045",
+        "M046",
+        "M047",
+        "M048",
+        "M049",
+        "M050",
+        "M051",
+        "M052",
+        "M053",
+        "M054",
+        "M055",
+        "M056",
+        "M057",
+        "M058",
+        "M059",
+        "M060",
+        "M061",
+        "M062",
+        "M063",
+        "M064",
+        "M065",
+        "M066",
+        "M067",
+        "M068",
+        "M069",
+        "M070",
+        "M071",
+        "M072",
+        "M073",
+        "M074",
+        "M075",
+        "M076",
+        "M077",
+        "M078",
+        "M079",
+        "M080",
+        "M081",
+        "M082",
+        "M083",
+        "M084",
+        "M085",
+        "M086",
+        "M087",
+        "M088",
+        "M089",
+        "M090",
+        "M091",
+        "M092",
+        "M093",
+        "M094",
+        "M095",
+        "M096",
+        "M097",
+        "M098",
+        "M099",
+        "M100",
+        "M101",
+        "M102",
+        "M103",
+        "M104",
+        "M105",
+        "M106",
+        "M107",
+        "M108",
+        "M109",
+        "M110",
+        "M111",
+        "M112",
+        "M113",
+        "M114",
+        "M115",
+        "M116",
+        "M117",
+        "M118",
+        "M119",
+        "M120",
+        "M121",
+        "M122",
+        "M123",
+        "M124",
+        "M125",
+        "M126"
+      ]
+    }
+  },
+  "attachments": [
+    "design-groups.csv",
+    "design-options.csv",
+    "engineering-brief.md",
+    "interfaces.csv",
+    "load-zones.csv",
+    "members.csv",
+    "nodes.csv",
+    "terminology.md",
+    "tool-contract.md"
+  ]
+}

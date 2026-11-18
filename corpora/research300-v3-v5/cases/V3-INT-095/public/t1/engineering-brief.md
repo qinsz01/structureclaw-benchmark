@@ -1,0 +1,107 @@
+## Structure
+
+Use SI units, with global Z upward and X and Y horizontal; lengths and elevations are in m.
+
+### Primary structure
+
+Analyze the structure in three dimensions.
+
+Node positions and supports are given in nodes.csv; member connectivity and i- and j-ends are given in members.csv.
+
+### Upper beam
+
+The upper beam lies in the X-Z plane.
+
+A continuous beam along X has spans of 7.5, 5, 7.5 m, from left to right. Divide each span into 4 equal segments. Its left end is at X = 0 m, Y = 0 m, elevation 2.5 m.
+
+Retain a node at every division point, with one beam segment between adjacent nodes.
+
+All members are beams.
+
+The i-end of each beam is at the left end.
+
+Label the four span-end nodes S0, S1, S2 and S3 from left to right; number spans from 0, and label the three quarter points in each span U{span}-1, U{span}-2 and U{span}-3 from left to right.
+
+## Materials and sections
+
+Material S is steel: E = 206000 MPa, ν = 0.3, ρ = 7850 kg/m³.
+
+For rectangular sections, calculate the torsion constant as J = at³[1/3 − 0.21(t/a)(1 − t⁴/(12a⁴))], where a and t are the longer and shorter sides in m.
+
+### Primary structure
+
+Assign material S and section C to all columns.
+
+Assign material S and section A to all truss members.
+
+Assign material S and section B to all beams.
+
+Section B is rectangular, with width × depth = 120 × 240 mm.
+
+Section C is rectangular, with width × depth = 179.999 × 299.999 mm.
+
+Section A is rectangular, with width × depth = 59.999 × 80 mm.
+
+### Upper beam
+
+Assign material S and section "outer span" to the beams in the two outer spans.
+
+Assign material S and section "middle span" to the middle-span beams.
+
+Section "outer span" and section "middle span" are rectangular, with width × depth = 140.842 × 274.645 mm.
+
+## Supports and connections
+
+Beam-column connections are rigid unless releases are specified.
+
+The upper supports correspond to primary nodes as follows: S0 corresponds to J003; S1 corresponds to J012; S2 corresponds to J018; S3 corresponds to J027.
+
+### Primary structure
+
+Truss members carry axial force only, in tension or compression.
+
+### Upper beam
+
+Restrain uy, rx and rz at every upper-beam node; apply the in-plane restraints specified below.
+
+At node S0, use pinned supports: restrain ux, uy, uz, rx, rz; leave ry free.
+
+At nodes S1, S2, S3, provide vertical support with horizontal sliding: restrain uy, uz, rx, rz; leave ux, ry free.
+
+## Engineering conditions
+
+Use linear elastic small-displacement analysis, without P-delta effects, rigid offsets or construction stages. Unmarked crossings are not connected; load panels and strips provide no stiffness.
+
+## Loads and combinations
+
+Member self-weight belongs to D. Automatic gravity is disabled; gravity actions are external loads within their assigned cases. Gravity is 9.80665 m/s². Beam and column gravity is uniform along the member. Each axial-bar end carries half its gravity.
+
+The combinations are SERVICE = D + Q, WIND = D + 0.5Q + W, and REVERSE = D + 0.25Q − W. Metrics cover all issued combinations.
+
+The upper beam carries the original load-zones.csv strips. D and Q act downward; W is upward pressure, all on horizontal strip area. Zoned widths are fixed.
+
+Planar substructures use right-handed local axes: the member axis is i to j and local axis 2 is global Y.
+
+Spatial substructures use right-handed axes, with the member axis from i to j. Local axis 2 is the reference vector crossed with the member axis; local axis 3 completes the triad. Unless the original section-orientation notes state otherwise, members use global X when the absolute vertical direction cosine exceeds 0.9, and global Z otherwise. Positive section rotation takes local axis 2 toward local axis 3 about the member axis. Width and depth follow the rotated local axes 2 and 3.
+
+## Connections and design
+
+The upper beam bears on interfaces.csv primary joints, with one-way force transfer and no displacement feedback. The transfers fields fx and fz are upper global support reactions, in kN.
+
+G0, G1 and G2 are the original upper left, middle and right spans; G3 contains all original primary members. The design-groups.csv schedule lists membership. The Materials and sections section gives nominal templates. Choose one of the five design-options.csv options independently per group; group members use the chosen option dimensions; its dimensions govern. Minimize total volume subject to all constraints. If infeasible, minimize maximum constraint utilization. Any tied optimum is accepted.
+
+The upper relative-deflection limit is L/400. The task.json metricScopes field lists original span ends and checking joints. Relative deflection uses displacement increments and excludes initial camber. Interpolate endpoint vertical displacements using the joint orthogonal projection onto the initial endpoint chord; take the joint vertical-displacement difference and divide by initial endpoint distance L. Only listed original nodes are checked.
+
+Primary vertical serviceability is L/400, using the task.json metricScopes reference-bearing chord at all listed joints. Interpolate or extrapolate bearing displacements linearly in initial X. A repeated bearing supplies its own displacement. Metric primaryVertical is signed relative vertical displacement divided by L. This global check is the project adoption of the code deflection concept.
+
+The interstory drift limit is 1/550: divide the Euclidean norm of relative horizontal displacement at the listed column ends by column height. Metric primaryLateral reports the governing ratio.
+
+The project elastic normal-stress limit at primary member ends is 160 MPa. Sum absolute axial stress and extreme-fiber bending stresses about the principal axes; planar members include only in-plane bending and axial bars only axial stress. Metric primaryEndAction reports the governing end, with component elastic-normal-stress. Stability, seismic strength and connection strength are outside this task.
+
+The primary also carries a W equipment force at X = 13.4 m: Fx = 11.2 kN, Fy = 8.1 kN. The nearest transfer joints on either side carry it by the lever rule; these are interfaces.csv primary joints.
+
+This task retains the original literature- or project-adapted member substructure. Added loads, section options and checking criteria are authored assumptions and do not certify the source project.
+
+See terminology.md for term meanings, sources and adopted choices.
+
+For primary reference-displacement ratios, L is the overall primary extent in X, or its total height when the reference bearings coincide. Section options give dimensions only; the Materials and sections conventions define their properties.

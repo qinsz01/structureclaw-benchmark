@@ -1,0 +1,302 @@
+# research300-v3-v5
+
+- [V3-INT-001](cases/V3-INT-001/public/t1/task.json) INT/L1/zh: INT-079商业原生模型重组
+- [V3-INT-002](cases/V3-INT-002/public/t1/task.json) INT/L1/en: INT-080 commercial native-model reconstruction
+- [V3-INT-003](cases/V3-INT-003/public/t1/task.json) INT/L1/en: INT-082 commercial native-model reconstruction
+- [V3-INT-004](cases/V3-INT-004/public/t1/task.json) INT/L1/en: INT-081 commercial native-model reconstruction
+- [V3-INT-005](cases/V3-INT-005/public/t1/task.json) INT/L1/zh: INT-084商业原生模型重组
+- [V3-INT-006](cases/V3-INT-006/public/t1/task.json) INT/L1/zh: 连续与支承梁系：构造03
+- [V3-INT-007](cases/V3-INT-007/public/t1/task.json) INT/L1/en: Continuous and supported beams: configuration 06
+- [V3-INT-008](cases/V3-INT-008/public/t1/task.json) INT/L1/zh: 梁柱与双向轴力杆混合体系：构造01
+- [V3-INT-009](cases/V3-INT-009/public/t1/task.json) INT/L1/en: PKPM Structures V2 three-dimensional portal-frame project study: an industrial building in Jiangsu: analysis substructure 2
+- [V3-INT-010](cases/V3-INT-010/public/t1/task.json) INT/L1/zh: PKPM结构V2全新三维门刚项目实测：江苏某工业厂房设计：3号分析子结构
+- [V3-INT-011](cases/V3-INT-011/public/t1/task.json) INT/L2/zh: INT-083商业原生模型重组
+- [V3-INT-012](cases/V3-INT-012/public/t1/task.json) INT/L2/en: INT-087 commercial native-model reconstruction
+- [V3-INT-013](cases/V3-INT-013/public/t1/task.json) INT/L2/zh: INT-086商业原生模型重组
+- [V3-INT-014](cases/V3-INT-014/public/t1/task.json) INT/L2/en: INT-091 commercial native-model reconstruction
+- [V3-INT-015](cases/V3-INT-015/public/t1/task.json) INT/L2/zh: INT-092商业原生模型重组
+- [V3-INT-016](cases/V3-INT-016/public/t1/task.json) INT/L2/en: Continuous and supported beams: configuration 09
+- [V3-INT-017](cases/V3-INT-017/public/t1/task.json) INT/L2/en: Continuous and supported beams: configuration 12
+- [V3-INT-018](cases/V3-INT-018/public/t1/task.json) INT/L2/en: Continuous and supported beams: configuration 15
+- [V3-INT-019](cases/V3-INT-019/public/t1/task.json) INT/L2/en: Continuous and supported beams: configuration 18
+- [V3-INT-020](cases/V3-INT-020/public/t1/task.json) INT/L2/en: Continuous and supported beams: configuration 21
+- [V3-INT-021](cases/V3-INT-021/public/t1/task.json) INT/L2/zh: 连续与支承梁系：构造24
+- [V3-INT-022](cases/V3-INT-022/public/t1/task.json) INT/L2/zh: 连续与支承梁系：构造27
+- [V3-INT-023](cases/V3-INT-023/public/t1/task.json) INT/L2/zh: 端部弯曲释放与连续观测节点
+- [V3-INT-024](cases/V3-INT-024/public/t1/task.json) INT/L2/zh: 连续梁已知支座变位
+- [V3-INT-025](cases/V3-INT-025/public/t1/task.json) INT/L2/en: Automatic self-weight in a specified case and load retention
+- [V3-INT-026](cases/V3-INT-026/public/t1/task.json) INT/L2/zh: 多跨框架：构造02
+- [V3-INT-027](cases/V3-INT-027/public/t1/task.json) INT/L2/en: Mixed beams, columns and tension/compression members: configuration 07
+- [V3-INT-028](cases/V3-INT-028/public/t1/task.json) INT/L2/zh: 平面轴力桁架：构造01
+- [V3-INT-029](cases/V3-INT-029/public/t1/task.json) INT/L2/zh: 洛阳钢构工程：洛阳卓扬春都生物科技钢结构厂房：3号分析子结构
+- [V3-INT-030](cases/V3-INT-030/public/t1/task.json) INT/L2/en: Seismic retrofit cases for buildings and bridges in low-intensity regions: single-story steel industrial building: analysis substructure 2
+- [V3-INT-031](cases/V3-INT-031/public/t1/task.json) INT/L3/zh: 多跨框架：构造05：显式节点质量模态
+- [V3-INT-032](cases/V3-INT-032/public/t1/task.json) INT/L3/en: Multispan frame: configuration 08
+- [V3-INT-033](cases/V3-INT-033/public/t1/task.json) INT/L3/en: Multispan frame: configuration 11: modal analysis with explicit nodal masses
+- [V3-INT-034](cases/V3-INT-034/public/t1/task.json) INT/L3/en: Multispan frame: configuration 14: modal analysis with explicit nodal masses
+- [V3-INT-035](cases/V3-INT-035/public/t1/task.json) INT/L3/zh: 多跨框架：构造17：显式节点质量线弹性时程
+- [V3-INT-036](cases/V3-INT-036/public/t1/task.json) INT/L3/en: Multispan frame: configuration 20: linear elastic time history with explicit nodal masses
+- [V3-INT-037](cases/V3-INT-037/public/t1/task.json) INT/L3/en: Multispan frame: configuration 26
+- [V3-INT-038](cases/V3-INT-038/public/t1/task.json) INT/L3/zh: 多跨框架：构造32
+- [V3-INT-039](cases/V3-INT-039/public/t1/task.json) INT/L3/en: Mixed beams, columns and tension/compression members: configuration 04: modal analysis with explicit nodal masses
+- [V3-INT-040](cases/V3-INT-040/public/t1/task.json) INT/L3/zh: 梁柱与双向轴力杆混合体系：构造10：显式节点质量模态
+- [V3-INT-041](cases/V3-INT-041/public/t1/task.json) INT/L3/zh: 梁柱与双向轴力杆混合体系：构造13：显式节点质量模态
+- [V3-INT-042](cases/V3-INT-042/public/t1/task.json) INT/L3/zh: 梁柱与双向轴力杆混合体系：构造16：显式节点质量线弹性时程
+- [V3-INT-043](cases/V3-INT-043/public/t1/task.json) INT/L3/en: Mixed beams, columns and tension/compression members: configuration 19: linear elastic time history with explicit nodal masses
+- [V3-INT-044](cases/V3-INT-044/public/t1/task.json) INT/L3/zh: 梁柱与双向轴力杆混合体系：构造25
+- [V3-INT-045](cases/V3-INT-045/public/t1/task.json) INT/L3/en: Mixed beams, columns and tension/compression members: configuration 31
+- [V3-INT-046](cases/V3-INT-046/public/t1/task.json) INT/L3/en: Space frame: configuration 06
+- [V3-INT-047](cases/V3-INT-047/public/t1/task.json) INT/L3/zh: 空间框架：构造12
+- [V3-INT-048](cases/V3-INT-048/public/t1/task.json) INT/L3/zh: 空间框架：构造15
+- [V3-INT-049](cases/V3-INT-049/public/t1/task.json) INT/L3/zh: 空间框架：构造18
+- [V3-INT-050](cases/V3-INT-050/public/t1/task.json) INT/L3/en: Space frame: configuration 21
+- [V3-INT-051](cases/V3-INT-051/public/t1/task.json) INT/L3/zh: 空间框架：构造24
+- [V3-INT-052](cases/V3-INT-052/public/t1/task.json) INT/L3/zh: 空间框架：构造27
+- [V3-INT-053](cases/V3-INT-053/public/t1/task.json) INT/L3/en: Space frame: configuration 30
+- [V3-INT-054](cases/V3-INT-054/public/t1/task.json) INT/L3/zh: 空间框架：构造33
+- [V3-INT-055](cases/V3-INT-055/public/t1/task.json) INT/L3/en: Space axial-member system: configuration 02
+- [V3-INT-056](cases/V3-INT-056/public/t1/task.json) INT/L3/en: Space axial-member system: configuration 05
+- [V3-INT-057](cases/V3-INT-057/public/t1/task.json) INT/L3/en: Space axial-member system: configuration 08
+- [V3-INT-058](cases/V3-INT-058/public/t1/task.json) INT/L3/zh: 空间轴力杆系：构造11
+- [V3-INT-059](cases/V3-INT-059/public/t1/task.json) INT/L3/zh: 空间轴力杆系：构造14
+- [V3-INT-060](cases/V3-INT-060/public/t1/task.json) INT/L3/en: Space axial-member system: configuration 17
+- [V3-INT-061](cases/V3-INT-061/public/t1/task.json) INT/L3/zh: 空间轴力杆系：构造20
+- [V3-INT-062](cases/V3-INT-062/public/t1/task.json) INT/L3/en: Space axial-member system: configuration 23
+- [V3-INT-063](cases/V3-INT-063/public/t1/task.json) INT/L3/en: Space axial-member system: configuration 26
+- [V3-INT-064](cases/V3-INT-064/public/t1/task.json) INT/L3/zh: 空间轴力杆系：构造29
+- [V3-INT-065](cases/V3-INT-065/public/t1/task.json) INT/L3/en: Space axial-member system: configuration 32
+- [V3-INT-066](cases/V3-INT-066/public/t1/task.json) INT/L3/zh: 空间轴力杆系：构造35
+- [V3-INT-067](cases/V3-INT-067/public/t1/task.json) INT/L3/en: Plane axial-force truss: configuration 07
+- [V3-INT-068](cases/V3-INT-068/public/t1/task.json) INT/L3/zh: 平面轴力桁架：构造10
+- [V3-INT-069](cases/V3-INT-069/public/t1/task.json) INT/L3/en: Plane axial-force truss: configuration 13
+- [V3-INT-070](cases/V3-INT-070/public/t1/task.json) INT/L3/zh: 平面轴力桁架：构造16
+- [V3-INT-071](cases/V3-INT-071/public/t1/task.json) INT/L4/zh: 多跨框架：构造23
+- [V3-INT-072](cases/V3-INT-072/public/t1/task.json) INT/L4/zh: 多跨框架：构造29
+- [V3-INT-073](cases/V3-INT-073/public/t1/task.json) INT/L4/en: Multispan frame: configuration 35: model review and recalculation
+- [V3-INT-074](cases/V3-INT-074/public/t1/task.json) INT/L4/en: Mixed beams, columns and tension/compression members: configuration 22
+- [V3-INT-075](cases/V3-INT-075/public/t1/task.json) INT/L4/zh: 梁柱与双向轴力杆混合体系：构造28
+- [V3-INT-076](cases/V3-INT-076/public/t1/task.json) INT/L4/en: Mixed beams, columns and tension/compression members: configuration 34
+- [V3-INT-077](cases/V3-INT-077/public/t1/task.json) INT/L4/zh: 空间框架：构造03
+- [V3-INT-078](cases/V3-INT-078/public/t1/task.json) INT/L4/zh: 空间框架：构造09
+- [V3-INT-079](cases/V3-INT-079/public/t1/task.json) INT/L4/en: Plane axial-force truss: configuration 19
+- [V3-INT-080](cases/V3-INT-080/public/t1/task.json) INT/L4/zh: 平面轴力桁架：构造22
+- [V3-INT-081](cases/V3-INT-081/public/t1/task.json) INT/L4/zh: 平面轴力桁架：构造25
+- [V3-INT-082](cases/V3-INT-082/public/t1/task.json) INT/L4/en: Plane axial-force truss: configuration 28: model review and recalculation
+- [V3-INT-083](cases/V3-INT-083/public/t1/task.json) INT/L4/en: Plane axial-force truss: configuration 31: model review and recalculation
+- [V3-INT-084](cases/V3-INT-084/public/t1/task.json) INT/L4/en: Plane axial-force truss: configuration 34
+- [V3-INT-085](cases/V3-INT-085/public/t1/task.json) INT/L4/zh: 湖南新新线缆有限公司风电线缆项目可行性研究报告：2号分析子结构
+- [V3-INT-086](cases/V3-INT-086/public/t1/task.json) INT/L4/en: Feasibility study of the wind-power cable project of Hunan Xinxin Cable Co., Ltd.: analysis substructure 3
+- [V3-INT-087](cases/V3-INT-087/public/t1/task.json) INT/L4/zh: 某单层钢结构冷库结构设计：2号分析子结构
+- [V3-INT-088](cases/V3-INT-088/public/t1/task.json) INT/L4/en: Structural design of a single-story steel cold-storage building: analysis substructure 3
+- [V3-INT-089](cases/V3-INT-089/public/t1/task.json) INT/L4/en: Seismic retrofit cases for buildings and bridges in low-intensity regions: reinforced concrete frame school building 1: analysis substructure 2
+- [V3-INT-090](cases/V3-INT-090/public/t1/task.json) INT/L4/en: Seismic retrofit cases for buildings and bridges in low-intensity regions: reinforced concrete frame school building 1: analysis substructure 3
+- [V3-INT-091](cases/V3-INT-091/public/t1/task.json) INT/L4/zh: 不等高嵌固多层框架结构抗震性能变化规律的探讨：2号分析子结构
+- [V3-INT-092](cases/V3-INT-092/public/t1/task.json) INT/L4/en: Study of seismic performance variation in multistory frames with unequal restraint elevations: analysis substructure 3
+- [V3-INT-093](cases/V3-INT-093/public/t1/task.json) INT/L4/zh: 洛阳钢构工程：洛阳卓扬春都生物科技钢结构厂房：2号分析子结构
+- [V3-INT-094](cases/V3-INT-094/public/t1/task.json) INT/L4/zh: 桁架跨高比对用钢量影响的研究：2号分析子结构
+- [V3-INT-095](cases/V3-INT-095/public/t1/task.json) INT/L4/en: Study of the effect of truss span-to-depth ratio on steel consumption: analysis substructure 3
+- [V3-INT-096](cases/V3-INT-096/public/t1/task.json) INT/L4/en: Seismic retrofit cases for buildings and bridges in low-intensity regions: single-story concrete industrial building: analysis substructure 2
+- [V3-INT-097](cases/V3-INT-097/public/t1/task.json) INT/L4/zh: 低烈度区典型房屋建筑和桥梁抗震加固案例：单层混凝土工业厂房：3号分析子结构
+- [V3-INT-098](cases/V3-INT-098/public/t1/task.json) INT/L4/zh: 低烈度区典型房屋建筑和桥梁抗震加固案例：单层钢结构工业厂房：3号分析子结构
+- [V3-INT-099](cases/V3-INT-099/public/t1/task.json) INT/L4/en: Vibration serviceability analysis of a long-span steel floor in a sports training hall: analysis substructure 2
+- [V3-INT-100](cases/V3-INT-100/public/t1/task.json) INT/L4/zh: 某体育综合训练馆大跨钢结构楼盖振动舒适度分析：3号分析子结构
+- [V3-MM-001](cases/V3-MM-001/public/t1/task.json) MM/L1/zh: INT-089商业原生模型重组
+- [V3-MM-002](cases/V3-MM-002/public/t1/task.json) MM/L1/zh: MM-081商业原生模型重组
+- [V3-MM-003](cases/V3-MM-003/public/t1/task.json) MM/L1/en: MM-083 commercial native-model reconstruction
+- [V3-MM-004](cases/V3-MM-004/public/t1/task.json) MM/L1/en: MM-079 commercial native-model reconstruction
+- [V3-MM-005](cases/V3-MM-005/public/t1/task.json) MM/L1/zh: MM-080商业原生模型重组
+- [V3-MM-006](cases/V3-MM-006/public/t1/task.json) MM/L1/zh: 连续与支承梁系：构造02
+- [V3-MM-007](cases/V3-MM-007/public/t1/task.json) MM/L1/en: Continuous and supported beams: configuration 05
+- [V3-MM-008](cases/V3-MM-008/public/t1/task.json) MM/L1/en: Continuous and supported beams: configuration 08
+- [V3-MM-009](cases/V3-MM-009/public/t1/task.json) MM/L1/en: Multispan frame: configuration 01
+- [V3-MM-010](cases/V3-MM-010/public/t1/task.json) MM/L1/zh: PKPM结构V2全新三维门刚项目实测：江苏某工业厂房设计：2号分析子结构
+- [V3-MM-011](cases/V3-MM-011/public/t1/task.json) MM/L2/en: MM-086 commercial native-model reconstruction
+- [V3-MM-012](cases/V3-MM-012/public/t1/task.json) MM/L2/zh: MM-089商业原生模型重组
+- [V3-MM-013](cases/V3-MM-013/public/t1/task.json) MM/L2/zh: MM-082商业原生模型重组
+- [V3-MM-014](cases/V3-MM-014/public/t1/task.json) MM/L2/en: MM-084 commercial native-model reconstruction
+- [V3-MM-015](cases/V3-MM-015/public/t1/task.json) MM/L2/en: MM-085 commercial native-model reconstruction
+- [V3-MM-016](cases/V3-MM-016/public/t1/task.json) MM/L2/zh: 连续与支承梁系：构造11
+- [V3-MM-017](cases/V3-MM-017/public/t1/task.json) MM/L2/en: Continuous and supported beams: configuration 14
+- [V3-MM-018](cases/V3-MM-018/public/t1/task.json) MM/L2/en: Continuous and supported beams: configuration 17
+- [V3-MM-019](cases/V3-MM-019/public/t1/task.json) MM/L2/zh: 连续与支承梁系：构造20
+- [V3-MM-020](cases/V3-MM-020/public/t1/task.json) MM/L2/zh: 连续与支承梁系：构造23
+- [V3-MM-021](cases/V3-MM-021/public/t1/task.json) MM/L2/zh: 连续与支承梁系：构造26
+- [V3-MM-022](cases/V3-MM-022/public/t1/task.json) MM/L2/en: Continuous and supported beams: configuration 29
+- [V3-MM-023](cases/V3-MM-023/public/t1/task.json) MM/L2/en: End flexural releases and continuous observation nodes
+- [V3-MM-024](cases/V3-MM-024/public/t1/task.json) MM/L2/en: Continuous beam with prescribed support displacements
+- [V3-MM-025](cases/V3-MM-025/public/t1/task.json) MM/L2/zh: 指定工况自动自重与荷载保持
+- [V3-MM-026](cases/V3-MM-026/public/t1/task.json) MM/L2/en: Multispan frame: configuration 04
+- [V3-MM-027](cases/V3-MM-027/public/t1/task.json) MM/L2/zh: 多跨框架：构造07
+- [V3-MM-028](cases/V3-MM-028/public/t1/task.json) MM/L2/zh: 梁柱与双向轴力杆混合体系：构造03
+- [V3-MM-029](cases/V3-MM-029/public/t1/task.json) MM/L2/zh: 空间轴力杆系：构造01
+- [V3-MM-030](cases/V3-MM-030/public/t1/task.json) MM/L2/en: Seismic retrofit cases for buildings and bridges in low-intensity regions: single-story steel industrial building: analysis substructure 2
+- [V3-MM-031](cases/V3-MM-031/public/t1/task.json) MM/L3/zh: 多跨框架：构造10：显式节点质量模态
+- [V3-MM-032](cases/V3-MM-032/public/t1/task.json) MM/L3/zh: 多跨框架：构造13：显式节点质量模态
+- [V3-MM-033](cases/V3-MM-033/public/t1/task.json) MM/L3/en: Multispan frame: configuration 16: modal analysis with explicit nodal masses
+- [V3-MM-034](cases/V3-MM-034/public/t1/task.json) MM/L3/en: Multispan frame: configuration 19: linear elastic time history with explicit nodal masses
+- [V3-MM-035](cases/V3-MM-035/public/t1/task.json) MM/L3/zh: 多跨框架：构造22
+- [V3-MM-036](cases/V3-MM-036/public/t1/task.json) MM/L3/en: Multispan frame: configuration 25
+- [V3-MM-037](cases/V3-MM-037/public/t1/task.json) MM/L3/zh: 多跨框架：构造31
+- [V3-MM-038](cases/V3-MM-038/public/t1/task.json) MM/L3/zh: 梁柱与双向轴力杆混合体系：构造06：显式节点质量模态
+- [V3-MM-039](cases/V3-MM-039/public/t1/task.json) MM/L3/en: Mixed beams, columns and tension/compression members: configuration 09: modal analysis with explicit nodal masses
+- [V3-MM-040](cases/V3-MM-040/public/t1/task.json) MM/L3/en: Mixed beams, columns and tension/compression members: configuration 12: modal analysis with explicit nodal masses
+- [V3-MM-041](cases/V3-MM-041/public/t1/task.json) MM/L3/en: Mixed beams, columns and tension/compression members: configuration 15: modal analysis with explicit nodal masses
+- [V3-MM-042](cases/V3-MM-042/public/t1/task.json) MM/L3/zh: 梁柱与双向轴力杆混合体系：构造18：显式节点质量线弹性时程
+- [V3-MM-043](cases/V3-MM-043/public/t1/task.json) MM/L3/zh: 梁柱与双向轴力杆混合体系：构造21
+- [V3-MM-044](cases/V3-MM-044/public/t1/task.json) MM/L3/zh: 空间框架：构造02
+- [V3-MM-045](cases/V3-MM-045/public/t1/task.json) MM/L3/en: Space frame: configuration 08
+- [V3-MM-046](cases/V3-MM-046/public/t1/task.json) MM/L3/zh: 空间框架：构造11
+- [V3-MM-047](cases/V3-MM-047/public/t1/task.json) MM/L3/en: Space frame: configuration 17
+- [V3-MM-048](cases/V3-MM-048/public/t1/task.json) MM/L3/en: Space frame: configuration 20
+- [V3-MM-049](cases/V3-MM-049/public/t1/task.json) MM/L3/zh: 空间框架：构造23
+- [V3-MM-050](cases/V3-MM-050/public/t1/task.json) MM/L3/zh: 空间框架：构造26
+- [V3-MM-051](cases/V3-MM-051/public/t1/task.json) MM/L3/zh: 空间框架：构造29
+- [V3-MM-052](cases/V3-MM-052/public/t1/task.json) MM/L3/zh: 空间框架：构造32
+- [V3-MM-053](cases/V3-MM-053/public/t1/task.json) MM/L3/en: Space frame: configuration 35
+- [V3-MM-054](cases/V3-MM-054/public/t1/task.json) MM/L3/zh: 空间轴力杆系：构造04
+- [V3-MM-055](cases/V3-MM-055/public/t1/task.json) MM/L3/zh: 空间轴力杆系：构造07
+- [V3-MM-056](cases/V3-MM-056/public/t1/task.json) MM/L3/zh: 空间轴力杆系：构造10
+- [V3-MM-057](cases/V3-MM-057/public/t1/task.json) MM/L3/en: Space axial-member system: configuration 13
+- [V3-MM-058](cases/V3-MM-058/public/t1/task.json) MM/L3/zh: 空间轴力杆系：构造16
+- [V3-MM-059](cases/V3-MM-059/public/t1/task.json) MM/L3/zh: 空间轴力杆系：构造19
+- [V3-MM-060](cases/V3-MM-060/public/t1/task.json) MM/L3/en: Space axial-member system: configuration 22
+- [V3-MM-061](cases/V3-MM-061/public/t1/task.json) MM/L3/en: Space axial-member system: configuration 25
+- [V3-MM-062](cases/V3-MM-062/public/t1/task.json) MM/L3/en: Space axial-member system: configuration 28
+- [V3-MM-063](cases/V3-MM-063/public/t1/task.json) MM/L3/en: Space axial-member system: configuration 31
+- [V3-MM-064](cases/V3-MM-064/public/t1/task.json) MM/L3/zh: 空间轴力杆系：构造34
+- [V3-MM-065](cases/V3-MM-065/public/t1/task.json) MM/L3/en: Plane axial-force truss: configuration 06
+- [V3-MM-066](cases/V3-MM-066/public/t1/task.json) MM/L3/en: Plane axial-force truss: configuration 09
+- [V3-MM-067](cases/V3-MM-067/public/t1/task.json) MM/L3/en: Plane axial-force truss: configuration 12
+- [V3-MM-068](cases/V3-MM-068/public/t1/task.json) MM/L3/en: Plane axial-force truss: configuration 15
+- [V3-MM-069](cases/V3-MM-069/public/t1/task.json) MM/L3/zh: 平面轴力桁架：构造18
+- [V3-MM-070](cases/V3-MM-070/public/t1/task.json) MM/L3/en: Plane axial-force truss: configuration 21
+- [V3-MM-071](cases/V3-MM-071/public/t1/task.json) MM/L4/zh: 多跨框架：构造28
+- [V3-MM-072](cases/V3-MM-072/public/t1/task.json) MM/L4/en: Multispan frame: configuration 34
+- [V3-MM-073](cases/V3-MM-073/public/t1/task.json) MM/L4/en: Mixed beams, columns and tension/compression members: configuration 24
+- [V3-MM-074](cases/V3-MM-074/public/t1/task.json) MM/L4/en: Mixed beams, columns and tension/compression members: configuration 27
+- [V3-MM-075](cases/V3-MM-075/public/t1/task.json) MM/L4/zh: 梁柱与双向轴力杆混合体系：构造30
+- [V3-MM-076](cases/V3-MM-076/public/t1/task.json) MM/L4/zh: 梁柱与双向轴力杆混合体系：构造33
+- [V3-MM-077](cases/V3-MM-077/public/t1/task.json) MM/L4/zh: 空间框架：构造05
+- [V3-MM-078](cases/V3-MM-078/public/t1/task.json) MM/L4/zh: 空间框架：构造14
+- [V3-MM-079](cases/V3-MM-079/public/t1/task.json) MM/L4/zh: 平面轴力桁架：构造24：模型审查与重算
+- [V3-MM-080](cases/V3-MM-080/public/t1/task.json) MM/L4/en: Plane axial-force truss: configuration 27: model review and recalculation
+- [V3-MM-081](cases/V3-MM-081/public/t1/task.json) MM/L4/en: Plane axial-force truss: configuration 30: model review and recalculation
+- [V3-MM-082](cases/V3-MM-082/public/t1/task.json) MM/L4/en: Plane axial-force truss: configuration 33
+- [V3-MM-083](cases/V3-MM-083/public/t1/task.json) MM/L4/zh: 湖南新新线缆有限公司风电线缆项目可行性研究报告：1号分析子结构
+- [V3-MM-084](cases/V3-MM-084/public/t1/task.json) MM/L4/en: Feasibility study of the wind-power cable project of Hunan Xinxin Cable Co., Ltd.: analysis substructure 2
+- [V3-MM-085](cases/V3-MM-085/public/t1/task.json) MM/L4/en: Structural design of a single-story steel cold-storage building: analysis substructure 1
+- [V3-MM-086](cases/V3-MM-086/public/t1/task.json) MM/L4/zh: 某单层钢结构冷库结构设计：2号分析子结构
+- [V3-MM-087](cases/V3-MM-087/public/t1/task.json) MM/L4/en: Seismic retrofit cases for buildings and bridges in low-intensity regions: reinforced concrete frame school building 1: analysis substructure 1
+- [V3-MM-088](cases/V3-MM-088/public/t1/task.json) MM/L4/en: Seismic retrofit cases for buildings and bridges in low-intensity regions: reinforced concrete frame school building 1: analysis substructure 2
+- [V3-MM-089](cases/V3-MM-089/public/t1/task.json) MM/L4/en: Study of seismic performance variation in multistory frames with unequal restraint elevations: analysis substructure 1
+- [V3-MM-090](cases/V3-MM-090/public/t1/task.json) MM/L4/en: Study of seismic performance variation in multistory frames with unequal restraint elevations: analysis substructure 2
+- [V3-MM-091](cases/V3-MM-091/public/t1/task.json) MM/L4/zh: PKPM结构V2全新三维门刚项目实测：江苏某工业厂房设计：1号分析子结构
+- [V3-MM-092](cases/V3-MM-092/public/t1/task.json) MM/L4/zh: 洛阳钢构工程：洛阳卓扬春都生物科技钢结构厂房：1号分析子结构
+- [V3-MM-093](cases/V3-MM-093/public/t1/task.json) MM/L4/en: Luoyang steel construction: Luoyang Zhuoyang Chundu Biotechnology steel industrial building: analysis substructure 2
+- [V3-MM-094](cases/V3-MM-094/public/t1/task.json) MM/L4/zh: 桁架跨高比对用钢量影响的研究：1号分析子结构
+- [V3-MM-095](cases/V3-MM-095/public/t1/task.json) MM/L4/en: Study of the effect of truss span-to-depth ratio on steel consumption: analysis substructure 2
+- [V3-MM-096](cases/V3-MM-096/public/t1/task.json) MM/L4/en: Seismic retrofit cases for buildings and bridges in low-intensity regions: single-story concrete industrial building: analysis substructure 1
+- [V3-MM-097](cases/V3-MM-097/public/t1/task.json) MM/L4/zh: 低烈度区典型房屋建筑和桥梁抗震加固案例：单层混凝土工业厂房：2号分析子结构
+- [V3-MM-098](cases/V3-MM-098/public/t1/task.json) MM/L4/zh: 低烈度区典型房屋建筑和桥梁抗震加固案例：单层钢结构工业厂房：1号分析子结构
+- [V3-MM-099](cases/V3-MM-099/public/t1/task.json) MM/L4/zh: 某体育综合训练馆大跨钢结构楼盖振动舒适度分析：1号分析子结构
+- [V3-MM-100](cases/V3-MM-100/public/t1/task.json) MM/L4/zh: 某体育综合训练馆大跨钢结构楼盖振动舒适度分析：2号分析子结构
+- [V3-STD-001](cases/V3-STD-001/public/t1/task.json) STD/L1/zh: STD-080商业原生模型重组
+- [V3-STD-002](cases/V3-STD-002/public/t1/task.json) STD/L1/zh: STD-082商业原生模型重组
+- [V3-STD-003](cases/V3-STD-003/public/t1/task.json) STD/L1/en: STD-083 commercial native-model reconstruction
+- [V3-STD-004](cases/V3-STD-004/public/t1/task.json) STD/L1/en: MM-087 commercial native-model reconstruction
+- [V3-STD-005](cases/V3-STD-005/public/t1/task.json) STD/L1/zh: MM-091商业原生模型重组
+- [V3-STD-006](cases/V3-STD-006/public/t1/task.json) STD/L1/en: Continuous and supported beams: configuration 01
+- [V3-STD-007](cases/V3-STD-007/public/t1/task.json) STD/L1/zh: 连续与支承梁系：构造04
+- [V3-STD-008](cases/V3-STD-008/public/t1/task.json) STD/L1/zh: 连续与支承梁系：构造07
+- [V3-STD-009](cases/V3-STD-009/public/t1/task.json) STD/L1/en: Continuous and supported beams: configuration 10
+- [V3-STD-010](cases/V3-STD-010/public/t1/task.json) STD/L1/en: PKPM Structures V2 three-dimensional portal-frame project study: an industrial building in Jiangsu: analysis substructure 3
+- [V3-STD-011](cases/V3-STD-011/public/t1/task.json) STD/L2/en: STD-086 commercial native-model reconstruction
+- [V3-STD-012](cases/V3-STD-012/public/t1/task.json) STD/L2/zh: STD-089商业原生模型重组
+- [V3-STD-013](cases/V3-STD-013/public/t1/task.json) STD/L2/en: STD-081 commercial native-model reconstruction
+- [V3-STD-014](cases/V3-STD-014/public/t1/task.json) STD/L2/en: STD-084 commercial native-model reconstruction
+- [V3-STD-015](cases/V3-STD-015/public/t1/task.json) STD/L2/zh: STD-085商业原生模型重组
+- [V3-STD-016](cases/V3-STD-016/public/t1/task.json) STD/L2/zh: 连续与支承梁系：构造13
+- [V3-STD-017](cases/V3-STD-017/public/t1/task.json) STD/L2/en: Continuous and supported beams: configuration 16
+- [V3-STD-018](cases/V3-STD-018/public/t1/task.json) STD/L2/en: Continuous and supported beams: configuration 19
+- [V3-STD-019](cases/V3-STD-019/public/t1/task.json) STD/L2/zh: 连续与支承梁系：构造22
+- [V3-STD-020](cases/V3-STD-020/public/t1/task.json) STD/L2/zh: 连续与支承梁系：构造25
+- [V3-STD-021](cases/V3-STD-021/public/t1/task.json) STD/L2/zh: 连续与支承梁系：构造28
+- [V3-STD-022](cases/V3-STD-022/public/t1/task.json) STD/L2/en: End flexural releases and continuous observation nodes
+- [V3-STD-023](cases/V3-STD-023/public/t1/task.json) STD/L2/en: Continuous beam with prescribed support displacements
+- [V3-STD-024](cases/V3-STD-024/public/t1/task.json) STD/L2/zh: 指定工况自动自重与荷载保持
+- [V3-STD-025](cases/V3-STD-025/public/t1/task.json) STD/L2/zh: 多跨框架：构造03
+- [V3-STD-026](cases/V3-STD-026/public/t1/task.json) STD/L2/en: Mixed beams, columns and tension/compression members: configuration 02
+- [V3-STD-027](cases/V3-STD-027/public/t1/task.json) STD/L2/en: Space frame: configuration 01
+- [V3-STD-028](cases/V3-STD-028/public/t1/task.json) STD/L2/zh: 空间轴力杆系：构造03
+- [V3-STD-029](cases/V3-STD-029/public/t1/task.json) STD/L2/en: Plane axial-force truss: configuration 02
+- [V3-STD-030](cases/V3-STD-030/public/t1/task.json) STD/L2/zh: 洛阳钢构工程：洛阳卓扬春都生物科技钢结构厂房：3号分析子结构
+- [V3-STD-031](cases/V3-STD-031/public/t1/task.json) STD/L3/en: Multispan frame: configuration 06: modal analysis with explicit nodal masses
+- [V3-STD-032](cases/V3-STD-032/public/t1/task.json) STD/L3/zh: 多跨框架：构造09：显式节点质量模态
+- [V3-STD-033](cases/V3-STD-033/public/t1/task.json) STD/L3/en: Multispan frame: configuration 12: modal analysis with explicit nodal masses
+- [V3-STD-034](cases/V3-STD-034/public/t1/task.json) STD/L3/zh: 多跨框架：构造15：显式节点质量模态
+- [V3-STD-035](cases/V3-STD-035/public/t1/task.json) STD/L3/zh: 多跨框架：构造18：显式节点质量线弹性时程
+- [V3-STD-036](cases/V3-STD-036/public/t1/task.json) STD/L3/zh: 多跨框架：构造21：显式节点质量线弹性时程
+- [V3-STD-037](cases/V3-STD-037/public/t1/task.json) STD/L3/en: Multispan frame: configuration 27
+- [V3-STD-038](cases/V3-STD-038/public/t1/task.json) STD/L3/en: Mixed beams, columns and tension/compression members: configuration 05
+- [V3-STD-039](cases/V3-STD-039/public/t1/task.json) STD/L3/zh: 梁柱与双向轴力杆混合体系：构造08：显式节点质量模态
+- [V3-STD-040](cases/V3-STD-040/public/t1/task.json) STD/L3/en: Mixed beams, columns and tension/compression members: configuration 11: modal analysis with explicit nodal masses
+- [V3-STD-041](cases/V3-STD-041/public/t1/task.json) STD/L3/zh: 梁柱与双向轴力杆混合体系：构造14：显式节点质量模态
+- [V3-STD-042](cases/V3-STD-042/public/t1/task.json) STD/L3/en: Mixed beams, columns and tension/compression members: configuration 17: linear elastic time history with explicit nodal masses
+- [V3-STD-043](cases/V3-STD-043/public/t1/task.json) STD/L3/en: Mixed beams, columns and tension/compression members: configuration 20: linear elastic time history with explicit nodal masses
+- [V3-STD-044](cases/V3-STD-044/public/t1/task.json) STD/L3/en: Mixed beams, columns and tension/compression members: configuration 26
+- [V3-STD-045](cases/V3-STD-045/public/t1/task.json) STD/L3/en: Space frame: configuration 04
+- [V3-STD-046](cases/V3-STD-046/public/t1/task.json) STD/L3/en: Space frame: configuration 07
+- [V3-STD-047](cases/V3-STD-047/public/t1/task.json) STD/L3/zh: 空间框架：构造13
+- [V3-STD-048](cases/V3-STD-048/public/t1/task.json) STD/L3/zh: 空间框架：构造16
+- [V3-STD-049](cases/V3-STD-049/public/t1/task.json) STD/L3/zh: 空间框架：构造19
+- [V3-STD-050](cases/V3-STD-050/public/t1/task.json) STD/L3/zh: 空间框架：构造22
+- [V3-STD-051](cases/V3-STD-051/public/t1/task.json) STD/L3/en: Space frame: configuration 28
+- [V3-STD-052](cases/V3-STD-052/public/t1/task.json) STD/L3/zh: 空间框架：构造31
+- [V3-STD-053](cases/V3-STD-053/public/t1/task.json) STD/L3/en: Space frame: configuration 34
+- [V3-STD-054](cases/V3-STD-054/public/t1/task.json) STD/L3/zh: 空间轴力杆系：构造06
+- [V3-STD-055](cases/V3-STD-055/public/t1/task.json) STD/L3/en: Space axial-member system: configuration 09
+- [V3-STD-056](cases/V3-STD-056/public/t1/task.json) STD/L3/en: Space axial-member system: configuration 12
+- [V3-STD-057](cases/V3-STD-057/public/t1/task.json) STD/L3/zh: 空间轴力杆系：构造15
+- [V3-STD-058](cases/V3-STD-058/public/t1/task.json) STD/L3/en: Space axial-member system: configuration 18
+- [V3-STD-059](cases/V3-STD-059/public/t1/task.json) STD/L3/en: Space axial-member system: configuration 21
+- [V3-STD-060](cases/V3-STD-060/public/t1/task.json) STD/L3/en: Space axial-member system: configuration 24
+- [V3-STD-061](cases/V3-STD-061/public/t1/task.json) STD/L3/zh: 空间轴力杆系：构造27
+- [V3-STD-062](cases/V3-STD-062/public/t1/task.json) STD/L3/zh: 空间轴力杆系：构造30
+- [V3-STD-063](cases/V3-STD-063/public/t1/task.json) STD/L3/zh: 空间轴力杆系：构造33
+- [V3-STD-064](cases/V3-STD-064/public/t1/task.json) STD/L3/zh: 平面轴力桁架：构造08
+- [V3-STD-065](cases/V3-STD-065/public/t1/task.json) STD/L3/en: Plane axial-force truss: configuration 11
+- [V3-STD-066](cases/V3-STD-066/public/t1/task.json) STD/L3/zh: 平面轴力桁架：构造14
+- [V3-STD-067](cases/V3-STD-067/public/t1/task.json) STD/L3/zh: 平面轴力桁架：构造17
+- [V3-STD-068](cases/V3-STD-068/public/t1/task.json) STD/L3/en: Plane axial-force truss: configuration 20
+- [V3-STD-069](cases/V3-STD-069/public/t1/task.json) STD/L3/zh: 平面轴力桁架：构造23：模型审查与重算
+- [V3-STD-070](cases/V3-STD-070/public/t1/task.json) STD/L3/en: Plane axial-force truss: configuration 35
+- [V3-STD-071](cases/V3-STD-071/public/t1/task.json) STD/L4/zh: 多跨框架：构造24
+- [V3-STD-072](cases/V3-STD-072/public/t1/task.json) STD/L4/zh: 多跨框架：构造30：模型审查与重算
+- [V3-STD-073](cases/V3-STD-073/public/t1/task.json) STD/L4/zh: 多跨框架：构造33
+- [V3-STD-074](cases/V3-STD-074/public/t1/task.json) STD/L4/en: Mixed beams, columns and tension/compression members: configuration 23
+- [V3-STD-075](cases/V3-STD-075/public/t1/task.json) STD/L4/en: Mixed beams, columns and tension/compression members: configuration 29
+- [V3-STD-076](cases/V3-STD-076/public/t1/task.json) STD/L4/en: Mixed beams, columns and tension/compression members: configuration 32
+- [V3-STD-077](cases/V3-STD-077/public/t1/task.json) STD/L4/zh: 梁柱与双向轴力杆混合体系：构造35
+- [V3-STD-078](cases/V3-STD-078/public/t1/task.json) STD/L4/en: Space frame: configuration 10
+- [V3-STD-079](cases/V3-STD-079/public/t1/task.json) STD/L4/zh: 空间框架：构造25
+- [V3-STD-080](cases/V3-STD-080/public/t1/task.json) STD/L4/zh: 平面轴力桁架：构造26：模型审查与重算
+- [V3-STD-081](cases/V3-STD-081/public/t1/task.json) STD/L4/en: Plane axial-force truss: configuration 29: model review and recalculation
+- [V3-STD-082](cases/V3-STD-082/public/t1/task.json) STD/L4/en: Plane axial-force truss: configuration 32
+- [V3-STD-083](cases/V3-STD-083/public/t1/task.json) STD/L4/en: Feasibility study of the wind-power cable project of Hunan Xinxin Cable Co., Ltd.: analysis substructure 1
+- [V3-STD-084](cases/V3-STD-084/public/t1/task.json) STD/L4/zh: 湖南新新线缆有限公司风电线缆项目可行性研究报告：3号分析子结构
+- [V3-STD-085](cases/V3-STD-085/public/t1/task.json) STD/L4/en: Structural design of a single-story steel cold-storage building: analysis substructure 1
+- [V3-STD-086](cases/V3-STD-086/public/t1/task.json) STD/L4/en: Structural design of a single-story steel cold-storage building: analysis substructure 3
+- [V3-STD-087](cases/V3-STD-087/public/t1/task.json) STD/L4/en: Seismic retrofit cases for buildings and bridges in low-intensity regions: reinforced concrete frame school building 1: analysis substructure 1
+- [V3-STD-088](cases/V3-STD-088/public/t1/task.json) STD/L4/en: Seismic retrofit cases for buildings and bridges in low-intensity regions: reinforced concrete frame school building 1: analysis substructure 3
+- [V3-STD-089](cases/V3-STD-089/public/t1/task.json) STD/L4/zh: 不等高嵌固多层框架结构抗震性能变化规律的探讨：1号分析子结构
+- [V3-STD-090](cases/V3-STD-090/public/t1/task.json) STD/L4/en: Study of seismic performance variation in multistory frames with unequal restraint elevations: analysis substructure 3
+- [V3-STD-091](cases/V3-STD-091/public/t1/task.json) STD/L4/zh: PKPM结构V2全新三维门刚项目实测：江苏某工业厂房设计：1号分析子结构
+- [V3-STD-092](cases/V3-STD-092/public/t1/task.json) STD/L4/zh: 洛阳钢构工程：洛阳卓扬春都生物科技钢结构厂房：1号分析子结构
+- [V3-STD-093](cases/V3-STD-093/public/t1/task.json) STD/L4/zh: 桁架跨高比对用钢量影响的研究：1号分析子结构
+- [V3-STD-094](cases/V3-STD-094/public/t1/task.json) STD/L4/en: Study of the effect of truss span-to-depth ratio on steel consumption: analysis substructure 3
+- [V3-STD-095](cases/V3-STD-095/public/t1/task.json) STD/L4/zh: 低烈度区典型房屋建筑和桥梁抗震加固案例：单层混凝土工业厂房：1号分析子结构
+- [V3-STD-096](cases/V3-STD-096/public/t1/task.json) STD/L4/en: Seismic retrofit cases for buildings and bridges in low-intensity regions: single-story concrete industrial building: analysis substructure 3
+- [V3-STD-097](cases/V3-STD-097/public/t1/task.json) STD/L4/zh: 低烈度区典型房屋建筑和桥梁抗震加固案例：单层钢结构工业厂房：1号分析子结构
+- [V3-STD-098](cases/V3-STD-098/public/t1/task.json) STD/L4/en: Seismic retrofit cases for buildings and bridges in low-intensity regions: single-story steel industrial building: analysis substructure 3
+- [V3-STD-099](cases/V3-STD-099/public/t1/task.json) STD/L4/zh: 某体育综合训练馆大跨钢结构楼盖振动舒适度分析：1号分析子结构
+- [V3-STD-100](cases/V3-STD-100/public/t1/task.json) STD/L4/zh: 某体育综合训练馆大跨钢结构楼盖振动舒适度分析：3号分析子结构
