@@ -8,6 +8,7 @@ function once(source,before,after){assert.equal(source.split(before).length,2,be
 function grade(options){
  const bytes=fs.readFileSync(options.pinPath);assert.equal(sha(bytes),options.pinSha256);
  const pin=JSON.parse(bytes),spec=JSON.parse(readSealed(options.controlRoot,pin.specification));
+ assert.equal(spec.modelConcurrency,4,'FOUR_MODEL_SLOTS_REQUIRED');
  const auth=JSON.parse(readSealed(options.controlRoot,spec.pilotAuthority));
  const regBytes=fs.readFileSync(path.join(options.controlRoot,'preregistration.json'));
  assert.equal(sha(regBytes),auth.registrationSha256);

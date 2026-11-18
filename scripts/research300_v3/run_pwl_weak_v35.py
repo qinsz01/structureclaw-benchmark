@@ -5,10 +5,34 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import threading
 
 from .pwl_runtime_v35 import verify, digest, install
 
 SMOKE = {'V3-INT-031', 'V3-MM-074', 'V3-STD-071'}
+
+
+def limit_model_turns(base):
+    """Share four model slots across both engine pools; queue before turn timing."""
+    class LimitedBroker(base):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self.model_slots = threading.BoundedSemaphore(4)
+
+        def open_turn(self, case_id, turn_id):
+            self.model_slots.acquire()
+            try:
+                return super().open_turn(case_id, turn_id)
+            except BaseException:
+                self.model_slots.release()
+                raise
+
+        def close_turn(self, case_id, turn_id):
+            try:
+                return super().close_turn(case_id, turn_id)
+            finally:
+                self.model_slots.release()
+    return LimitedBroker
 
 
 def selected(registration, model, phase='all'):
@@ -58,7 +82,7 @@ def main():
     source = replace_once(source, "('gpt-6.1-sol', 4, 1800, 128, 200)", '(EXPECTED_MODEL, 4, 1800, 128, 200)')
     source = replace_once(source, "    work.mkdir(parents=True)", "    work.mkdir(parents=True)\n    prepare_authority(work)")
     source = replace_once(source, "    write(work / 'remote-setup.json', {'nativeHostUsed': False, 'scope': 'OpenSees-only diagnostic; 246 reserved for qualification'})", '    prepare_remote(work, cases)')
-    source = replace_once(source, "    write(work / 'execution-specification.json', spec)", "    spec.update(scope='v5-pwl-weak', pilotAuthority=descriptor(work, work/'pilot-authority.json'), remoteNativeUsed=REMOTE_USED, commercialWorkers=int(REMOTE_USED))\n    write(work / 'execution-specification.json', spec)")
+    source = replace_once(source, "    write(work / 'execution-specification.json', spec)", "    spec.update(scope='v5-pwl-weak', pilotAuthority=descriptor(work, work/'pilot-authority.json'), remoteNativeUsed=REMOTE_USED, commercialWorkers=int(REMOTE_USED), modelConcurrency=4, modelQueueOutsideTurnBudget=True)\n    write(work / 'execution-specification.json', spec)")
     source = replace_once(source, "    remote_post = {'allPassed': True, 'executed': False, 'nativeHostUsed': False, 'checks': [], 'scope': '246 excluded from pilot'}", '    remote_post = check_remote(work)')
     source = source.replace("'remoteNativeUsed': False", "'remoteNativeUsed': REMOTE_USED")
     authority = {'registrationSha256':a.registration_sha256, 'runtimePinSha256':a.runtime_pin_sha256,
@@ -98,6 +122,7 @@ def main():
           'prepare_authority':prepare,'prepare_remote':remote_setup,'check_remote':check_remote,'REMOTE_USED':False}
     exec(compile(source, frozen.__file__, 'exec'), ns)
     ns['HISTORICAL'] = pin['commit']
+    ns['FullBroker'] = limit_model_turns(ns['FullBroker'])
     ns['install'] = lambda base,sut: install(base,sut,pin['commit'])
     binding = ns['full_binding']
     def full_binding(sut):

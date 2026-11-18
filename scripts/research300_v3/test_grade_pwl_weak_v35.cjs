@@ -18,7 +18,7 @@ function fixture(t){
  const runtime=f.put('runtime-pin.json',{commit:f.options.sutCommit});
  const authority=f.put('pilot-authority.json',{registrationSha256:reg.sha256,runtimePinSha256:runtime.sha256,caseIds:ids,model:'gpt-6-luna',sutCommit:f.options.sutCommit});
  const binding=f.put('binding.json',{sutCommit:f.options.sutCommit,evaluationCode:codeBinding(),controllerCode:{}});
- const spec={kind:'research300-v32-codex-full-specification',formalComparisonScore:false,scope:'v5-pwl-weak',inputProtocol:f.options.inputProtocol,sourceBinding:binding,sutCommit:f.options.sutCommit,editionManifestSha256:sha(fs.readFileSync(path.join(edition,'manifest.json'))),cases:ids,plannedTurns:2,model:'gpt-6-luna',reasoningEffort:'high',workers:4,pilotAuthority:authority,budget:{wallTimeSecondsPerTurn:1800,nativeAttemptsPerTurn:128,toolCallsPerTurn:200}};
+ const spec={kind:'research300-v32-codex-full-specification',formalComparisonScore:false,scope:'v5-pwl-weak',inputProtocol:f.options.inputProtocol,sourceBinding:binding,sutCommit:f.options.sutCommit,editionManifestSha256:sha(fs.readFileSync(path.join(edition,'manifest.json'))),cases:ids,plannedTurns:2,model:'gpt-6-luna',reasoningEffort:'high',workers:4,modelConcurrency:4,pilotAuthority:authority,budget:{wallTimeSecondsPerTurn:1800,nativeAttemptsPerTurn:128,toolCallsPerTurn:200}};
  const pin={kind:'research300-v32-codex-full-operator-pin',formalComparisonScore:false,sourceBinding:binding},pinPath=f.root+'-pin.json',gatePath=f.root+'-gate.json';
  t.after(()=>{fs.rmSync(pinPath,{force:true});fs.rmSync(gatePath,{force:true});});
  const gate={allNewTurnsSealed:true,answersReadBeforeSeal:false,registrationSha256:reg.sha256};
@@ -34,4 +34,5 @@ test('weaker-model scope preserves real numerical verification and failed denomi
 test('unsealed batch blocks inspection',t=>{const x=fixture(t);x.gate.allNewTurnsSealed=false;assert.throws(()=>grade(x.seal()));});
 test('model cannot change after preregistration',t=>{const x=fixture(t);x.spec.model='gpt-5.6-luna';assert.throws(()=>grade(x.seal()));});
 test('budget remains fixed for weaker models',t=>{const x=fixture(t);x.spec.budget.nativeAttemptsPerTurn=129;assert.throws(()=>grade(x.seal()),/FIXED_PILOT_CONFIGURATION_REQUIRED/);});
+test('commercial and local models share four slots',t=>{const x=fixture(t);x.spec.modelConcurrency=5;assert.throws(()=>grade(x.seal()),/FOUR_MODEL_SLOTS_REQUIRED/);});
 test('missing selected capture stays a coverage error',t=>{const x=fixture(t);x.f.index.turns.pop();assert.throws(()=>grade(x.seal()),/FULL_TURN_COVERAGE_REQUIRED/);});
