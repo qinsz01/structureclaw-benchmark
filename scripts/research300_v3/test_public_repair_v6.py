@@ -2,7 +2,7 @@ import tempfile
 import unittest
 import json
 from pathlib import Path
-from .probe_cm_v6 import csv_file,validate_c_equipment,conditions
+from .probe_cm_v6 import csv_file,validate_c_equipment,conditions,contract,report_example,validate_cm_contract
 from .probe_v6 import drawing_text,reference_lateral_definition,validate_b_lateral_definition
 
 
@@ -57,6 +57,19 @@ class PublicRepair(unittest.TestCase):
             repair['originalInspectionGate']=write('gate.json',gate)
             expanded=[*ids,full[8]];reg['rerunCaseIds']=expanded;repair['affectedCaseIds']=expanded
             with self.assertRaises(AssertionError):repair_scope(reg,full)
+
+    def test_cm_contract_defines_array_selection_scope_and_force_direction(self):
+        with tempfile.TemporaryDirectory() as root:
+            for integration in ['one-way','rigid']:
+                ref={'integration':integration,'primitiveCases':['D','Q','W']}
+                for language in ['en','zh']:
+                    text=contract(ref,language);p=Path(root)/'tool-contract.md';p.write_text(text);validate_cm_contract(root,ref,language)
+                    example=json.loads(report_example(ref,language).split('```json\n')[1].split('```')[0])
+                    self.assertIsInstance(example['transfers'],list)
+                    self.assertIsInstance(example['transfers'][0]['values'],list)
+                    self.assertEqual(set(example['jobIdsByModel']),{'combined'} if integration=='rigid' else {'upper','primary'})
+                    p.write_text(text.replace(report_example(ref,language),''))
+                    with self.assertRaises(ValueError):validate_cm_contract(root,ref,language)
 
 
 if __name__=='__main__':unittest.main()

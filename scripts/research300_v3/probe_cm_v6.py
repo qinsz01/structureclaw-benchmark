@@ -33,6 +33,31 @@ def strength_choice(language):
             '正应力及稳定验算保守采用截面最厚板对应的设计强度；受剪设计强度按实际受剪板厚确定，强轴剪力用腹板、弱轴剪力用翼缘。')
 
 
+def report_example(ref,language):
+    rigid=ref['integration']=='rigid'
+    scope='combinedSelections' if rigid else 'upperSelections'
+    roles={'combined':['COMBINED_JOB_ID']} if rigid else {'upper':['UPPER_JOB_ID'],'primary':['PRIMARY_JOB_ID']}
+    row=dict(upperSupport='PUBLIC_UPPER_MARK',primaryJoint='PUBLIC_PRIMARY_MARK',**({'ux':0,'uz':0} if rigid else {'fx':0,'fz':0}))
+    example=dict(design={g:'ISSUED_OPTION_'+g for g in ['G0','G1','G2','G3']},feasible=True,cost=dict(value=0,unit='CNY'),jobIdsByModel=roles,
+                 transfers=[dict(selection=dict(kind='combination' if rigid else 'case',id='ISSUED_SELECTION_ID'),values=[row])])
+    if language=='en':
+        text=f'\n`transfers` is one JSON array, without nested model-role keys. Include exactly one block for each entry of task.json requirements.{scope}, and exactly one values row for each issued interface. '
+        text+=('The reported ux/uz are the compatible global translations at the primary interface joint. ' if rigid else
+               'The reported fx/fz are global support reactions exerted by the support on the upper structure; positive components follow the positive global axes. Primary-combination evidence belongs in jobIdsByModel and does not add transfers blocks. ')
+        text+='This complete JSON example illustrates one block and one interface only: replace every identifier and zero placeholder, and include all required jobs, blocks and interfaces.\n\n'
+    else:
+        text=f'\ntransfers 必须为一个 JSON 数组，不嵌套结构角色键。逐 task.json requirements.{scope} 条目恰报一个块，每块 values 对每个题给接口恰报一行。'
+        text+=('ux、uz 为主体接口节点相容的全局平移。' if rigid else
+               'fx、fz 为支座对上部结构施加的全局支座反力，正号沿全局坐标正向。主体组合证据列入 jobIdsByModel，不增加 transfers 块。')
+        text+='下列完整 JSON 仅示范一个块及一个接口；须替换所有标识及零占位值，并补齐全部规定作业、块和接口。\n\n'
+    return text+'```json\n'+json.dumps(example,ensure_ascii=False,indent=2)+'\n```\n'
+
+
+def validate_cm_contract(folder,ref,language):
+    if report_example(ref,language) not in (Path(folder)/'tool-contract.md').read_text():
+        raise ValueError('C/M requires the explicit transfer array, selection scope and force convention')
+
+
 def contract(ref,language):
     en=language=='en';primitive='/'.join(ref['primitiveCases'])
     if en:
@@ -53,10 +78,10 @@ Each reply contains ok, jobId and state. Only the returned jobId identifies prot
 
 Write answer.json with design (exactly G0, G1, G2, G3), feasible, cost {{value,unit:"CNY"}}, jobIdsByModel and transfers. Report cost to the nearest cent or at least eight significant digits. Every jobIdsByModel value is an array of returned jobId strings. Use exactly the roles and selections listed in task.json requirements; omit unused search jobs and duplicate or extraneous selections. Full enumeration and a utilization report are not required.
 
-For one-way transfer, report upper {primitive} cases and all required primary combinations. Each transfers block has selection {{kind,id}} and values: one unique {{upperSupport,primaryJoint,fx,fz}} row per issued interface, in kN. For a rigid assembly, use only combined; report {{upperSupport,primaryJoint,ux,uz}} in m for each required combination. The block field is values. Preserve the signs and at least eight significant digits.
+For one-way native evidence, include upper {primitive} cases and all required primary combinations in jobIdsByModel. Interface transfers cover only the upper cases; report one unique {{upperSupport,primaryJoint,fx,fz}} row per issued interface, in kN, using support-on-upper reactions. For a rigid assembly, use only combined; report {{upperSupport,primaryJoint,ux,uz}} in m for each required combination. Each block has selection {{kind,id}} and a values array. Preserve the signs and at least eight significant digits.
 
 The selected physical design is checked using the stated reference calculations. A pass requires feasibility and cost no greater than 1.03 times the exact optimum. Extra explanatory text does not replace the JSON or actual native execution. No feedback or corrections are provided during the run.
-'''
+'''+report_example(ref,language)
     return f'''# 求解与交付约定
 
 采用 StructureModelV2 schema 2.2.0：坐标 m、力 kN、弯矩 kN.m、E/G 为 MPa、密度 kg/m³、截面尺寸 mm、A 为 m²、I/J 为 m⁴；约束顺序 ux、uy、uz、rx、ry、rz。模型内部编号可不同，接口报告采用公开编号。
@@ -74,10 +99,10 @@ python3 TOOLS/analyze.py --request SCRATCH/request.json --session SESSION --outp
 
 将 answer.json 写成包含 design（恰有 G0、G1、G2、G3）、feasible、cost {{value,unit:"CNY"}}、jobIdsByModel、transfers 的对象。造价保留到分或至少八位有效数字。jobIdsByModel 每个值为实际返回 jobId 的字符串数组；结构角色和分析选择恰为 task.json requirements 所列，省略搜索中未采用的作业、重复和额外选择。不要求提交全枚举或利用率报告。
 
-单向传力时，证据为上部 {primitive} 基本工况和规定的主体组合；transfers 每块含 selection {{kind,id}} 和 values 数组，逐接口报告唯一的 {{upperSupport,primaryJoint,fx,fz}}，单位 kN。刚接整体只使用 combined，逐规定组合报告 {{upperSupport,primaryJoint,ux,uz}}，单位 m。数组字段为 values。所有有符号量保留符号及至少八位有效数字。
+单向传力时，jobIdsByModel 列上部 {primitive} 基本工况及全部规定主体组合证据；接口 transfers 只覆盖上部基本工况，逐接口报告唯一的 {{upperSupport,primaryJoint,fx,fz}}，单位 kN，采用支座对上部结构的反力。刚接整体只使用 combined，逐规定组合报告 {{upperSupport,primaryJoint,ux,uz}}，单位 m。每块含 selection {{kind,id}} 及 values 数组。所有有符号量保留符号及至少八位有效数字。
 
 所选物理方案按题定参考验算核查；通过要求为方案可行，且造价不超过精确最优值的 1.03 倍。说明文字不能代替 JSON 或真实原生求解。试跑中不反馈、不纠错。
-'''
+'''+report_example(ref,language)
 
 
 def conditions(ref,language):
@@ -255,6 +280,7 @@ def build(source,sample,output,variant):
             message+='\n上部向主体单向传力，主体变形不反馈上部。\n' if ref['integration']=='one-way' else '\n接口两节点刚接，平移及转角相容；整体只采用主体对地约束，上部支座图表示脱离主体时的支承构造。\n'
         message+='\n'+('The original substructure and source are retained; additional actions and design checks are authored benchmark conditions.' if case['language']=='en' else '保留原子结构及来源，新增作用和设计条件由本题作者设定。')
         (public/'engineering-brief.md').write_text(message+'\n');(public/'tool-contract.md').write_text(contract(ref,case['language']))
+        validate_cm_contract(public,ref,case['language'])
         task=read(original_public/'task.json');task.update(caseId=case['id'],baseCaseId=original['id'],variant=variant,
             requirements=ref['requirements'],report=['design','feasible','cost','jobIdsByModel','transfers'])
         task.pop('metricScopes',None);task.pop('constraints',None)

@@ -65,6 +65,10 @@ def audit(sample,edition):
             if variant=='B':
                 try:validate_b_lateral_definition(edition/turn['public'],read(current),case['language'])
                 except (ValueError,OSError,KeyError) as exc:local.append(str(exc))
+            if variant in ('C','M'):
+                from .probe_cm_v6 import validate_cm_contract
+                try:validate_cm_contract(edition/turn['public'],read(current),case['language'])
+                except (ValueError,OSError,KeyError) as exc:local.append(str(exc))
         rows.append(dict(caseId=case['id'],passed=not local,errors=local))
     return dict(passed=not errors and all(r['passed'] for r in rows),cases=len(rows),
                 sourceManifestSha256=sample['sourceManifestSha256'],
