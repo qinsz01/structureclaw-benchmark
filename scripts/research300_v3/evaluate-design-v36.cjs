@@ -24,7 +24,7 @@ function providers(ref,truth,answer,jobs,helpers){
  for(const role of roles){
   const ids=answer.jobIdsByModel[role];assert(Array.isArray(ids)&&ids.length&&new Set(ids).size===ids.length,'Unique nonempty model job group required');
   const group=ids.map(id=>{const job=jobs.find(j=>j.jobId===id);assert(job,'Untrusted C/M evidence ID');return job;});
-  ps[role]=ref.requirements[role+'Selections'].map(selection=>helpers.provider(models[role],selection,group));
+  ps[role]=require('./matching-providers-v36.cjs').matchingProviders(models[role],ref.requirements[role+'Selections'],group,helpers.provider);
   assert(new Set(ps[role].map(p=>p.job.jobId)).size===ids.length,'Extraneous C/M structural evidence');
  }
  const rigid=ref.integration==='rigid',roleProviders={};
