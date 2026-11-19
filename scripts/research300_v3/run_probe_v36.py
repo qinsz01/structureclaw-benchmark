@@ -44,6 +44,7 @@ def main():
             result['controllerCode'][file.relative_to(frozen.ROOT).as_posix()]=digest(file)""")
     source=once(source,"    exec(compile(source, frozen.__file__, 'exec'), ns)","""    source = replace_once(source, '范围为线弹性杆系，不要求规范承载力认证。', '范围为线弹性杆系，须完成本轮公开资料规定的规范验算与设计目标。')
     source = replace_once(source, '以下为本轮 v3.2 原始用户资料投递文本：', '以下为本轮 v3.6 原始用户资料投递文本：')
+    source = replace_once(source, "answer = scratch / ('answer-' + t['id'] + '.json')", "answer = scratch / 'answer.json'")
     exec(compile(source, frozen.__file__, 'exec'), ns)
     ns['public_delivery'], ns['packet'] = PROBE_DELIVERY, PROBE_PACKET""")
     namespace=dict(__name__='scripts.research300_v3._probe_v36',__package__='scripts.research300_v3',
