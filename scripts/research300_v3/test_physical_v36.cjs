@@ -38,3 +38,24 @@ test('closed planar PWL can be lifted without dropping transverse loads or rotat
  const transverse=structuredClone(a);transverse.load_cases[0].loads.at(-1).points[0].wy=1;assert.equal(physical(transverse,b).pass,false);
  a.elements[0].rotation_angle=0;assert.equal(physical(a,b).pass,false);
 });
+test('known project records are inert only in the explicit linear OpenSees path',()=>{
+ const a=model();a.project={name:'project',code_standard:'GB 55001-2021',design_life:50,importance_class:'II',extra:{sourceId:'source',integration:'one-way',role:'upper'}};
+ const before=structuredClone(a);assert.equal(physical(a,model()).pass,true);assert.deepEqual(a,before);
+ a.project.extra.spring=1;assert.equal(physical(a,model()).pass,false);
+ assert.deepEqual(elasticLabels(before,{engine:'PKPM'}),before);
+ const stiffness=structuredClone(before);stiffness.materials[0].E*=.9;assert.equal(physical(stiffness,model()).pass,false);
+});
+test('redundant local axis labels must equal the actual rotated member axis',()=>{
+ const b=model();b.sections[0].properties.Iy*=2;
+ const a=structuredClone(b);a.elements[0].extra={local_axis_2:[0,1,0]};assert.equal(physical(a,b).pass,true);
+ const before=structuredClone(a);a.elements[0].extra.local_axis_2=[0,0,1];assert.equal(physical(a,b).pass,false);
+ a.elements[0].rotation_angle=90;assert.equal(physical(a,b).pass,false);
+ before.elements[0].extra.unknown=1;assert.equal(physical(before,b).pass,false);
+});
+test('issued per-element grades do not override explicit elastic properties',()=>{
+ for(const [key,value,E,nu]of [['steel_grade','Q235',206000,.3],['concrete_grade','C30',30000,.2]]){
+  const b=model();Object.assign(b.materials[0],{E,nu});const a=structuredClone(b);a.elements[0][key]=value;
+  assert.equal(physical(a,b).pass,true);a.elements[0][key]='other';assert.equal(physical(a,b).pass,false);
+  a.elements[0][key]=value;a.materials[0].E*=.9;assert.equal(physical(a,b).pass,false);
+ }
+});

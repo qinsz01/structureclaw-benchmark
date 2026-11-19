@@ -3,12 +3,30 @@
 // Native requests, results and the independent Q235 resistance checks persist.
 const previous=require('./physical-v34.cjs');
 const {closedPlanarDomain,liftPlanar}=require('../challenge/physical-view-v3.cjs');
+const {axesFor}=require('../../lib/physical-model-fidelity.cjs');
 function elasticLabels(original,{engine='OpenSees',analysis='static'}={}){
  const m=structuredClone(original),c=m.analysis_control||{};
  if(engine!=='OpenSees'||analysis!=='static'||
   !['self_weight','p_delta','rigid_floor','rigid_offsets','construction_stage'].every(k=>[false,null,undefined].includes(c[k]))||
   !m.materials.every(s=>Number.isFinite(s.E)&&Number.isFinite(s.nu))||
   !m.sections.every(s=>['A','Iy','Iz','J'].every(k=>Number.isFinite(s.properties?.[k]))))return m;
+ if(m.project&&typeof m.project==='object'&&!Array.isArray(m.project)){
+  for(const key of ['name','code_standard','importance_class'])if(typeof m.project[key]==='string'||m.project[key]===null)delete m.project[key];
+  if(Number.isInteger(m.project.design_life)&&m.project.design_life>0)delete m.project.design_life;
+  if(m.project.extra&&typeof m.project.extra==='object'&&!Array.isArray(m.project.extra)){
+   for(const key of ['sourceId','integration','role'])if(typeof m.project.extra[key]==='string')delete m.project.extra[key];
+   if(!Object.keys(m.project.extra).length)delete m.project.extra;
+  }
+  if(!Object.keys(m.project).length)delete m.project;
+ }
+ for(const element of m.elements){
+  const material=m.materials.find(s=>s.id===element.material);
+  if(element.steel_grade==='Q235'&&material?.E===206000&&material?.nu===.3)delete element.steel_grade;
+  if(element.concrete_grade==='C30'&&material?.E===30000&&material?.nu===.2)delete element.concrete_grade;
+  const axis=element.extra?.local_axis_2;
+  if(Array.isArray(axis)&&axis.length===3&&axis.every(Number.isFinite)&&
+   axis.every((v,i)=>Math.abs(v-axesFor(m,element)[1][i])<=1e-12))delete element.extra.local_axis_2;
+ }
  for(const material of m.materials)if(material.fy===235&&material.E===206000&&material.nu===.3)delete material.fy;
  for(const material of m.materials)if(material.fc===14.3&&material.E===30000&&material.nu===.2)delete material.fc;
  if(c.structure_importance_factor===1)delete c.structure_importance_factor;
