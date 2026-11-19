@@ -285,6 +285,7 @@ def optimize(ref,progress=None,batch_size=128):
     from .batch_design_v6 import Sieve
     import random
     import numpy as np
+    start=time.monotonic()
     costs=group_costs(ref)
     sieve=Sieve(ref)
     rng=random.Random(20261119)
@@ -307,9 +308,21 @@ def optimize(ref,progress=None,batch_size=128):
     geometry_rejected=(len(options[3])-len(geometric_options))*math.prod(len(v) for v in options[:3])
     options[3]=geometric_options
     if not options[3]:raise ValueError('No primary section satisfies the issued geometric conditions')
-    heap=[(cost((*triple,0)),(*triple,0)) for triple in itertools.product(*(range(len(v)) for v in options[:3]))]
+    triples=list(itertools.product(*(range(len(v)) for v in options[:3])))
+    upper_triple_checks=len(triples) if not sieve.rigid else 0
+    upper_rejected=0;filter_start=time.monotonic()
+    if not sieve.rigid:
+        retained=[]
+        for offset in range(0,len(triples),batch_size):
+            block=triples[offset:offset+batch_size]
+            rejected=sieve.upper_reject([choice((*triple,0)) for triple in block])
+            retained.extend(triple for triple,reject in zip(block,rejected) if not reject)
+        upper_rejected=(len(triples)-len(retained))*len(options[3])
+        triples=retained
+    heap=[(cost((*triple,0)),(*triple,0)) for triple in triples]
     heapq.heapify(heap)
-    n=0;full=0;sieved=0;start=time.monotonic()
+    upper_filter_seconds=time.monotonic()-filter_start
+    n=0;full=0;sieved=0
     while heap:
         batch=[]
         for _ in range(batch_size):
@@ -330,6 +343,9 @@ def optimize(ref,progress=None,batch_size=128):
                             optimizationProof=dict(method='complete cost-ordered merge of disjoint upper-triple/G3 lists; first feasible leaf',
                                 evaluatedLeaves=n,fullChecks=full,sieved=sieved,domain=ref['designSpaceSize'],
                                 geometryRejectedDomain=geometry_rejected,
+                                upperRejectedDomain=upper_rejected,
+                                upperTripleChecks=upper_triple_checks,
+                                upperFilterSeconds=upper_filter_seconds,
                                 sieveControls=len(controls),maximumAbsoluteSieveError=maximum_error,
                                 seconds=time.monotonic()-start,monotoneFeasibilityAssumed=False))
         if progress:progress(dict(evaluated=n,fullChecks=full,sieved=sieved,lowerBound=lower,seconds=time.monotonic()-start))

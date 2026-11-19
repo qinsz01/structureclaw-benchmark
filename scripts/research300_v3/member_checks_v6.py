@@ -140,7 +140,8 @@ def steel_checks(element,section,L,cuts,E=206000.):
     """
     shape=section['shape'];p=section['properties']
     H,B,tw,tf,r=(shape[k] for k in ('H','B','tw','tf','r'))
-    t=max(tw,tf);f=215. if t<=16 else 205.;fv=125. if tw<=16 else 120.
+    t=max(tw,tf);f=215. if t<=16 else 205.
+    fv=125. if tw<=16 else 120.;fv_flange=125. if tf<=16 else 120.
     A=p['A'];Wx=2*p['Iy']/(H/1000);Wy=2*p['Iz']/(B/1000)
     lamx=L/math.sqrt(p['Iy']/A);lamy=L/math.sqrt(p['Iz']/A)
     def phi(lam,curve):
@@ -183,7 +184,7 @@ def steel_checks(element,section,L,cuts,E=206000.):
         # For weak-axis shear, elastic maximum occurs in the two flanges.
         weak_first=tf*B*B/4/1e9
         tau2=0. if axial_only else abs(v2)*weak_first/(p['Iz']*(2*tf/1000))/1000
-        shear=max(shear,tau2/fv)
+        shear=max(shear,tau2/fv_flange)
         equivalent=0. if axial_only else math.sqrt(stress*stress+3*(tau2*tau2+tau3*tau3))/(1.1*f)
         rows.append(dict(**{k:v for k,v in cut.items() if k!='actions'},
                          strength=stress/f,shear=shear,equivalent=equivalent,stability=stability,

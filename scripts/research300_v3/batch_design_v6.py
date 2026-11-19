@@ -1,7 +1,7 @@
 """Batched necessary-constraint sieve for the cost-ordered maintainer search.
 
-Every discarded leaf violates an issued nodal displacement constraint. Leaves
-which survive still undergo the separate polynomial member checks. This uses
+Every discarded leaf violates a necessary displacement, resistance or section
+condition. Survivors still undergo the separate polynomial member checks. This uses
 original-node consistent loads, and is cross-checked against the older sparse
 reference before it can be used in an optimization certificate.
 """
@@ -194,11 +194,12 @@ class Sieve:
         actions=(operators@U[:,dofs]-forces)@self.factors
         return actions
 
-    def end_reject(self,picks):
+    def end_reject(self,picks,roles=None):
         """Necessary resistance checks at real original member ends only."""
         rejected=np.zeros(len(picks),dtype=bool)
         selections=[i for i,c in enumerate(self.ref['codeValues']['combinationRecords']) if c['limitState']=='ULS']
         for role,model in self.models.items():
+            if roles is not None and role not in roles:continue
             actions=self.end_actions(role,picks)[...,selections]
             for ei,eid in enumerate(model.eids):
                 e,L,_,_,_=model.data[eid];group=model.membership[eid]
@@ -227,7 +228,7 @@ class Sieve:
                 Iz=np.array([o['properties']['Iz'] for o in opts])[:,None]
                 H,B,tw,tf,r=[np.array([o['shape'][k] for o in opts])[:,None] for k in ('H','B','tw','tf','r')]
                 Wx=2*Iy/(H/1000);Wy=2*Iz/(B/1000)
-                f=np.where(np.maximum(tw,tf)<=16.,215.,205.);fv=np.where(tw<=16.,125.,120.)
+                f=np.where(np.maximum(tw,tf)<=16.,215.,205.);fv=np.where(tw<=16.,125.,120.);fv_flange=np.where(tf<=16.,125.,120.)
                 lamx=L/np.sqrt(Iy/A);lamy=L/np.sqrt(Iz/A)
                 def lookup(lam,table):
                     i=np.ceil(lam-1e-12).astype(int)
@@ -259,7 +260,7 @@ class Sieve:
                         rejected|=np.any(((H-2*tf-2*r)/tw>45+25*alpha**1.66+1e-7)|((B-tw)/(2*tf)>15+1e-7),axis=1)
                     first=np.array([o['firstMomentM3'] for o in opts])[:,None]
                     v3=np.maximum(np.abs(end[:,2]),np.abs(end[:,8]));v2=np.maximum(np.abs(end[:,1]),np.abs(end[:,7]))
-                    shear=np.maximum(v3*first/(Iy*tw/1000)/1000/fv,v2*(tf*B*B/4/1e9)/(Iz*2*tf/1000)/1000/fv)
+                    shear=np.maximum(v3*first/(Iy*tw/1000)/1000/fv,v2*(tf*B*B/4/1e9)/(Iz*2*tf/1000)/1000/fv_flange)
                     rejected|=np.any(shear>1+1e-7,axis=1)
                 rejected|=np.any((strength>1+1e-7)|(stability>1+1e-7),axis=1)
         return rejected
@@ -281,9 +282,15 @@ class Sieve:
                     for role,solved,compiled in (('primary',p,primary),('upper',u,upper))}
         return values
 
-    def constraints(self,picks):
-        values=self.nodal(picks);results={}
+    def constraints(self,picks,upper_only=False):
+        if upper_only:
+            assert not self.rigid,'Rigid interfaces cannot use an independent upper bound'
+            solved,_=self.solve('upper',picks);model=self.models['upper']
+            values={'upper':{nid:solved[:,model.idx[nid]:model.idx[nid]+3]@self.factors for nid in model.ids}}
+        else:values=self.nodal(picks)
+        results={}
         for key,spec in self.ref['metricSpecifications'].items():
+            if upper_only and spec['role']!='upper':continue
             role=spec['role'];nodes={n['id']:n for n in self.ref[role+'Template']['nodes']}
             selected=[self.selections.index(s) for s in spec['selectionIds']];rows=[]
             get=lambda n,c:values[role][n][:,c,selected]
@@ -306,6 +313,13 @@ class Sieve:
             else:raise ValueError('Unqualified nodal sieve metric')
             results[key]=np.max(np.abs(np.stack(rows)),axis=(0,2))
         return results
+
+    def upper_reject(self,picks):
+        """One-way upper infeasibility rejects every G3 in that disjoint list."""
+        values=self.constraints(picks,upper_only=True)
+        constraints=[c for c in self.ref['constraints'] if c['id'] in values]
+        rejected=np.logical_or.reduce([values[c['id']]>c['absoluteLimit']*(1+1e-7)+1e-12 for c in constraints])
+        return rejected|self.end_reject(picks,roles=('upper',))
 
     def reject(self,picks):
         rejected=np.array([p['G3'] in self.geometry_reject for p in picks]);active=np.flatnonzero(~rejected)

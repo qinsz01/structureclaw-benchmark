@@ -19,6 +19,17 @@ def beam():
 
 
 class Mechanics(unittest.TestCase):
+    def test_weak_axis_shear_uses_the_flange_strength_in_a_mixed_thickness_section(self):
+        section=next(s for s in steel_catalogue() if s['id']=='HW-350x350x12x19')
+        p=section['properties'];s=section['shape'];tau=122.
+        v2=tau*1000*p['Iz']*(2*s['tf']/1000)/(s['tf']*s['B']**2/4/1e9)
+        v3=tau*1000*p['Iy']*(s['tw']/1000)/section['firstMomentM3']
+        def check(a,b):return steel_checks(dict(type='beam'),section,.5,[dict(positionM=0.,side='right',actions=[0.,a,b,0.,0.,0.])])[0]['shear']
+        self.assertAlmostEqual(check(v2,0.),122/120)
+        self.assertGreater(check(v2,0.),1.)
+        self.assertAlmostEqual(check(0.,v3),122/125)
+        self.assertLess(check(0.,v3),1.)
+
     def test_project_stress_retains_weak_axis_after_a_member_is_rolled(self):
         from .metrics_v6 import envelope
         model=beam();model['elements'][0]['rotation_angle']=90.

@@ -18,6 +18,12 @@ def csv_file(path,headings,rows):
     path.write_text(out.getvalue())
 
 
+def strength_choice(language):
+    return ('For normal-stress and stability checks, conservatively use the design strength for the thickest plate in the section. Shear design strength follows the plate carrying that shear: web for strong-axis shear and flanges for weak-axis shear.'
+            if language=='en' else
+            '正应力及稳定验算保守采用截面最厚板对应的设计强度；受剪设计强度按实际受剪板厚确定，强轴剪力用腹板、弱轴剪力用翼缘。')
+
+
 def contract(ref,language):
     en=language=='en';primitive='/'.join(ref['primitiveCases'])
     if en:
@@ -97,7 +103,7 @@ The seismic-condition and E-action schedules describe the parent cast-in-place m
 '''
         if m:
             text=text.replace('Its options use 50 mm modular b×h dimensions.','Its options use the modular b×h dimensions in the section sheets.').replace('h0 = h - 50 mm, an issued fixed dimension','h0 = h minus the fixed effective-cover offset in the seismic-condition sheet')
-        return text
+        return text+'\n\n'+strength_choice(language)+'\n'
     # This is an independent Chinese engineering brief, not a sentence-level
     # translation pipeline; Latin identifiers match the language-neutral schema.
     text='''采用 GB 55001-2021、GB 55002-2021、GB 50009-2012、GB 50011-2010（2016 年版）、GB 50017-2017 及题给 GB/T 11263-2017 截面子集。安全等级二级，使用年限 50 年。采用线弹性毛截面及小位移分析；关闭自动重力，不计 P-Δ、刚域及施工阶段。受荷面不提供刚度。原节点、连接、支座和构件转角保持不变。钢材为 Q235；目录明确给出的 A/I/J 为分析性质，A、I 计入根部圆角，J 为题定不计圆角修正的薄壁值；不利用塑性发展系数增加承载力。
@@ -129,7 +135,7 @@ The seismic-condition and E-action schedules describe the parent cast-in-place m
 '''
     if m:
         text=text.replace('截面按 50 mm 模数选 b×h','截面按截面图所列模数选 b×h').replace('h0 = h - 50 mm','h0 = h 减抗震条件图给定的有效保护层偏移量')
-    return text
+    return text+'\n\n'+strength_choice(language)+'\n'
 
 
 def schedules(ref,folder,original_public,language):

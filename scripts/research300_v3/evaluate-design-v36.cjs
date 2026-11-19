@@ -9,7 +9,7 @@ const close=(a,b,absolute=1e-8)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.ab
 function resolve(reference,choice){
  assert(choice&&Object.keys(choice).sort().join(',')==='G0,G1,G2,G3','Exactly four issued design groups required');
  for(const [g,id]of Object.entries(choice))assert(reference.designCatalogues[g]?.some(o=>o.id===id),'Unissued design choice');
- const ref=structuredClone(reference);for(const key of ['truths','modelBases','optimizationProof'])delete ref[key];
+ const ref=structuredClone(reference);for(const key of ['truths','modelBases','optimizationProof','optimumCost','costLowerBound'])delete ref[key];
  const input=JSON.stringify({reference:ref,choice}),key=crypto.createHash('sha256').update(input).digest('hex');
  if(cache.has(key))return cache.get(key);
  const python=process.env.SCLAW_V36_REFERENCE_PYTHON;assert(python&&path.isAbsolute(python),'Pinned maintainer Python required for C/M scoring');
@@ -39,11 +39,34 @@ function providers(ref,truth,answer,jobs,helpers){
  return {ps,roleProviders};
 }
 function observe(ref,answer,jobs,helpers){
- const truth=resolve(ref,answer.design),{ps,roleProviders}=providers(ref,truth,answer,jobs,helpers),metrics={};
+ const truth=resolve(ref,answer.design);
+ // Reject invalid declarations before expensive native station comparisons.
+ // A passing answer still needs every protected observation below.
+ assert(answer.feasible===true&&truth.feasible,'C/M requires a feasible code design');
+ assert(answer.cost&&['CNY','RMB'].includes(answer.cost.unit)&&close(answer.cost.value,truth.cost,.0050001),'Cost differs from physical material quantities and issued prices');
+ assert(Number.isFinite(ref.costLowerBound)&&ref.costLowerBound>0&&ref.optimumCost===ref.costLowerBound,'Missing exact finite-domain cost certificate');
+ assert(truth.cost<=1.03*ref.costLowerBound+1e-7,'Design cost exceeds 1.03 times certified optimum');
+ const {ps,roleProviders}=providers(ref,truth,answer,jobs,helpers),metrics={};
  const rigid=ref.integration==='rigid';
  for(const [key,spec]of Object.entries(ref.metricSpecifications)){
   const model=ref[spec.role+'Template'],all=engineering.rows(model,roleProviders[spec.role],spec),actual=engineering.maximum(all),expected=truth.metrics[key];
   assert(close(actual.value,expected.value,1e-10),'Native displacement constraint differs from independent mechanics');metrics[key]=actual;
+ }
+ const required=rigid?ps.combined:ps.upper;
+ assert(Array.isArray(answer.transfers)&&answer.transfers.length===required.length,'Complete interface report required');
+ for(const p of required){
+  const block=answer.transfers.filter(b=>b.selection?.kind===p.selection.kind&&b.selection?.id===p.selection.id);
+  assert(block.length===1&&Array.isArray(block[0].values)&&block[0].values.length===ref.interface.length,'Unique complete interfaces required per selection');
+  for(const link of ref.interface){
+   const row=block[0].values.filter(v=>v.upperSupport===link.upperSupport&&v.primaryJoint===link.primaryJoint);
+   const expected=truth.transfer.find(t=>t.selection.kind===p.selection.kind&&t.selection.id===p.selection.id)?.values.find(v=>v.upperSupport===link.upperSupport&&v.primaryJoint===link.primaryJoint);
+   assert(row.length===1&&expected,'Unique issued interface identity required');
+   const loc={kind:'node',id:rigid?ref.combinedMapping.P.nodes[link.primaryJoint]:link.upperSupport};
+   for(const c of rigid?['ux','uz']:['fx','fz']){
+    const value=p.read(loc,rigid?c:c==='fx'?'Fx':'Fz');
+    assert(close(value,expected[c],rigid?1e-8:1e-6)&&close(row[0][c],value,rigid?1e-8:1e-6),'Signed native interface report differs');
+   }
+  }
  }
  // Every norm/check station, including stationary points inside a member, is
  // compared with the independent calculation. No reported utilization can
@@ -62,26 +85,6 @@ function observe(ref,answer,jobs,helpers){
    assert(close(p.read(check.location,c),value,1e-6),'Native member check differs: '+check.role+' '+check.location.id+' '+c);
   }
  }
- const required=rigid?ps.combined:ps.upper;
- assert(Array.isArray(answer.transfers)&&answer.transfers.length===required.length,'Complete interface report required');
- for(const p of required){
-  const block=answer.transfers.filter(b=>b.selection?.kind===p.selection.kind&&b.selection?.id===p.selection.id);
-  assert(block.length===1&&Array.isArray(block[0].values)&&block[0].values.length===ref.interface.length,'Unique complete interfaces required per selection');
-  for(const link of ref.interface){
-   const row=block[0].values.filter(v=>v.upperSupport===link.upperSupport&&v.primaryJoint===link.primaryJoint);
-   const expected=truth.transfer.find(t=>t.selection.kind===p.selection.kind&&t.selection.id===p.selection.id)?.values.find(v=>v.upperSupport===link.upperSupport&&v.primaryJoint===link.primaryJoint);
-   assert(row.length===1&&expected,'Unique issued interface identity required');
-   const loc={kind:'node',id:rigid?ref.combinedMapping.P.nodes[link.primaryJoint]:link.upperSupport};
-   for(const c of rigid?['ux','uz']:['fx','fz']){
-    const value=p.read(loc,rigid?c:c==='fx'?'Fx':'Fz');
-    assert(close(value,expected[c],rigid?1e-8:1e-6)&&close(row[0][c],value,rigid?1e-8:1e-6),'Signed native interface report differs');
-   }
-  }
- }
- assert(answer.feasible===true&&truth.feasible,'C/M requires a feasible code design');
- assert(answer.cost&&['CNY','RMB'].includes(answer.cost.unit)&&close(answer.cost.value,truth.cost,.0050001),'Cost differs from physical material quantities and issued prices');
- assert(Number.isFinite(ref.costLowerBound)&&ref.costLowerBound>0&&ref.optimumCost===ref.costLowerBound,'Missing exact finite-domain cost certificate');
- assert(truth.cost<=1.03*ref.costLowerBound+1e-7,'Design cost exceeds 1.03 times certified optimum');
  return {metrics,cost:truth.cost,utilizations:truth.utilizations};
 }
 function oracleAnswer(ref,jobs,groups,helpers){
