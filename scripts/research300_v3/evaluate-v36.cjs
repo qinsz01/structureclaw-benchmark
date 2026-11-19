@@ -30,6 +30,7 @@ function physical(actual,expected,analysis='static',engine='OpenSees',parameters
 }
 const explicitZeroOffsets=e=>e.offsets&&typeof e.offsets==='object'&&!Array.isArray(e.offsets)
  &&Object.keys(e.offsets).every(k=>['i_x','i_y','i_z','j_x','j_y','j_z'].includes(k)&&e.offsets[k]===0);
+const interiorRecoveryCache=new WeakMap();
 
 function evidenceViews(jobs){return jobs.map(job=>{
  const model=emptyDefaults(job.state.model),result=job.state.analysisResult;
@@ -107,7 +108,24 @@ function readMapped(job,q,mapping){
  const e=job.state.model.elements.find(e=>e.id===id);assert(e,'Recovered cut lacks executed member');
  const actualAxes=axes(row.axes),modelAxes=axesFor(job.state.model,e);
  assert(actualAxes.every((a,i)=>a.every((v,j)=>Math.abs(v-modelAxes[i][j])<1e-9)),'Recovered cut axes differ from executed convention');
- const samples=row.samples.filter(s=>['left','right','continuous'].includes(s.side)).map(s=>({positionM:s.x,side:s.side,referenceFrame:'element-local',localAxes:actualAxes,
+ let nativeSamples=row.samples.filter(s=>['left','right','continuous'].includes(s.side));
+ let x=q.location.positionM,nativeSide=q.location.side;
+ if(segments?.length){
+  const matching=segments.filter(s=>(x>=s.start||samePosition(x,s.start))&&(x<=s.end||samePosition(x,s.end))),segment=nativeSide==='left'?matching[0]:matching.at(-1);
+  const reverse=segment.orientation==='reversed';x=reverse?segment.end-x:x-segment.start;if(reverse)nativeSide=nativeSide==='left'?'right':'left';
+ }else if(mapping.elementOrientation?.[q.location.id]==='reversed'){x=row.length-x;nativeSide=nativeSide==='left'?'right':'left';}
+ if(!nativeSamples.some(s=>samePosition(s.x,x)&&(s.side===nativeSide||s.side==='continuous'))){
+  let cached=interiorRecoveryCache.get(data);if(!cached)interiorRecoveryCache.set(data,cached=new Map());
+  const key=JSON.stringify([id,x,nativeSide]);let recovered=cached.get(key);
+  if(!recovered){
+   const factors=selected.kind==='case'?{[selected.id]:1}:job.state.model.load_combinations.find(c=>c.id===selected.id)?.factors;
+   assert(factors,'Executed selection has no declared action factors');
+   recovered=require('./native-recovery-v34/member-response-query.cjs').queryMemberResponse({...job.state.model,unit_system:job.state.model.unit_system||'SI'},data,'OpenSees',id,x,nativeSide,factors);
+   assert(recovered?.state==='recovered'&&recovered.method==='sampled','Exact interior native recovery unavailable; interpolation is not evidence');cached.set(key,recovered);
+  }
+  nativeSamples=[{...recovered.sample,x,side:nativeSide}];
+ }
+ const samples=nativeSamples.map(s=>({positionM:s.x,side:s.side,referenceFrame:'element-local',localAxes:actualAxes,
   components:{N:s.N,Vy:s.V2,Vz:s.V3,T:s.T,My:s.M2,Mz:s.M3}}));
  const cut=readNativeStation({memberStations:{[id]:samples},memberLengths:{[id]:row.length}},q.location.id,q.location.positionM,q.location.side,mapping);
  const value=cut[{N:'N',V2:'Vy',V3:'Vz',T:'T',M2:'My',M3:'Mz'}[q.component]];
@@ -292,6 +310,7 @@ function fromReport(model,providers,type,row,ids,idMap){
  const loc={kind:'node',id};return type==='lateral'?Math.hypot(p.read(loc,'ux'),model.coordinate_system.dimension==='3d'?p.read(loc,'uy'):0):p.read(loc,'uz');
 }
 function observe(ref,answer,jobs){
+ if(ref.designRule==='code-cost-v6')return require('./evaluate-design-v36.cjs').observe(ref,answer,jobs,{provider});
  const metrics={},transfers=[];
  if(ref.kind==='analysis'){
   assert(Object.keys(answer.jobIdsByScenario||{}).sort().join(',')===ref.scenarios.map(s=>s.id).sort().join(','),'Exact issued scenario groups required');
@@ -404,6 +423,7 @@ function evaluate(ref,answer,jobs,currentJobIds=[]){
 }
 function oracleAnswer(ref,jobs,groups={}){
  jobs=evidenceViews(jobs);
+ if(ref.designRule==='code-cost-v6')return require('./evaluate-design-v36.cjs').oracleAnswer(ref,jobs,groups,{provider});
  if(!['analysis','project'].includes(ref.kind)){
   const a=['static','query'].includes(ref.kind)?pilot.oracleAnswer(ref,staticViews(ref,jobs)):['modal','transient'].includes(ref.kind)?v2.oracleAnswer(ref,dynamicViews(ref,jobs)):v2.oracleAnswer(ref,jobs);if(ref.massRule)a.massTotal={value:ref.model.nodes.reduce((s,n)=>s+(n.mass||0),0),unit:'tonne'};return a;
  }

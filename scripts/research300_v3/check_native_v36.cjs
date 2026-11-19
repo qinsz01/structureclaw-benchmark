@@ -3,7 +3,38 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const e=require('./evaluate-v36.cjs');
 const read=p=>JSON.parse(fs.readFileSync(p)),clone=structuredClone;
 function controls(ref,a,jobs,current){
- const rows=[],run=(name,b,js=jobs,expected=false)=>{const r=e.evaluate(ref,b,js,current);rows.push({name,scope:'full-evaluator',expected,actual:r.passed,passed:r.passed===expected,failures:r.metrics.filter(m=>!m.pass)});};
+ const rows=[],run=(name,b,js=jobs,expected=false,reference=ref)=>{const r=e.evaluate(reference,b,js,current);rows.push({name,scope:'full-evaluator',expected,actual:r.passed,passed:r.passed===expected,failures:r.metrics.filter(m=>!m.pass)});};
+ if(ref.designRule==='code-cost-v6'){
+  run('missing-native-evidence',a,[]);
+  for(const [name,change]of [
+   ['wrong-cost',b=>{b.cost.value*=1.1;}],['wrong-cost-unit',b=>{b.cost.unit='m^3';}],
+   ['missing-cost',b=>{delete b.cost;}],['wrong-feasibility',b=>{b.feasible=false;}],
+   ['illegal-section',b=>{b.design.G0='UNISSUED';}],['missing-group',b=>{delete b.design.G3;}],
+   ['missing-role-evidence',b=>{delete b.jobIdsByModel;}],
+   ['wrong-interface-value',b=>{b.transfers[0].values[0][ref.integration==='rigid'?'uz':'fz']+=1;}],
+   ['missing-interface-block',b=>{b.transfers.pop();}],
+   ['wrong-interface-selection',b=>{b.transfers[0].selection.id='UNISSUED';}],
+  ]){const b=clone(a);change(b);run(name,b);}
+  const currency=clone(a);currency.cost.unit='RMB';run('equivalent-currency-name',currency,jobs,true);
+  const cents=clone(a);cents.cost.value=Math.round(cents.cost.value*100)/100;run('cost-rounded-to-cents',cents,jobs,true);
+  // Boundary controls use a synthetic certified cost level with the same
+  // physical design and original native observations; only the cap changes.
+  for(const [name,ratio,expected]of [['within-three-percent',1.029,true],['beyond-three-percent',1.031,false]]){
+   const bound=clone(ref);bound.optimumCost=bound.costLowerBound=a.cost.value/ratio;
+   run(name,a,jobs,expected,bound);
+  }
+  for(const [name,change]of [
+   ['wrong-executed-stiffness',m=>{m.materials[0].E*=.8;}],
+   ['wrong-executed-support',m=>{m.nodes[0].restraints[0]=!m.nodes[0].restraints[0];}],
+   ['wrong-executed-area',m=>{m.sections.find(s=>s.id===m.elements[0].section).properties.A*=1.1;}],
+   ['automatic-gravity-added',m=>{m.analysis_control.self_weight=true;}],
+  ]){const js=clone(jobs);for(const job of js)change(job.state.model);run(name,a,js);}
+  const signs=clone(jobs),reported=clone(a);
+  for(const job of signs)for(const record of Object.values(job.state.analysisResult.results||{}))for(const node of Object.values(record.data.displacements||{}))for(const c of ['ux','uz'])if(typeof node[c]==='number')node[c]*=-1;
+  if(ref.integration==='rigid')for(const block of reported.transfers)for(const row of block.values){row.ux*=-1;row.uz*=-1;}
+  run('correlated-native-displacement-sign-error',reported,signs);
+  return rows;
+ }
  run('missing-native-evidence',a,[]);
  const groupKey=ref.kind==='project'?'jobIdsByModel':'jobIdsByScenario';
  if(['project','analysis'].includes(ref.kind)){
@@ -57,6 +88,7 @@ function controls(ref,a,jobs,current){
  return rows;
 }
 function main(){
+ const beforeBinding=require('./code-closure-v36.cjs').codeBinding();
  const argv=process.argv.slice(2),args={};if(argv[0]?.startsWith('--'))for(let i=0;i<argv.length;i+=2)args[argv[i]]=argv[i+1];
  const [edition,work,output]=(argv[0]?.startsWith('--')?[args['--edition'],args['--work'],args['--output']]:argv).map(p=>path.resolve(p));const manifest=read(path.join(edition,'manifest.json'));fs.mkdirSync(output,{recursive:false});let positives=0,failed=0,controlCount=0,controlFailed=0;const rows=[];
  for(const row of manifest.files){const file=path.resolve(edition,row.path);if(!file.startsWith(edition+path.sep)||crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')!==row.sha256)throw Error('Edition bytes changed: '+row.path);}
@@ -73,6 +105,7 @@ function main(){
   }catch(error){failed++;const row={caseId:c.id,turnId:t.id,positive:false,error:error.stack};rows.push(row);console.log(JSON.stringify(row));}
  }
  const codeBinding=require('./code-closure-v36.cjs').codeBinding();
+ if(JSON.stringify(beforeBinding)!==JSON.stringify(codeBinding))throw Error('Maintenance checking code changed during this run');
  const result={cases:cases.length,editionCases:manifest.cases.length,turns:rows.length,passedTurns:positives,failedControls:controlFailed,fullEditionCoverage:rows.length===manifest.cases.reduce((s,c)=>s+c.turns.length,0),selectedCoverage:rows.length===cases.reduce((s,c)=>s+c.turns.length,0),positivePassed:positives,positiveFailed:failed,controls:controlCount,controlFailed,allPassed:failed===0&&controlFailed===0,candidateCalls:0,codeBinding,manifestSha256:crypto.createHash('sha256').update(fs.readFileSync(path.join(edition,'manifest.json'))).digest('hex'),rows};fs.writeFileSync(path.join(output,'summary.json'),JSON.stringify(result,null,2)+'\n');console.log(JSON.stringify({...result,rows:undefined}));process.exitCode=result.allPassed?0:1;
 }
 if(require.main===module)main();module.exports={controls};

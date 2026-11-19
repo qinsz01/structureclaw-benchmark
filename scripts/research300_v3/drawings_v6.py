@@ -7,12 +7,14 @@ from pathlib import Path
 import csv
 import hashlib
 import math
+from functools import lru_cache
 from PIL import Image, ImageDraw, ImageFont
 
 FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
 CJK_FONT = '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc'
 
 
+@lru_cache(maxsize=64)
 def font(size):
     path = CJK_FONT if Path(CJK_FONT).is_file() else FONT
     return ImageFont.truetype(path, size)
@@ -20,6 +22,27 @@ def font(size):
 
 def number(value):
     return format(value, '.12g') if isinstance(value, (int, float)) else str(value)
+
+
+class MarkLabels:
+    """Deterministic collision-free marks with explicit attachment leaders."""
+    def __init__(self,draw,bounds):self.draw=draw;self.bounds=bounds;self.boxes=[]
+
+    def put(self,text,origin,preferred,color='black',size=22):
+        d=self.draw;f=font(size);left,top,right,bottom=self.bounds
+        for shift in range(30):
+            for dx,dy in ((dx,dy) for dx in (0,-65,65,-130,130,-195,195)
+                          for dy in (-30*shift,30*shift)):
+                x,y=preferred[0]+dx,preferred[1]+dy
+                b=d.textbbox((x,y),text,font=f);box=(b[0]-4,b[1]-3,b[2]+4,b[3]+3)
+                if box[0]<left or box[1]<top or box[2]>right or box[3]>bottom:continue
+                if any(box[0]<q[2]+5 and q[0]<box[2]+5 and box[1]<q[3]+4 and q[1]<box[3]+4 for q in self.boxes):continue
+                self.boxes.append(box)
+                target=(min(max(origin[0],box[0]),box[2]),min(max(origin[1],box[1]),box[3]))
+                d.line((*origin,*target),fill='#70808e',width=1)
+                d.rectangle(box,fill='white');d.text((x,y),text,fill=color,font=f)
+                return
+        raise ValueError('A construction mark needs a detail sheet: '+text)
 
 
 class Sheets:
@@ -39,6 +62,24 @@ class Sheets:
     def table(self, stem, title, headings, rows, page_size=30):
         rows = [[number(v) for v in row] for row in rows]
         assert all(len(row) == len(headings) for row in rows)
+        probe = ImageDraw.Draw(Image.new('RGB', (10, 10)))
+        sizes=[max(probe.textbbox((0,0),str(row[j]),font=font(25))[2]
+                   for row in [headings,*rows])+38 for j in range(len(headings))]
+        if sum(sizes)+100>2000:
+            # Keep the first identifying field and a common drawing row number
+            # on every horizontal continuation; never shrink the print size.
+            parts=[];part=[];used=sizes[0]+110
+            for j in range(1,len(headings)):
+                if part and used+sizes[j]>1900:
+                    parts.append(part);part=[];used=sizes[0]+110
+                if used+sizes[j]>1900:raise ValueError('A single table cell needs a shorter drawing continuation')
+                part.append(j);used+=sizes[j]
+            if part:parts.append(part)
+            for i,columns in enumerate(parts,1):
+                self.table(f'{stem}-part{i}',f'{title} | part {i}/{len(parts)}',
+                           ['Row',headings[0],*[headings[j] for j in columns]],
+                           [[str(k+1),row[0],*[row[j] for j in columns]] for k,row in enumerate(rows)],page_size)
+            return
         for page, start in enumerate(range(0, max(1, len(rows)), page_size), 1):
             part = rows[start:start+page_size]
             body = font(25)
@@ -76,7 +117,7 @@ class Sheets:
         xs = sorted({n['x'] for n in nodes.values()})
         zs = sorted({n['z'] for n in nodes.values()})
         # Coordinate-proportional drawings plus exact station/level schedules.
-        scale = min(135.,1900/max(xs[-1]-xs[0],1.),1650/max(zs[-1]-zs[0],1.))
+        scale = min(135.,1500/max(xs[-1]-xs[0],1.),1450/max(zs[-1]-zs[0],1.))
         W = max(1600, int((xs[-1]-xs[0])*scale+450))
         H = max(900, int((zs[-1]-zs[0])*scale+500))
         img = Image.new('RGB',(W,H),'white')
@@ -102,6 +143,7 @@ class Sheets:
             d.line((175,py,W-70,py),fill='#cdd6dc',width=1)
             d.text((155,py),f'Z{i+1}',fill='#455968',font=font(22),anchor='rm')
         labels=[title]
+        annotations=[]
         for e in model['elements']:
             a,b=[xy(nodes[n]) for n in e['nodes']]
             color='#204763' if e['type'] not in ('truss','brace') else '#326d54'
@@ -110,8 +152,9 @@ class Sheets:
             L=math.hypot(dx,dy)
             offset=(-dy/L*15,dx/L*15)
             label=e['id']
-            d.text(((a[0]+b[0])/2+offset[0],(a[1]+b[1])/2+offset[1]),label,
-                   fill='#183344',font=font(17),anchor='mm',stroke_width=2,stroke_fill='white')
+            midpoint=((a[0]+b[0])/2,(a[1]+b[1])/2)
+            preferred=(midpoint[0]+17,midpoint[1]-16) if abs(dy)>abs(dx) else (midpoint[0]-30,midpoint[1]-43)
+            annotations.append((label,midpoint,preferred,'#183344'))
             labels.append(label)
         for n in nodes.values():
             x,y=xy(n)
@@ -124,8 +167,10 @@ class Sheets:
                 d.polygon([(x,y+8),(x-14,y+34),(x+14,y+34)],outline='black',width=2)
             elif n['restraints'][2]:
                 d.ellipse((x-11,y+10,x+11,y+32),outline='black',width=2)
-            d.text((x+9,y-10),n['id'],fill='black',font=font(18),stroke_width=2,stroke_fill='white')
+            annotations.append((n['id'],(x,y),(x+9,y+2),'black'))
             labels.append(n['id'])
+        marks=MarkLabels(d,(175,185,W-45,H-172))
+        for label,origin,preferred,color in annotations:marks.put(label,origin,preferred,color)
         d.text((50,H-65),'Support glyphs are schematic; the six-DOF support schedule governs. Node dots, member IDs and dimensions govern.',
                fill='black',font=font(22))
         self.save(role+'-elevation.png',img,labels)
@@ -146,8 +191,8 @@ class Sheets:
 
     def plan(self, upper, source):
         xs=sorted({n['x'] for n in upper['nodes']})
-        width=max(1400, int((xs[-1]-xs[0])*42+350))
-        img=Image.new('RGB',(width,720),'white')
+        width=min(2000,max(1400, int((xs[-1]-xs[0])*42+350)))
+        img=Image.new('RGB',(width,800),'white')
         d=ImageDraw.Draw(img)
         d.text((50,25),'UPPER | plan and loaded strips/panels',fill='black',font=font(36))
         scale=(width-330)/max(xs[-1]-xs[0],1)
@@ -156,16 +201,29 @@ class Sheets:
         labels=[]
         for n in upper['nodes']:
             d.ellipse((x(n['x'])-4,476,x(n['x'])+4,484),fill='black')
-            d.text((x(n['x']),510),n['id'],fill='black',font=font(20),anchor='mt')
             labels.append(n['id'])
+        marks=MarkLabels(d,(100,490,width-45,650))
+        for n in upper['nodes']:
+            marks.put(n['id'],(x(n['x']),480),(x(n['x'])-12,506),size=22)
         for i,z in enumerate(source['rules']['zones']):
             a,b=x(z['startX']),x(z['endX'])
-            d.rectangle((a,220,b,480),outline='#455968',width=3)
-            d.text(((a+b)/2,240),z['id'],fill='black',font=font(28),anchor='mt')
-            d.text(((a+b)/2,300),f"X {number(z['startX'])} to {number(z['endX'])} m",fill='black',font=font(23),anchor='mt')
-            if 'widthM' in z:
-                d.text(((a+b)/2,355),f"width {number(z['widthM'])} m",fill='black',font=font(23),anchor='mt')
-        d.text((50,610),'The load schedules define pressure, tributary boundaries and external bearings. This plan is schematic in Y.',
+            if source['kind']=='panel-edges':
+                d.line((a,160,a,480),fill='#8c99a0',width=2)
+                d.text(((a+b)/2,145),z['id'],fill='black',font=font(25),anchor='mt')
+            else:
+                d.rectangle((a,220,b,480),outline='#455968',width=3)
+                d.text(((a+b)/2,240),z['id'],fill='black',font=font(28),anchor='mt')
+                d.text(((a+b)/2,300),f"X {number(z['startX'])} to {number(z['endX'])} m",fill='black',font=font(23),anchor='mt')
+                if 'widthM' in z:
+                    d.text(((a+b)/2,355),f"width {number(z['widthM'])} m",fill='black',font=font(23),anchor='mt')
+        if source['kind']=='panel-edges':
+            for panel in source['panels']:
+                x0,x1,y0,y1=panel['bounds'];a,b=x(x0),x(x1)
+                d.rectangle((a,245,b,480),outline='#455968',width=3)
+                d.text(((a+b)/2,275),panel['id'],fill='black',font=font(28),anchor='mt')
+                d.text(((a+b)/2,335),f'Y {number(y0)} to {number(y1)} m',fill='black',font=font(23),anchor='mt')
+            d.text((50,675),'Panels load the drawn beam edge; the other three edges have external bearings.',fill='black',font=font(23))
+        d.text((50,725),'The load schedules define pressure, tributary boundaries and external bearings. This plan is schematic in Y.',
                fill='black',font=font(23))
         self.save('upper-load-plan.png',img,labels)
 

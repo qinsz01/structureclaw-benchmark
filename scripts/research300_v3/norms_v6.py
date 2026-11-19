@@ -72,6 +72,34 @@ PHI_B = tuple(int(x)/1000 for x in '''
 133 132 131 130 129 128 127 126 125 124
 123
 '''.split())
+PHI_C = tuple(int(x)/1000 for x in '''
+1000 1000 1000 999 999 998 997 996 995 993
+992 990 988 986 983 981 978 976 973 970
+966 959 953 947 940 934 928 921 915 909
+902 896 890 883 877 871 865 858 852 845
+839 833 826 820 813 807 800 794 787 781
+774 768 761 755 748 742 735 728 722 715
+709 702 695 689 682 675 669 662 656 649
+642 636 629 623 616 610 603 597 591 584
+578 572 565 559 553 547 541 535 529 523
+517 511 505 499 494 488 483 477 471 467
+462 458 453 449 445 440 436 432 427 423
+419 415 411 407 402 398 394 390 386 383
+379 375 371 367 363 360 356 352 349 345
+342 338 335 332 328 325 322 318 315 312
+309 306 303 300 297 294 291 288 285 282
+279 277 274 271 269 266 263 261 258 256
+253 251 248 246 244 241 239 237 235 232
+230 228 226 224 222 220 218 216 214 212
+210 208 206 204 203 201 199 197 195 194
+192 190 189 187 185 184 182 181 179 178
+176 175 173 172 170 169 167 166 165 163
+162 161 159 158 157 155 154 153 152 151
+149 148 147 146 145 144 142 141 140 139
+138 137 136 135 134 133 132 131 130 129
+128 127 126 125 124 123 123 122 121 120
+119
+'''.split())
 
 
 def mu_z(height):
@@ -107,15 +135,15 @@ def combinations():
 
 
 def phi_table_value(slenderness, curve):
-    """GB 50017-2017 Tables D.0.1/D.0.2: integer upper-neighbor lookup.
+    """GB 50017-2017 Tables D.0.1/D.0.2/D.0.3: integer upper-neighbor lookup.
 
     The question adopts rounding reduced slenderness upward to an integer.
     Only actually transcribed table entries are accepted.
     """
-    if curve not in ('a','b') or not math.isfinite(slenderness) or slenderness<0:
-        raise ValueError('Verified a/b reduced slenderness required')
+    if curve not in ('a','b','c') or not math.isfinite(slenderness) or slenderness<0:
+        raise ValueError('Verified a/b/c reduced slenderness required')
     lam=math.ceil(slenderness-1e-12)
-    table={'a':PHI_A,'b':PHI_B}[curve]
+    table={'a':PHI_A,'b':PHI_B,'c':PHI_C}[curve]
     if lam>=len(table):
         raise ValueError('Reduced slenderness exceeds verified lookup range')
     return table[lam]

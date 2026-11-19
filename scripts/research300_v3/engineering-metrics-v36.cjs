@@ -32,7 +32,7 @@ function rows(model,providers,spec){
     const loc={kind:'member',id,positionM,side};let value=Math.abs(p.read(loc,'N'))/prop.A;
     if(!['truss','brace'].includes(e.type)){
      value+=Math.abs(p.read(loc,'M2'))*s.shape.H/1000/(2*prop.Iy);
-     if(model.coordinate_system.dimension==='3d')value+=Math.abs(p.read(loc,'M3'))*s.shape.B/1000/(2*prop.Iz);
+     value+=Math.abs(p.read(loc,'M3'))*s.shape.B/1000/(2*prop.Iz);
     }
     out.push({value:value/1000,unit:'MPa',governingMember:id,positionM,side,component:'elastic-normal-stress',selection:p.selection});
    }

@@ -16,3 +16,11 @@ test('missing, empty or unissued selected analysis domain cannot synthesize a re
  assert.throws(()=>engineering.rows(model,providers,{...spec,selectionIds:['missing']}));
  assert.equal(engineering.rows(model,providers,{...spec,selectionIds:undefined}).length,2);
 });
+test('a rolled planar beam retains weak-axis bending stress from protected M3',()=>{
+ const beam={coordinate_system:{dimension:'2d'},nodes:model.nodes,
+  elements:[{id:'e',nodes:['a','b'],type:'beam',section:'s',rotation_angle:90}],
+  sections:[{id:'s',shape:{H:200,B:100},properties:{A:.01,Iy:1e-4,Iz:1e-5}}]};
+ const scope={kind:'elastic-normal-stress',members:['e']},selection={kind:'combination',id:'U'};
+ const observed=m3=>engineering.maximum(engineering.rows(beam,[{selection,read:(_loc,c)=>({N:-10,M2:2,M3:m3}[c]||0)}],scope)).value;
+ assert.equal(observed(0),3);assert.equal(observed(2),13);assert.equal(observed(-2),13);
+});

@@ -1,4 +1,4 @@
-"""Check retained source fields, structure and issued files in A/B drafts."""
+"""Check retained source fields, structure and issued files in probe editions."""
 import argparse
 import json
 from pathlib import Path
@@ -29,16 +29,18 @@ def audit(sample,edition):
     old={c['id']:c for c in read(source/'manifest.json')['cases']}
     manifest=read(edition/'manifest.json')
     rows=[];errors=[]
-    if len(manifest['cases'])!=12:errors.append('expected 12 A/B preparation cases')
+    if len(manifest['cases']) not in (12,48):errors.append('expected 12 preparation cases or all 48 probe cases')
     if {c.get('baseCaseId') for c in manifest['cases']}!=set(sample['caseIds']):
         errors.append('fixed sample coverage')
+    if len(manifest['cases'])==48 and {c['id'] for c in manifest['cases']}!={base+'-'+v for base in sample['caseIds'] for v in 'ABCM'}:
+        errors.append('fixed four-variant coverage')
     for f in manifest['files']:
         if sha(edition/f['path'])!=f['sha256']:errors.append('file binding: '+f['path'])
     for case in manifest['cases']:
         base=case['baseCaseId'];variant=case['probeVariant'];baseline=old[base]
         local=[]
         if case['id']!=base+'-'+variant:local.append('variant identity')
-        if variant not in ('A','B'):local.append('not an A/B preparation variant')
+        if variant not in ('A','B','C','M'):local.append('unknown probe variant')
         if len(case['turns'])!=1 or case['turns'][0]['id']!='t1':local.append('single t1 scope')
         for field in SOURCE_FIELDS:
             if (field in case,case.get(field))!=(field in baseline,baseline.get(field)):
@@ -46,7 +48,14 @@ def audit(sample,edition):
         for turn in case['turns']:
             previous=source/baseline['turns'][0]['private'];current=edition/turn['private']
             local+=preserved(read(previous),read(current))
-            if variant=='B' and sha(previous)!=sha(current):local.append('B private bytes')
+            if variant=='B' and sha(previous)!=sha(current):
+                before,after=read(previous),read(current)
+                response_keys={'truths','modelBases','enumeration','enumerationColumns','optimalDesigns',
+                               'leastViolationDesigns','minimumWorstUtilization','difficultyEvidence'}
+                same_inputs={k:v for k,v in before.items() if k not in response_keys}=={k:v for k,v in after.items() if k not in response_keys}
+                corrected=case.get('referenceCorrection')=='v36-retained-member-roll-biaxial-project-stress'
+                rolled=any(e.get('rotation_angle') for role in ('primary','upper') for e in before[role+'Template']['elements'])
+                if not (corrected and rolled and same_inputs):local.append('B private inputs changed without scoped stress correction')
             try:validate_packet(edition/turn['public'],variant)
             except (ValueError,OSError) as exc:local.append(str(exc))
         rows.append(dict(caseId=case['id'],passed=not local,errors=local))

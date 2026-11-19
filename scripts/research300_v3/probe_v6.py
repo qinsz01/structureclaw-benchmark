@@ -35,20 +35,20 @@ def validate_packet(public,variant):
     task=read(public/'task.json')
     if task.get('attachments')!=issued_attachments(public):
         raise ValueError('Attachment list differs from issued files')
-    if variant=='B':
+    if variant in ('B','M'):
         allowed={'engineering-brief.md','tool-contract.md','task.json','user-message.txt'}
         if any(p.name not in allowed and p.suffix!='.png' for p in public.iterdir()):
-            raise ValueError('B permits physical inputs only in drawing sheets')
-        if 'metricScopes' in task:
-            raise ValueError('B checking geometry belongs in the sheets')
+            raise ValueError(variant+' permits physical inputs only in drawing sheets')
+        if 'metricScopes' in task or variant=='M' and 'constraints' in task:
+            raise ValueError(variant+' checking geometry belongs in the sheets')
         if not any(public.glob('*.png')):
-            raise ValueError('B has no construction sheets')
-    elif variant=='A':
+            raise ValueError(variant+' has no construction sheets')
+    elif variant in ('A','C'):
         contract=(public/'tool-contract.md').read_text()
         if any(term in contract for term in ('SERVICE','REVERSE','three combinations','三个组合')):
-            raise ValueError('A retains an obsolete combination contract')
+            raise ValueError(variant+' retains an obsolete combination contract')
     else:
-        raise ValueError('Only A and B preparation packets are implemented')
+        raise ValueError('Unknown probe variant')
 
 
 def drawing_text(ref, language):
@@ -104,6 +104,13 @@ def build_b(source, sample, output):
         private.parent.mkdir(parents=True)
         shutil.copyfile(source/original['turns'][0]['private'],private)
         ref=read(private)
+        if any(e.get('rotation_angle') for role in ('primary','upper') for e in ref[role+'Template']['elements']):
+            # Preserve the original roll; the old 2D project stress omitted
+            # its weak-axis bending. This correction is confined to v3.6.
+            from .mechanics_v6 import enumerate_reference
+            ref=enumerate_reference(ref)
+            private.write_text(json.dumps(ref,ensure_ascii=False,separators=(',',':'))+'\n')
+            case['referenceCorrection']='v36-retained-member-roll-biaxial-project-stress'
         public=output/turn['public']
         public.mkdir(parents=True)
         original_public=source/original['turns'][0]['public']
