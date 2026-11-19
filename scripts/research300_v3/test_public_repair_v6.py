@@ -2,11 +2,24 @@ import tempfile
 import unittest
 import json
 from pathlib import Path
-from .probe_cm_v6 import csv_file,validate_c_equipment,conditions,contract,report_example,validate_cm_contract
+from .probe_cm_v6 import csv_file,validate_c_equipment,conditions,contract,report_example,validate_cm_contract,validate_equipment_path
 from .probe_v6 import drawing_text,reference_lateral_definition,validate_b_lateral_definition
 
 
 class PublicRepair(unittest.TestCase):
+    def test_equipment_primary_load_path_is_explicit_in_both_languages(self):
+        ref={'probeVariant':'C','primaryTemplate':{'materials':[{'type':'steel'}]}}
+        with tempfile.TemporaryDirectory() as root:
+            for language in ['en','zh']:
+                text=conditions(ref,language)
+                clause='nearest primary interface joints on either side' if language=='en' else '两侧最近的主体接口节点'
+                for name in ['engineering-brief.md','user-message.txt']:(Path(root)/name).write_text(text)
+                validate_equipment_path(root,language)
+                for name in ['engineering-brief.md','user-message.txt']:
+                    p=Path(root)/name;p.write_text(text.replace(clause,''))
+                    with self.assertRaises(ValueError):validate_equipment_path(root,language)
+                    p.write_text(text)
+
     def test_equipment_action_case_is_required_and_matches_the_issued_force(self):
         ref={'loadRules':{'equipmentAction':{'positionX':1.25,'fxKN':13.6}}}
         with tempfile.TemporaryDirectory() as root:

@@ -27,6 +27,14 @@ def validate_c_equipment(folder,ref):
         raise ValueError('C equipment schedule differs from the issued action')
 
 
+def validate_equipment_path(folder,language):
+    clause=('nearest primary interface joints on either side' if language=='en' else
+            '两侧最近的主体接口节点')
+    for name in ('engineering-brief.md','user-message.txt'):
+        if clause not in (Path(folder)/name).read_text():
+            raise ValueError('C/M equipment resultant must explicitly act on primary interface joints')
+
+
 def strength_choice(language):
     return ('For normal-stress and stability checks, conservatively use the design strength for the thickest plate in the section. Shear design strength follows the plate carrying that shear: web for strong-axis shear and flanges for weak-axis shear.'
             if language=='en' else
@@ -112,7 +120,7 @@ def conditions(ref,language):
 
 Members use a right-handed local system, axis 1 from i to j and unrotated axis 2 along global Y. B is along local 2 and H along local 3; member rotation turns these axes about i-to-j. All original out-of-plane restraints persist. Each original numbered member is a checking segment. The prescribed effective lengths about both section axes and lateral fork spacing are its original end-to-end length. Loads act at member centroids. Use the conservative uniform maximum-moment envelope with beta_m = beta_t = beta_b = 1, symmetric-section eta = 1, full unperforated sections, and adequate external bearing stiffeners/connections. Check elastic normal strength, shear strength, compression/bending member stability and local plate eligibility. Use GB 50017 Table 7.2.1-1 (including note 1 for Q235) and Tables D.0.1/D.0.2/D.0.3; round reduced slenderness upward to the next integer printed row. This exercise permits only the transcribed a/b/c domain (up to 249/250/250 respectively) and S1–S4 plates for bending/beam-column members. Axial compression bars instead use the applicable 7.3 width/thickness limits. No postbuckling/effective-width resistance is used. Beam LTB uses C.0.1 and its C.0.1-7 correction. Include interior force/stress extrema. For local plate eligibility, use the conservative compression-force and absolute biaxial-moment envelope without beneficial axial-tension credit.
 
-The issued upper spans are main load-bearing beams and have continuous relative vertical-deflection limits L/400 for characteristic action combinations and L/500 for Q alone. The reference chord interpolates the displaced span ends at the orthogonal projection of each original position; initial camber is excluded. The original nodal checking scopes also persist with the current limits. Steel frame story drift uses wind standard value alone (both signs), as in GB 50017 B.2; nonframe lateral movement retains the issued reference-displacement scope. Member self-weight belongs to D, with g = 9.80665 m/s²; beam/column gravity is distributed and axial-bar gravity is split equally between ends. Panel D follows thickness, unit weight and finishes. Two-way panels use 45-degree tributaries to the listed edge, with the other three edges externally supported. Strip gravity/live load acts downward per horizontal projected area. The equipment resultant acts at its listed original X and transfers by the lever rule through the nearest interface joints on either side.
+The issued upper spans are main load-bearing beams and have continuous relative vertical-deflection limits L/400 for characteristic action combinations and L/500 for Q alone. The reference chord interpolates the displaced span ends at the orthogonal projection of each original position; initial camber is excluded. The original nodal checking scopes also persist with the current limits. Steel frame story drift uses wind standard value alone (both signs), as in GB 50017 B.2; nonframe lateral movement retains the issued reference-displacement scope. Member self-weight belongs to D, with g = 9.80665 m/s²; beam/column gravity is distributed and axial-bar gravity is split equally between ends. Panel D follows thickness, unit weight and finishes. Two-way panels use 45-degree tributaries to the listed edge, with the other three edges externally supported. Strip gravity/live load acts downward per horizontal projected area. The equipment resultant acts at its listed original X and transfers by the lever rule through the nearest primary interface joints on either side.
 
 Choose one issued option independently for each original group. G0/G1/G2 select the three upper spans; G3 selects the original primary group, preserving its nominal section families. Minimize cost = steel mass × 5 CNY/kg + concrete volume × 600 CNY/m³. Only the modeled structural members enter this objective. All steel groups use the same 64-row catalogue; each concrete-primary option specifies all used original section families. Geometry is unchanged by a section choice.
 '''
@@ -288,6 +296,7 @@ def build(source,sample,output,variant):
         task['attachments']=issued_attachments(public)
         (public/'task.json').write_text(json.dumps(task,ensure_ascii=False,indent=2)+'\n')
         (public/'user-message.txt').write_text(message+'\n\n'+(public/'tool-contract.md').read_text()+'\n\n'+json.dumps(task,ensure_ascii=False,indent=2)+'\n')
+        validate_equipment_path(public,case['language'])
         private=output/turn['private'];private.parent.mkdir(parents=True);private.write_text(json.dumps(ref,ensure_ascii=False,separators=(',',':'))+'\n')
         cases.append(case)
     files=[dict(path=p.relative_to(output).as_posix(),sha256=sha(p),bytes=p.stat().st_size) for p in sorted((output/'cases').rglob('*')) if p.is_file()]

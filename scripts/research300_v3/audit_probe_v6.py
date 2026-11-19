@@ -66,8 +66,10 @@ def audit(sample,edition):
                 try:validate_b_lateral_definition(edition/turn['public'],read(current),case['language'])
                 except (ValueError,OSError,KeyError) as exc:local.append(str(exc))
             if variant in ('C','M'):
-                from .probe_cm_v6 import validate_cm_contract
+                from .probe_cm_v6 import validate_cm_contract,validate_equipment_path
                 try:validate_cm_contract(edition/turn['public'],read(current),case['language'])
+                except (ValueError,OSError,KeyError) as exc:local.append(str(exc))
+                try:validate_equipment_path(edition/turn['public'],case['language'])
                 except (ValueError,OSError,KeyError) as exc:local.append(str(exc))
         rows.append(dict(caseId=case['id'],passed=not local,errors=local))
     return dict(passed=not errors and all(r['passed'] for r in rows),cases=len(rows),
