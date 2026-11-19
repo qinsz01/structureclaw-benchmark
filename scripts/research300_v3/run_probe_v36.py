@@ -12,12 +12,35 @@ from .run_pwl_safe_v35 import isolated,guarded_probe,tracked_dispatch
 from .public_delivery_v36 import public_delivery,packet
 
 
+def repair_scope(reg,full_ids):
+    repair=reg['repair'];ids=reg['rerunCaseIds']
+    assert reg['kind']=='v3-v6-l4-probe-repair-preregistration'
+    assert ids==repair['affectedCaseIds'] and 0<len(ids)<=48 and len(ids)==len(set(ids)) and set(ids)<=set(full_ids)
+    for key in ('originalInspectionGate','originalOperatorPin','affectedEvidenceAudit'):
+        descriptor=repair[key]
+        assert frozen.digest(Path(descriptor['path']))==descriptor['sha256']
+    gate=json.loads(Path(repair['originalInspectionGate']['path']).read_bytes())
+    assert gate['allNewTurnsSealed'] and gate['answersReadBeforeSeal'] is False
+    assert gate['registrationSha256']==repair['originalRegistrationSha256']
+    assert any(s['operatorPinSha256']==repair['originalOperatorPin']['sha256'] and s['turns']==48 for s in gate['scopes'])
+    pin=json.loads(Path(repair['originalOperatorPin']['path']).read_bytes())
+    assert pin['kind']=='research300-v32-codex-full-operator-pin' and pin['formalComparisonScore'] is False
+    audit=json.loads(Path(repair['affectedEvidenceAudit']['path']).read_bytes())
+    assert audit['affectedCaseIds']==ids and set(audit['originalCaseIds'])==set(full_ids)
+    return ids
+
+
 def selected(reg,model,phase='all'):
     assert model=='gpt-6.1-sol' and phase=='all'
     ids=reg['rerunCaseIds']
-    assert len(ids)==len(set(ids))==48
-    bases={cid[:-2] for cid in ids}
-    assert len(bases)==12 and set(ids)=={base+'-'+v for base in bases for v in 'ABCM'}
+    manifest=json.loads((Path(reg['edition'])/'manifest.json').read_bytes())
+    full_ids=[c['id'] for c in manifest['cases']]
+    bases={cid[:-2] for cid in full_ids}
+    assert len(full_ids)==len(set(full_ids))==48 and len(bases)==12 and set(full_ids)=={base+'-'+v for base in bases for v in 'ABCM'}
+    if reg.get('repair') or reg.get('kind')=='v3-v6-l4-probe-repair-preregistration':
+        repair_scope(reg,full_ids)
+    else:
+        assert len(ids)==len(set(ids))==48 and set(ids)==set(full_ids)
     acceptance=Path(reg['acceptance']['path'])
     assert frozen.digest(acceptance)==reg['acceptance']['sha256']
     report=json.loads(acceptance.read_bytes())

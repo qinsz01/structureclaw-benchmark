@@ -26,7 +26,7 @@ function emptyDefaults(model){
  if(m.extensions&&typeof m.extensions==='object'&&!Array.isArray(m.extensions)&&Object.keys(m.extensions).length===0)delete m.extensions;return m;
 }
 function physical(actual,expected,analysis='static',engine='OpenSees',parameters={}){
- return require('./physical-v34.cjs').physical(engine==='OpenSees'?activePwlModel(actual):actual,engine==='OpenSees'?activePwlModel(expected):expected,{analysis,engine,parameters});
+ return require('./physical-v36.cjs').physical(engine==='OpenSees'?activePwlModel(actual):actual,engine==='OpenSees'?activePwlModel(expected):expected,{analysis,engine,parameters});
 }
 const explicitZeroOffsets=e=>e.offsets&&typeof e.offsets==='object'&&!Array.isArray(e.offsets)
  &&Object.keys(e.offsets).every(k=>['i_x','i_y','i_z','j_x','j_y','j_z'].includes(k)&&e.offsets[k]===0);

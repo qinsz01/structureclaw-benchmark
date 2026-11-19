@@ -51,6 +51,16 @@ def validate_packet(public,variant):
         raise ValueError('Unknown probe variant')
 
 
+def reference_lateral_definition(language):
+    return ('For primaryLateral, take the nonnegative norm of the horizontal relative-displacement vector before dividing by L (absolute relative X in a plane). Primary vertical relative displacement retains its sign.' if language=='en' else
+            'primaryLateral 采用水平相对位移向量的非负范数除以 L，平面内即相对 X 位移的绝对值；主体竖向相对位移仍保留符号。')
+
+
+def validate_b_lateral_definition(folder,ref,language):
+    if ref['metricSpecifications']['primaryLateral']['kind']=='reference-displacement' and reference_lateral_definition(language) not in (Path(folder)/'engineering-brief.md').read_text():
+        raise ValueError('B horizontal reference-displacement magnitude must be explicit')
+
+
 def drawing_text(ref, language):
     en=language=='en'
     material=[]
@@ -59,6 +69,8 @@ def drawing_text(ref, language):
             material.append(f'{role}, {m["id"]}: E = {m["E"]:.12g} MPa; nu = {m["nu"]:.12g}; rho = {m["rho"]:.12g} kg/m3.')
     # Physical numbers excluded by B occur only in the construction sheets.
     common='\n\n'.join(material)
+    if ref['metricSpecifications']['primaryLateral']['kind']=='reference-displacement':
+        common+='\n\n'+reference_lateral_definition(language)
     if en:
         return '''Complete the section selection from the supplied construction sheets. All geometry, section choices, supports, interfaces and applied load values are in the sheets; their dimensions govern the schematic layout.
 

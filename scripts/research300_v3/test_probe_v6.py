@@ -132,7 +132,8 @@ class DispatchScope(unittest.TestCase):
                           normativeReviewComplete=True,candidateCalls=0)
             p.write_text(json.dumps(accepted))
             ids=[f'V3-STD-{i:03}-{v}' for i in range(1,13) for v in 'ABCM']
-            reg=dict(rerunCaseIds=ids,acceptance=dict(path=str(p),sha256=sha(p)),referenceRuntime={})
+            edition=Path(tmp)/'edition';edition.mkdir();(edition/'manifest.json').write_text(json.dumps({'cases':[{'id':cid} for cid in ids]}))
+            reg=dict(edition=str(edition),rerunCaseIds=ids,acceptance=dict(path=str(p),sha256=sha(p)),referenceRuntime={})
             with patch('subprocess.check_call') as checked:
                 self.assertEqual(selected(reg,'gpt-6.1-sol'),ids)
                 checked.assert_called_once()

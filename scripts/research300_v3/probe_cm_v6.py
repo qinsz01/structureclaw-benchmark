@@ -18,6 +18,15 @@ def csv_file(path,headings,rows):
     path.write_text(out.getvalue())
 
 
+def validate_c_equipment(folder,ref):
+    rows=list(csv.DictReader((Path(folder)/'equipment.csv').read_text().splitlines()))
+    action=ref['loadRules']['equipmentAction']
+    if len(rows)!=1 or rows[0].get('Action case')!='W':
+        raise ValueError('C equipment action must explicitly belong to W')
+    if float(rows[0]['X (m)'])!=action['positionX'] or float(rows[0]['Fx (kN)'])!=action['fxKN']:
+        raise ValueError('C equipment schedule differs from the issued action')
+
+
 def strength_choice(language):
     return ('For normal-stress and stability checks, conservatively use the design strength for the thickest plate in the section. Shear design strength follows the plate carrying that shear: web for strong-axis shear and flanges for weak-axis shear.'
             if language=='en' else
@@ -93,7 +102,7 @@ Combination names identify evidence only: U0/U1 are favorable/adverse D factors,
 '''
         else:
             text+='''
-External D/Q/W characteristic values and the complete numeric action combinations are in the load schedules. Strip W acts per actual strip area along its upward normal. Use U combinations for resistance, S combinations for nonseismic serviceability, and S-Qonly for the Q-only deflection check.
+External D/Q/W characteristic values and the complete numeric action combinations are in the load schedules. The equipment horizontal resultant belongs to W; its listed positive Fx is along global +X. Strip W acts per actual strip area along its upward normal. Use U combinations for resistance, S combinations for nonseismic serviceability, and S-Qonly for the Q-only deflection check.
 '''
         if mixed:
             text+='''
@@ -125,7 +134,7 @@ The seismic-condition and E-action schedules describe the parent cast-in-place m
 '''
     else:
         text+='''
-外加 D、Q、W 标准值和完整数值组合见荷载表。条带 W 按实际条带面积沿向上法线；承载力用 U 组合，非地震使用性用 S 组合，仅 Q 挠度用 S-Qonly。
+外加 D、Q、W 标准值和完整数值组合见荷载表。设备水平合力归入 W，表列正 Fx 沿全局 +X。条带 W 按实际条带面积沿向上法线；承载力用 U 组合，非地震使用性用 S 组合，仅 Q 挠度用 S-Qonly。
 '''
     if mixed:
         text+='''
@@ -179,7 +188,7 @@ def schedules(ref,folder,original_public,language):
             ['equipment X',a['positionX'],'m'],['wall area',c['wallAreaM2'],'m2'],
             ['ground Z',c['groundZ'],'m'],['basic wind pressure',c['basicWindPressureKNPerM2'],'kN/m2']])
     else:
-        csv_file(folder/'equipment.csv',['X (m)','Fx (kN)'],[[a['positionX'],a['fxKN']]])
+        csv_file(folder/'equipment.csv',['Action case','X (m)','Fx (kN)'],[['W',a['positionX'],a['fxKN']]])
         csv_file(folder/'combinations.csv',['Selection','D','Q','W','E','Limit state'],
                  [[c['id'],*[c['factors'].get(k,0.) for k in ('D','Q','W','E')],c['limitState']] for c in ref['codeValues']['combinationRecords']])
 
@@ -229,6 +238,7 @@ def build(source,sample,output,variant):
             shutil.copytree(original_public,public)
             for p in (public/'design-options.csv',public/'terminology.md'):p.unlink(missing_ok=True)
             for p in tables.glob('*.csv'):shutil.copyfile(p,public/p.name)
+            validate_c_equipment(public,ref)
             brief=(original_public/'engineering-brief.md').read_text();marker='## Engineering conditions' if case['language']=='en' else '## 工程条件'
             geometry=brief.split(marker)[0]
             geometry=re.sub(r'(?m)^.*(?:为矩形，宽 × 高为|are rectangular|is rectangular).*$','',geometry)

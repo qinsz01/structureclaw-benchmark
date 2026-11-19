@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from .audit_structure_v5 import SOURCE_FIELDS,geometry,models
 from .model_states_v5 import materialize
-from .probe_v6 import read,sha,verify_source,validate_packet
+from .probe_v6 import read,sha,verify_source,validate_packet,validate_b_lateral_definition
 
 
 def preserved(before,after):
@@ -58,6 +58,13 @@ def audit(sample,edition):
                 if not (corrected and rolled and same_inputs):local.append('B private inputs changed without scoped stress correction')
             try:validate_packet(edition/turn['public'],variant)
             except (ValueError,OSError) as exc:local.append(str(exc))
+            if variant=='C':
+                from .probe_cm_v6 import validate_c_equipment
+                try:validate_c_equipment(edition/turn['public'],read(current))
+                except (ValueError,OSError,KeyError) as exc:local.append(str(exc))
+            if variant=='B':
+                try:validate_b_lateral_definition(edition/turn['public'],read(current),case['language'])
+                except (ValueError,OSError,KeyError) as exc:local.append(str(exc))
         rows.append(dict(caseId=case['id'],passed=not local,errors=local))
     return dict(passed=not errors and all(r['passed'] for r in rows),cases=len(rows),
                 sourceManifestSha256=sample['sourceManifestSha256'],
