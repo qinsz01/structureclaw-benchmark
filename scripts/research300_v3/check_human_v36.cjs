@@ -17,11 +17,20 @@ function controls(ref,a,jobs,current){
  for(const j of annotated){
   const m=j.state.model;m.project={name:'Drawing calculation',extra:{safety_grade:'II'}};
   m.wind={extra:{screen:'documentary'}};m.site_seismic={intensity:7};m.structure_system={type:'frame'};
-  for(const e of m.elements)e.extra={drawing_group:'KL',effective_length_factor:1};
+  for(const e of m.elements){e.extra={drawing_group:'KL',effective_length_factor:1};e.seismic_grade='third';}
   const frameNodes=new Set(m.elements.filter(e=>['beam','column'].includes(e.type)).flatMap(e=>e.nodes));
   for(const n of m.nodes)if(!frameNodes.has(n.id)){n.restraints||=Array(6).fill(false);for(const i of [3,4,5])n.restraints[i]=!n.restraints[i];}
  }
  run('documentary-metadata-and-axial-gauges',a,annotated,true);
+ const moduli=structuredClone(jobs);
+ for(const j of moduli)for(const s of j.state.model.sections){
+  const H=s.shape?.H,B=s.shape?.B;if(!(H>0&&B>0))continue;
+  s.properties.Wx=2*s.properties.Iy/(H/1000);s.properties.Wz=2*s.properties.Iz/(B/1000);
+ }
+ run('correct-derived-section-moduli',a,moduli,true);
+ const wrongModuli=structuredClone(moduli);
+ for(const j of wrongModuli)for(const s of j.state.model.sections)if(s.properties.Wx)s.properties.Wx*=1.002;
+ run('wrong-derived-section-modulus',a,wrongModuli);
  const missing=structuredClone(a);
  for(const role of Object.keys(missing.jobIdsByModel))missing.jobIdsByModel[role]=missing.jobIdsByModel[role].filter(id=>!Object.values(jobs.find(j=>j.jobId===id).state.analysisResult.results).some(r=>r.selection?.kind==='case'&&r.selection.id==='Q'));
  const missingIds=new Set(Object.values(missing.jobIdsByModel).flat());

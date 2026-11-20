@@ -62,7 +62,8 @@ function physical(a,b,options={}){
  }
  if(options.humanReading){
   a=require('./active-pwl-v35.cjs').activePwlModel(a);b=require('./active-pwl-v35.cjs').activePwlModel(b);
-  const {mechanicalView}=require('./human-input-view-v36.cjs');a=mechanicalView(a);b=mechanicalView(b);
+  const {mechanicalView}=require('./human-input-view-v36.cjs'),originalA=a,originalB=b;
+  a=mechanicalView(originalA,originalB);b=mechanicalView(originalB,originalA);
   for(const m of [a,b])if(m.metadata){delete m.metadata.humanReading;if(!Object.keys(m.metadata).length)delete m.metadata;}
   a=previous.normalize(a,options);b=previous.normalize(b,options);
   for(const m of [a,b]){

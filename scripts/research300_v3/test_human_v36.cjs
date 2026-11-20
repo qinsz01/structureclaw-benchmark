@@ -16,12 +16,20 @@ test('human documentary fields do not change a linear model; stiffness remains s
  const b=fixture(),a=structuredClone(b);
  a.project={name:'Issued design',extra:{safety_grade:'II'}};a.wind={extra:{screen_area:6}};
  a.site_seismic={intensity:7};a.structure_system={type:'frame'};
- for(const e of a.elements)e.extra={physical_member:'KL1',effective_length_factor:1};
+ for(const e of a.elements){e.extra={physical_member:'KL1',effective_length_factor:1};e.seismic_grade='third';}
  for(const n of a.nodes)n.extra={drawing_note:'grid intersection'};
  const before=structuredClone(a);assert.equal(physical(a,b,{humanReading:true}).pass,true);
  assert.deepEqual(a,before,'Comparison must not rewrite the original model');
  a.materials[0].E*=.9;if(a.materials[0].G)a.materials[0].G*=.9;
  assert.equal(physical(a,b,{humanReading:true}).pass,false);
+});
+test('correct optional section moduli are equivalent; wrong table values remain strict',()=>{
+ const b=fixture();b.sections[0].shape={kind:'H',H:200,B:100,tw:6,tf:10};
+ const a=structuredClone(b),p=a.sections[0].properties;
+ p.Wx=2*p.Iy/.2;p.Wz=2*p.Iz/.1;
+ assert.equal(physical(a,b,{humanReading:true}).pass,true);
+ p.Wx*=1.0008;assert.equal(physical(a,b,{humanReading:true}).pass,true);
+ p.Wx=2*p.Iy/.2*1.002;assert.equal(physical(a,b,{humanReading:true}).pass,false);
 });
 test('axial-bar rotational gauges are inactive, while translational supports stay strict',()=>{
  const b=fixture();for(const e of b.elements)e.type='truss';const a=structuredClone(b);
