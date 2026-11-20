@@ -71,7 +71,7 @@ Provide an economical feasible design. Select GL1, GL2 and GL3 independently fro
 
 Design conditions: safety grade II; 50-year life; ordinary offices; no live-load area or storey reductions. Use GB 55001-2021, GB 55002-2021, GB 50009-2012, GB 50011-2010 (2016 edition), GB 50017-2017 and the issued GB/T 11263-2017 section schedule. Current general-code characteristic action values and factors take precedence. Use the minimum adverse and maximum favourable factors allowed by GB 55001. Permanent and live loading are each one fully correlated action.
 
-Wind reference height is measured from the windward screen ground shown in the load drawing; the primary building stands on its separate terrace at elevation 0.000. The drawings give all setting-out, supports, connections, loading areas and screen dimensions. Only the independent solid screen is exposed to wind; terrain B, flat terrain, no neighbouring-building interference. Use the independent-wall shape and linear interpolation between the printed GB 50009 height-table entries. For this commission, treat wind pulsation as for a primary load-bearing structure and adopt the general code minimum amplification factor. Adopt uniform pressure at the screen top and consider either wind direction. Its external bearings transmit a horizontal resultant to the primary at the indicated position; use a simply supported distribution bracket between the two adjacent marked bearings. Other surfaces are sheltered.
+Wind reference height is measured from the windward screen ground shown in the load drawing; the primary building stands on its separate terrace at elevation 0.000. The drawings give all setting-out, supports, connections, loading areas and screen dimensions. Only the independent solid screen is exposed to wind; terrain B, flat terrain, no neighbouring-building interference. Use the independent-wall shape and linear interpolation between the printed GB 50009 height-table entries. For this commission, treat wind pulsation as for a primary load-bearing structure and adopt the general code minimum amplification factor. Adopt uniform pressure at the screen top and consider either wind direction. Its external bearings transmit a horizontal resultant to the primary at the indicated position; use a simply supported distribution bracket whose two ends are the adjacent lettered A–D bearings bracketing the indicated resultant. Other surfaces are sheltered.
 
 Technical measures:
 
@@ -97,7 +97,7 @@ Concrete C30: E = 30000 MPa, Poisson ratio 0.20, density 2500 kg/m³; design com
 
 设计条件：安全等级二级，设计使用年限50年；普通办公室，不作活荷载面积及楼层折减。采用 GB 55001-2021、GB 55002-2021、GB 50009-2012、GB 50011-2010（2016年版）、GB 50017-2017 及所附 GB/T 11263-2017 型钢表。作用标准值及分项系数优先执行通用规范，不利系数取允许下限、有利系数取允许上限。恒载、活载分别作为一个完全相关作用。
 
-主体所在场坪标高±0.000；挡风墙风高度由图示迎风地坪起算。结构定位、支座、连接、受荷范围和挡风墙尺寸见图。仅独立实心挡风墙受风，地面粗糙度B类，平坦地形，无邻楼干扰；采用独立墙体型，高度系数按GB 50009风高度表线性插值；本委托的风脉动按主要受力结构考虑，放大系数统一取通用规范下限。全墙按墙顶高度取均布等效风压，考虑两个风向。墙的外部支架只向主体传入水平合力，不传力偶；图示位置与相邻两个支点之间采用简支分配托架。其余受荷面遮蔽。
+主体所在场坪标高±0.000；挡风墙风高度由图示迎风地坪起算。结构定位、支座、连接、受荷范围和挡风墙尺寸见图。仅独立实心挡风墙受风，地面粗糙度B类，平坦地形，无邻楼干扰；采用独立墙体型，高度系数按GB 50009风高度表线性插值；本委托的风脉动按主要受力结构考虑，放大系数统一取通用规范下限。全墙按墙顶高度取均布等效风压，考虑两个风向。墙的外部支架只向主体传入水平合力，不传力偶；简支分配托架的两端仅支承于图示A～D字母支座中夹住该合力位置的相邻两处。其余受荷面遮蔽。
 
 设计统一措施：
 
