@@ -68,6 +68,25 @@ test('engineering precision accepts millimetre geometry and 0.1 percent section/
   for(const c of m.load_cases)for(const l of c.loads)for(const k of ['fx','fy','fz','wx','wy','wz'])if(l[k])l[k]*=1.0008;
  }]){const a=structuredClone(b);mutate(a);assert.equal(physical(a,b,{humanReading:true}).pass,true);}
 });
+test('spatial planar columns may use the default reversed transverse axes',()=>{
+ const b=fixture();b.coordinate_system={...b.coordinate_system,dimension:'2d',plane:'xz'};
+ b.sections[0].properties.Iy=4e-5;b.sections[0].properties.Iz=1e-5;
+ for(const n of b.nodes){n.y=0;for(const i of [1,3,5])n.restraints[i]=true;}
+ b.nodes[0].x=0;b.nodes[0].z=0;b.nodes[1].x=0;b.nodes[1].z=3;
+ b.elements=b.elements.slice(0,1);b.elements[0].nodes=[b.nodes[0].id,b.nodes[1].id];b.elements[0].type='column';
+ b.load_cases=[{id:'D',type:'dead',loads:[{id:'horizontal',type:'nodal',node:b.nodes[1].id,fx:1}]}];b.load_combinations=[];
+ for(const angle of [0,90,180]){
+  const planar=structuredClone(b);planar.elements[0].rotation_angle=angle;
+  const spatial=structuredClone(planar);spatial.coordinate_system={...spatial.coordinate_system,dimension:'3d',plane:null};
+  if(spatial.metadata?.frameDimension)spatial.metadata.frameDimension='3d';
+  delete spatial.metadata?.elementReferenceVectors;
+  assert.equal(physical(spatial,planar,{humanReading:true}).pass,true);
+  const coupled=structuredClone(spatial);coupled.elements[0].rotation_angle=angle+30;
+  assert.equal(physical(coupled,planar,{humanReading:true}).pass,false);
+  const loaded=structuredClone(spatial);loaded.load_cases[0].loads[0].fy=1;
+  assert.equal(physical(loaded,planar,{humanReading:true}).pass,false);
+ }
+});
 test('engineering precision rejects wrong supports, dimensions, sections and action coefficients',()=>{
  const b=fixture();
  for(const mutate of [m=>{m.nodes[0].x+=.002;},m=>{m.nodes[0].restraints[0]=!m.nodes[0].restraints[0];},

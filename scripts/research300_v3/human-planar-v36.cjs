@@ -14,7 +14,14 @@ function uncoupled(model){
  for(const e of model.elements||[]){
   if(!['beam','column','truss','brace'].includes(e.type)||e.releases||e.offsets)return false;
   if(['beam','column'].includes(e.type)){
-   const y=axesFor(model,e)[1];if(y.some((v,i)=>Math.abs(v-(i===1?1:0))>1e-12))return false;
+   const actual=axesFor(model,e);
+   // Either principal transverse axis may be normal to XZ. Reversing both
+   // transverse axes is a 180-degree section rotation and leaves diagonal
+   // Euler-Bernoulli stiffness unchanged. The projected element must retain
+   // the same axes up to that paired sign, rather than swapping its inertias.
+   if(![actual[1],actual[2]].some(v=>Math.abs(Math.abs(v[1])-1)<=1e-12))return false;
+   const projected=axesFor({...model,coordinate_system:{...model.coordinate_system,dimension:'2d',plane:'xz'}},e);
+   if(![1,-1].some(sign=>[1,2].every(j=>actual[j].every((v,i)=>Math.abs(v-sign*projected[j][i])<=1e-12))))return false;
    const s=model.sections.find(s=>s.id===e.section);if(s?.properties?.Iyz)return false;
   }
  }
