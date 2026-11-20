@@ -135,7 +135,8 @@ function readMapped(job,q,mapping){
   if(!recovered){
    const factors=selected.kind==='case'?{[selected.id]:1}:job.state.model.load_combinations.find(c=>c.id===selected.id)?.factors;
    assert(factors,'Executed selection has no declared action factors');
-   recovered=require('./native-recovery-v34/member-response-query.cjs').queryMemberResponse({...job.state.model,unit_system:job.state.model.unit_system||'SI'},data,'OpenSees',id,x,nativeSide,factors);
+   const query=mapping.humanReading?require('./human-native-query-v36.cjs').query:require('./native-recovery-v34/member-response-query.cjs').queryMemberResponse;
+   recovered=query({...job.state.model,unit_system:job.state.model.unit_system||'SI'},data,'OpenSees',id,x,nativeSide,factors);
    assert(recovered?.state==='recovered'&&recovered.method==='sampled','Exact interior native recovery unavailable; interpolation is not evidence');cached.set(key,recovered);
   }
   nativeSamples=[{...recovered.sample,x,side:nativeSide}];
@@ -278,7 +279,7 @@ function provider(model,selection,jobs){
        const reverse=segment.orientation==='reversed',position=reverse?segment.end-x:x-segment.start;
        const {data}=selectAnalysisResult(job.state.analysisResult,actualSelection);
        const factors=actualSelection.kind==='case'?{[actualSelection.id]:1}:job.state.model.load_combinations.find(c=>c.id===actualSelection.id).factors;
-       const recovered=require('./native-recovery-v34/member-response-query.cjs').queryMemberResponse({...job.state.model,unit_system:job.state.model.unit_system||'SI'},data,'OpenSees',segment.id,position,'right',factors);
+       const recovered=require('./human-native-query-v36.cjs').query({...job.state.model,unit_system:job.state.model.unit_system||'SI'},data,'OpenSees',segment.id,position,'right',factors);
        assert(recovered?.state==='recovered'&&recovered.method==='sampled','Native displacement at coarsened mesh point unavailable');
        const index=['ux','uy','uz'].indexOf(component);assert(index>=0,'Only translations are queried at a removed free mesh joint');
        value=recovered.sample.displacement[index];assert(finite(value),'Finite native mesh displacement required');
