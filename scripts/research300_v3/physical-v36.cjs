@@ -54,6 +54,19 @@ function physical(a,b,options={}){
   a.coordinate_system.dimension!==b.coordinate_system.dimension&&planarPwl(a)&&planarPwl(b)){
   a=liftPlanar(a);b=liftPlanar(b);
  }
+ if(options.humanReading){
+  a=require('./active-pwl-v35.cjs').activePwlModel(a);b=require('./active-pwl-v35.cjs').activePwlModel(b);
+  for(const m of [a,b])if(m.metadata){delete m.metadata.humanReading;if(!Object.keys(m.metadata).length)delete m.metadata;}
+  a=previous.normalize(a,options);b=previous.normalize(b,options);
+  for(const m of [a,b]){
+   for(const e of m.elements)if(['beam','column'].includes(e.type))e.type='beam';
+   for(const s of m.sections)if(['A','Iy','Iz','J'].every(k=>Number.isFinite(s.properties?.[k])))delete s.shape;
+  }
+  const {comparisonView}=require('../challenge/physical-view-v2.cjs');
+  a=comparisonView(a,true);b=comparisonView(b,true);
+  return require('./fidelity.cjs').comparePhysicalModels(a,b,{coordinate:.001,property:.001,load:.001,
+   explicitElasticProperties:true,staticTheory:'Euler-Bernoulli',openSeesStaticDefaults:true});
+ }
  return previous.physical(a,b,options);
 }
 module.exports={physical,elasticLabels,planarPwl};

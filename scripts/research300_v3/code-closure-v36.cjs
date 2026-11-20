@@ -2,9 +2,9 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const ROOT=path.resolve(__dirname,'../..');
 function codeBinding(){
- const pending=['code-closure-v36.cjs','evaluate-v36.cjs','engineering-metrics-v36.cjs','controlled-evidence-v36.cjs','grade_probe_v36.cjs','check_native_v36.cjs','check-corpus-v36.cjs']
+ const pending=['code-closure-v36.cjs','evaluate-v36.cjs','engineering-metrics-v36.cjs','controlled-evidence-v36.cjs','grade_probe_v36.cjs','grade_human_v36.cjs','inspect_human_v36.cjs','check_human_v36.cjs','check_native_v36.cjs','check-corpus-v36.cjs']
   .map(name=>path.join(__dirname,name)),seen=new Map();
- const python=['resolve_design_v6.py','design_v6.py','member_checks_v6.py','sections_v6.py','norms_v6.py',
+ const python=['human_sections_v6.py','resolve_design_v6.py','design_v6.py','member_checks_v6.py','sections_v6.py','norms_v6.py',
   'mechanics_v6.py','mechanics.py','structures_v5.py','metrics_v5.py','metrics_v6.py','floor_loads_v5.py','model_states_v5.py','support.py','analyses.py'];
  pending.push(...python.map(name=>path.join(__dirname,name)));
  pending.push(...['references.py','tasks.py','models.py','engineering.py'].map(name=>path.resolve(__dirname,'../research300_v2',name)));

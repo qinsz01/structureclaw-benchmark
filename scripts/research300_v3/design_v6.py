@@ -17,7 +17,7 @@ PRICES=dict(steelRMBPerKG=5.,concreteRMBPerM3=600.)
 
 
 def concrete(ref):
-    return all(m['type']=='concrete' for m in ref['primaryTemplate']['materials'])
+    return any(m['type']=='concrete' for m in ref['primaryTemplate']['materials'])
 
 
 def prepare(old,variant):
@@ -41,7 +41,9 @@ def prepare(old,variant):
     combos.append(dict(id='S-Qonly',factors=dict(Q=1.)))
     records.append(dict(id='S-Qonly',factors=dict(Q=1.),limitState='SLS-Q'))
     steel=steel_catalogue()
-    primary=concrete_catalogue(r['primaryTemplate']) if concrete(r) else deepcopy(steel)
+    from .human_sections_v6 import mixed_catalogue
+    mixed=concrete(r) and any(m['type']=='steel' for m in r['primaryTemplate']['materials'])
+    primary=mixed_catalogue(r['primaryTemplate']) if mixed else concrete_catalogue(r['primaryTemplate']) if concrete(r) else deepcopy(steel)
     r['designCatalogues']={g:deepcopy(primary if g=='G3' else steel) for g in GROUPS}
     r['catalog']=[]
     r['designSpaceSize']=math.prod(len(v) for v in r['designCatalogues'].values())
@@ -119,7 +121,7 @@ def resizer_for(ref):
         if role=='primary':
             opt=indices['G3'][choice['G3']]
             for s in m['sections']:
-                if opt['material']=='concrete':
+                if opt['material'] in ('concrete','mixed'):
                     if s['id'] in opt['sections']:s.update(deepcopy(opt['sections'][s['id']]))
                 else:s.update(shape=deepcopy(opt['shape']),properties=deepcopy(opt['properties']),type='custom')
         else:
@@ -150,7 +152,10 @@ def group_costs(ref):
             chosen=resize(m,{**default,g:opt['id']},role,ref['designGroups'],[])
             sections={s['id']:s for s in chosen['sections']}
             vol=sum(lengths[e['id']]*sections[e['section']]['properties']['A'] for e in chosen['elements'] if e['id'] in group['members'])
-            costs[g][opt['id']]=vol*(600. if opt['material']=='concrete' else 7850.*5.)
+            mats={m['id']:m for m in chosen['materials']}
+            costs[g][opt['id']]=sum(lengths[e['id']]*sections[e['section']]['properties']['A']*
+                (600. if mats[e['material']]['type']=='concrete' else 7850.*5.)
+                for e in chosen['elements'] if e['id'] in group['members'])
     return costs
 
 
@@ -247,7 +252,8 @@ def design(ref,choice,evidence=False):
                                        values=dict(zip(COMPONENTS,cut['actions']))) for cut in cuts)
                 if not is_uls:continue
                 identity=dict(role=role,selection=selection,governingMember=eid)
-                if concrete_role:
+                material=next(m for m in model['materials'] if m['id']==element['material'])
+                if concrete_role and material['type']=='concrete':
                     c=ref['concreteConditions']
                     dim=concrete_dimensions(element,section,L,c['seismicGrade'],c['storeys'],spans.get(eid))
                     axial=shearspan=0.
@@ -256,7 +262,7 @@ def design(ref,choice,evidence=False):
                     checks.append(dict(**identity,dimension=dim,axial=axial,shearspan=shearspan))
                 else:
                     checks.extend(dict(**identity,**row) for row in steel_checks(element,section,L,cuts))
-    for name in ('strength','shear','equivalent','stability','local','dimension','axial','shearspan'):
+    for name in ('strength','shear','torsion','equivalent','stability','local','dimension','axial','shearspan'):
         pool=[row for row in checks if name in row]
         if not pool:continue
         maximum=max(pool,key=lambda row:row[name]);utils[name]=maximum[name]

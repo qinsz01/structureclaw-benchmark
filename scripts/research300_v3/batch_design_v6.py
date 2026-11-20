@@ -36,19 +36,20 @@ class Model:
     def __init__(self,model,membership):
         self.model=independent_model(model);self.membership=membership
         self.nodes={n['id']:n for n in model['nodes']};self.ids=list(self.nodes)
-        self.idx={n:3*i for i,n in enumerate(self.ids)};self.size=3*len(self.ids)
+        self.dofs=(0,2,4) if model['coordinate_system']['dimension']=='2d' else tuple(range(6))
+        self.ndof=len(self.dofs);self.idx={n:self.ndof*i for i,n in enumerate(self.ids)};self.size=self.ndof*len(self.ids)
         self.materials={m['id']:m for m in model['materials']}
         self.elements={e['id']:e for e in model['elements']}
         self.data={}
         self.eids=list(self.elements);self.eindex={eid:i for i,eid in enumerate(self.eids)}
         frame_nodes={n for e in model['elements'] if e['type'] not in ('truss','brace') for n in e['nodes']}
-        self.free=np.array([self.idx[n['id']]+j for n in model['nodes'] for j,k in enumerate((0,2,4))
-                           if not n['restraints'][k] and (j!=2 or n['id'] in frame_nodes)])
+        self.free=np.array([self.idx[n['id']]+j for n in model['nodes'] for j,k in enumerate(self.dofs)
+                           if not n['restraints'][k] and (k<3 or n['id'] in frame_nodes)])
         for eid,e in self.elements.items():
             a,b=[np.array([self.nodes[n][k] for k in 'xyz']) for n in e['nodes']]
             L=float(np.linalg.norm(b-a));R=KERNEL.axes(model,e,a,b);T=np.kron(np.eye(4),R)
-            local=[0,2,4,6,8,10];S=T[:,local]
-            indices=np.array([self.idx[n]+j for n in e['nodes'] for j in range(3)])
+            local=[j+offset for offset in (0,6) for j in self.dofs];S=T[:,local]
+            indices=np.array([self.idx[n]+j for n in e['nodes'] for j in range(self.ndof)])
             self.data[eid]=(e,L,R,S,indices)
         self.caseIds=[c['id'] for c in model['load_cases']]
         self.external=self.loads(self.model)
@@ -66,7 +67,7 @@ class Model:
             for load in case['loads']:
                 if load['type']=='nodal':
                     i=self.idx[load['node']]
-                    out[i:i+3,ci]+=[load.get(c,0.) for c in ('fx','fz','my')]
+                    out[i:i+self.ndof,ci]+=[load.get(('fx','fy','fz','mx','my','mz')[j],0.) for j in self.dofs]
                 elif load['type']=='distributed':
                     e,L,R,S,indices=self.data[load['element']];f=np.zeros(12)
                     for a,b,q0,q1 in KERNEL._load_pieces(load,L):
@@ -80,7 +81,7 @@ class Model:
     def option(self,model,group):
         sections={s['id']:s for s in model['sections']}
         K=np.zeros((self.size,self.size));gravity=np.zeros_like(self.external)
-        operators=np.zeros((len(self.eids),12,6));local_gravity=np.zeros_like(self.local_external)
+        operators=np.zeros((len(self.eids),12,2*self.ndof));local_gravity=np.zeros_like(self.local_external)
         ci=self.caseIds.index('D')
         for eid,(e,L,R,S,indices) in self.data.items():
             if self.membership[eid]!=group:continue
@@ -90,7 +91,7 @@ class Model:
             operators[self.eindex[eid]]=k@S
             q=mat['rho']*section['properties']['A']*9.80665/1000
             if e['type'] in ('truss','brace'):
-                gravity[indices[[1,4]],ci]-=q*L/2
+                gravity[indices[[self.dofs.index(2),self.ndof+self.dofs.index(2)]],ci]-=q*L/2
             else:
                 vector=R@np.array([0.,0.,-q])
                 local=KERNEL._consistent_load(vector,vector,L)
@@ -111,7 +112,7 @@ class Sieve:
                 model=resize(ref['primaryTemplate'],{**default,'G3':opt['id']},'primary',ref['designGroups'],[])
                 spans=clear_spans(model);sections={s['id']:s for s in model['sections']};ns={n['id']:n for n in model['nodes']}
                 if any(concrete_dimensions(e,sections[e['section']],math.dist([ns[e['nodes'][0]][k] for k in 'xyz'],[ns[e['nodes'][1]][k] for k in 'xyz']),
-                                          c['seismicGrade'],c['storeys'],spans.get(e['id']))>1+1e-9 for e in model['elements']):
+                                          c['seismicGrade'],c['storeys'],spans.get(e['id']))>1+1e-9 for e in model['elements'] if next(m for m in model['materials'] if m['id']==e['material'])['type']=='concrete'):
                     self.geometry_reject.add(opt['id'])
         original=design_a(ref,default,resize,assemble_only=True)
         self.rigid=ref['integration']=='rigid';self.mapping=None
@@ -161,13 +162,37 @@ class Sieve:
         # In one-way transfer the primary stiffness depends only on G3. Factor
         # its 64 matrices once; no load, response or design is omitted.
         self.primary_inverses=None
+        self.primary_base=None
         if not self.rigid:
             model=self.models['primary'];free=model.free
             matrices=self.options['primary']['G3'][0][:,free[:,None],free]
             self.primary_inverses=np.linalg.solve(matrices,np.broadcast_to(np.eye(len(free)),matrices.shape))
+            # The four upper bearings apply only horizontal and vertical
+            # forces. Superpose those eight influence columns on the complete
+            # primary gravity/external-load response, rather than multiplying
+            # a dense inverse by hundreds of identically zero force entries.
+            forces=np.broadcast_to(model.external,(len(matrices),*model.external.shape)).copy()
+            for group,(_,loads,_,_) in self.options['primary'].items():
+                assert group=='G3'
+                forces+=loads
+            self.primary_base=self.primary_inverses@forces[:,free]
+            self.transfer_dofs=sorted({model.idx[link['primaryJoint']]+model.dofs.index(d)
+                for link in ref['interface'] for d in (0,2)} & set(free))
+            positions=[list(free).index(d) for d in self.transfer_dofs]
+            self.primary_influence=self.primary_inverses[:,:,positions]
 
     def solve(self,role,picks,extra=None):
         model=self.models[role];n=len(picks)
+        if role=='primary' and self.primary_inverses is not None:
+            indices=[self.indices['G3'][p['G3']] for p in picks];free=model.free
+            U=np.zeros((n,*model.external.shape));U[:,free]=self.primary_base[indices]
+            if extra is not None:
+                active=np.flatnonzero(np.any(extra!=0,axis=(0,2)))
+                assert set(active)<=set(self.transfer_dofs)|set(range(model.size))-set(free)
+                U[:,free]+=self.primary_influence[indices]@extra[:,self.transfer_dofs]
+            if not hasattr(self,'last_solutions'):self.last_solutions={}
+            self.last_solutions[role]=U
+            return U,None
         K=np.zeros((n,model.size,model.size));F=np.broadcast_to(model.external,(n,*model.external.shape)).copy()
         for group,(ks,fs,_,_) in self.options[role].items():
             indices=[self.indices[group][p[group]] for p in picks]
@@ -183,9 +208,10 @@ class Sieve:
         self.last_solutions[role]=U
         return U,K@U-F
 
-    def end_actions(self,role,picks):
+    def end_actions(self,role,picks,solution_indices=None):
         model=self.models[role];U=self.last_solutions[role];n=len(picks)
-        operators=np.zeros((n,len(model.eids),12,6))
+        if solution_indices is not None:U=U[solution_indices]
+        operators=np.zeros((n,len(model.eids),12,2*model.ndof))
         forces=np.broadcast_to(model.local_external,(n,*model.local_external.shape)).copy()
         for group,(_,_,ops,gravity) in self.options[role].items():
             indices=[self.indices[group][p[group]] for p in picks]
@@ -194,20 +220,20 @@ class Sieve:
         actions=(operators@U[:,dofs]-forces)@self.factors
         return actions
 
-    def end_reject(self,picks,roles=None):
+    def end_reject(self,picks,roles=None,solution_indices=None):
         """Necessary resistance checks at real original member ends only."""
         rejected=np.zeros(len(picks),dtype=bool)
         selections=[i for i,c in enumerate(self.ref['codeValues']['combinationRecords']) if c['limitState']=='ULS']
         for role,model in self.models.items():
             if roles is not None and role not in roles:continue
-            actions=self.end_actions(role,picks)[...,selections]
+            actions=self.end_actions(role,picks,solution_indices)[...,selections]
             for ei,eid in enumerate(model.eids):
                 e,L,_,_,_=model.data[eid];group=model.membership[eid]
                 opts=[self.ref['designCatalogues'][group][self.indices[group][p[group]]] for p in picks]
                 end=actions[:,ei]
                 Ni,Nj=-end[:,0],end[:,6];mx_i,mx_j=-end[:,4],end[:,10];my_i,my_j=-end[:,5],end[:,11]
                 N=np.maximum(0.,np.maximum(-Ni,-Nj));mx=np.maximum(np.abs(mx_i),np.abs(mx_j));my=np.maximum(np.abs(my_i),np.abs(my_j))
-                if opts[0]['material']=='concrete':
+                if next(m for m in model.model['materials'] if m['id']==e['material'])['type']=='concrete':
                     seismic=[j for j,i in enumerate(selections) if self.selections[i].startswith('U-E')]
                     N=N[:,seismic];mx_i=mx_i[:,seismic];mx_j=mx_j[:,seismic];end=end[...,seismic]
                     sid=e['section'].removeprefix('P-')
@@ -223,6 +249,9 @@ class Sieve:
                         rejected|=np.any(N/(A*14.3*1000)/lim>1+1e-7,axis=1)
                         rejected|=np.any(lam<2.-1e-7,axis=1)
                     continue
+                if opts[0]['material']=='mixed':
+                    sid=e['section'].removeprefix('P-')
+                    opts=[dict(**o['sections'][sid],firstMomentM3=h_section(*(o['sections'][sid]['shape'][k] for k in ('H','B','tw','tf','r')))['firstMomentM3']) for o in opts]
                 A=np.array([o['properties']['A'] for o in opts])[:,None]
                 Iy=np.array([o['properties']['Iy'] for o in opts])[:,None]
                 Iz=np.array([o['properties']['Iz'] for o in opts])[:,None]
@@ -268,7 +297,7 @@ class Sieve:
     def nodal(self,picks):
         if self.rigid:
             solved,_=self.solve('combined',picks);compiled=self.models['combined']
-            values={role:{nid:solved[:,compiled.idx[self.mapping[label]['nodes'][nid]]:compiled.idx[self.mapping[label]['nodes'][nid]]+3]@self.factors
+            values={role:{nid:solved[:,compiled.idx[self.mapping[label]['nodes'][nid]]:compiled.idx[self.mapping[label]['nodes'][nid]]+compiled.ndof]@self.factors
                           for nid in (n['id'] for n in self.ref[role+'Template']['nodes'])}
                     for role,label in (('primary','P'),('upper','U'))}
         else:
@@ -276,9 +305,10 @@ class Sieve:
             force=np.zeros((len(picks),primary.size,len(self.ref['primitiveCases'])))
             for link in self.ref['interface']:
                 i,j=primary.idx[link['primaryJoint']],upper.idx[link['upperSupport']]
-                force[:,i:i+2]-=reactions[:,j:j+2]
+                force[:,i+primary.dofs.index(0)]-=reactions[:,j+upper.dofs.index(0)]
+                force[:,i+primary.dofs.index(2)]-=reactions[:,j+upper.dofs.index(2)]
             p,_=self.solve('primary',picks,force)
-            values={role:{nid:solved[:,compiled.idx[nid]:compiled.idx[nid]+3]@self.factors for nid in compiled.ids}
+            values={role:{nid:solved[:,compiled.idx[nid]:compiled.idx[nid]+compiled.ndof]@self.factors for nid in compiled.ids}
                     for role,solved,compiled in (('primary',p,primary),('upper',u,upper))}
         return values
 
@@ -286,30 +316,36 @@ class Sieve:
         if upper_only:
             assert not self.rigid,'Rigid interfaces cannot use an independent upper bound'
             solved,_=self.solve('upper',picks);model=self.models['upper']
-            values={'upper':{nid:solved[:,model.idx[nid]:model.idx[nid]+3]@self.factors for nid in model.ids}}
+            values={'upper':{nid:solved[:,model.idx[nid]:model.idx[nid]+model.ndof]@self.factors for nid in model.ids}}
         else:values=self.nodal(picks)
         results={}
         for key,spec in self.ref['metricSpecifications'].items():
             if upper_only and spec['role']!='upper':continue
             role=spec['role'];nodes={n['id']:n for n in self.ref[role+'Template']['nodes']}
             selected=[self.selections.index(s) for s in spec['selectionIds']];rows=[]
-            get=lambda n,c:values[role][n][:,c,selected]
+            dofs=self.models['combined' if self.rigid else role].dofs
+            get=lambda n,c:values[role][n][:,dofs.index(c),selected]
             if spec['kind']=='relative-deflection':
                 for span in spec['spans']:
                     a,b=[nodes[n] for n in span['ends']]
                     L=math.dist([a[k] for k in 'xyz'],[b[k] for k in 'xyz'])
                     for nid in span['points']:
                         t=sum((nodes[nid][k]-a[k])*(b[k]-a[k]) for k in 'xyz')/L**2
-                        rows.append((get(nid,1)-(1-t)*get(a['id'],1)-t*get(b['id'],1))/L)
+                        rows.append((get(nid,2)-(1-t)*get(a['id'],2)-t*get(b['id'],2))/L)
             elif spec['kind']=='interstory-drift':
                 for pair in spec['pairs']:
                     a,b=[nodes[n] for n in pair['ends']]
-                    rows.append((get(b['id'],0)-get(a['id'],0))/(b['z']-a['z']))
+                    delta=(get(b['id'],0)-get(a['id'],0))**2
+                    if 1 in dofs:delta+=(get(b['id'],1)-get(a['id'],1))**2
+                    rows.append(np.sqrt(delta)/(b['z']-a['z']))
             elif spec['kind']=='reference-displacement':
-                a,b=[nodes[n] for n in spec['referenceNodes']];c=0 if spec['component']=='lateral' else 1
+                a,b=[nodes[n] for n in spec['referenceNodes']];c=0 if spec['component']=='lateral' else 2
                 for nid in spec['nodes']:
                     t=(nodes[nid]['x']-a['x'])/(b['x']-a['x']) if b['x']!=a['x'] else 0.
-                    rows.append((get(nid,c)-(1-t)*get(a['id'],c)-t*get(b['id'],c))/spec['referenceLengthM'])
+                    delta=get(nid,c)-(1-t)*get(a['id'],c)-t*get(b['id'],c)
+                    if spec['component']=='lateral' and 1 in dofs:
+                        delta=np.hypot(delta,get(nid,1)-(1-t)*get(a['id'],1)-t*get(b['id'],1))
+                    rows.append(delta/spec['referenceLengthM'])
             else:raise ValueError('Unqualified nodal sieve metric')
             results[key]=np.max(np.abs(np.stack(rows)),axis=(0,2))
         return results
@@ -327,5 +363,7 @@ class Sieve:
             chosen=[picks[i] for i in active]
             values=self.constraints(chosen)
             rejected[active]=np.logical_or.reduce([values[c['id']]>c['absoluteLimit']*(1+1e-7)+1e-12 for c in self.ref['constraints']])
-            rejected[active]|=self.end_reject(chosen)
+            survivors=np.flatnonzero(~rejected[active])
+            if len(survivors):
+                rejected[active[survivors]]|=self.end_reject([chosen[i] for i in survivors],solution_indices=survivors)
         return rejected

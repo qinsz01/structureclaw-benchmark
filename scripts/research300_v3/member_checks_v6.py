@@ -75,6 +75,13 @@ def member_cuts(model,element,read,factors,profile=None):
                     tau2=V2*(tf*B*B/4/1e9)/(p['Iz']*2*tf/1000)
                     equivalent=sigma*sigma+3*(tau2*tau2+tau3*tau3)
                     points.update(roots(equivalent.deriv(),0.,hi-lo))
+                    tau_t=abs(current[3](0.))*max(shape['tw'],shape['tf'])/1000/p['J']
+                    if tau_t:
+                        for a2 in (-1,1):
+                            for a3 in (-1,1):
+                                combined=sigma*sigma+3*((tau2+a2*tau_t)**2+(tau3+a3*tau_t)**2)
+                                points.update(roots(combined.deriv(),0.,hi-lo))
+                        points.update(roots(tau2,0.,hi-lo));points.update(roots(tau3,0.,hi-lo))
         for x in sorted(points):
             position=lo+x
             out.append(dict(positionM=position,side='left' if position==L else 'right',
@@ -176,8 +183,9 @@ def steel_checks(element,section,L,cuts,E=206000.):
             lam=min(100.,max(30.,lamx,lamy))
             local=max((H-2*tf-2*r)/tw/(25+.5*lam),(B-tw)/(2*tf)/(10+.1*lam))
         else:local=0. if klass<=4 else REJECT
-        # No torsional action is issued; reject an unsupported physical state.
-        if abs(tors)>1e-7:raise ValueError('Torsional member design is outside the verified probe scope')
+        # Free warping, Saint-Venant thin-wall torsion. A conservative strip
+        # maximum is added to each shear component before reduced stress.
+        tau_t=0. if axial_only else abs(tors)*(max(tw,tf)/1000)/p['J']/1000
         first=h_section(H,B,tw,tf,r)['firstMomentM3']
         tau3=0. if axial_only else abs(v3)*first/(p['Iy']*(tw/1000))/1000
         shear=tau3/fv
@@ -185,9 +193,10 @@ def steel_checks(element,section,L,cuts,E=206000.):
         weak_first=tf*B*B/4/1e9
         tau2=0. if axial_only else abs(v2)*weak_first/(p['Iz']*(2*tf/1000))/1000
         shear=max(shear,tau2/fv_flange)
-        equivalent=0. if axial_only else math.sqrt(stress*stress+3*(tau2*tau2+tau3*tau3))/(1.1*f)
+        torsion=tau_t/min(fv,fv_flange)
+        equivalent=0. if axial_only else math.sqrt(stress*stress+3*((tau2+tau_t)**2+(tau3+tau_t)**2))/(1.1*f)
         rows.append(dict(**{k:v for k,v in cut.items() if k!='actions'},
-                         strength=stress/f,shear=shear,equivalent=equivalent,stability=stability,
+                         strength=stress/f,shear=shear,torsion=torsion,equivalent=equivalent,stability=stability,
                          local=local,sectionClass='S'+str(klass),phiStrong=px,phiWeak=py,phiB=pb))
     return rows
 

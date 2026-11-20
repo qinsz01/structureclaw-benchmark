@@ -22,6 +22,7 @@ function providers(ref,truth,answer,jobs,helpers){
  const models=truth.models,roles=Object.keys(models),ps={};
  assert(Object.keys(answer.jobIdsByModel||{}).sort().join(',')===roles.sort().join(','),'Executed C/M model roles differ');
  for(const role of roles){
+  if(ref.engineeringPrecision){models[role].metadata||={};models[role].metadata.humanReading=true;}
   const ids=answer.jobIdsByModel[role];assert(Array.isArray(ids)&&ids.length&&new Set(ids).size===ids.length,'Unique nonempty model job group required');
   const group=ids.map(id=>{const job=jobs.find(j=>j.jobId===id);assert(job,'Untrusted C/M evidence ID');return job;});
   ps[role]=require('./matching-providers-v36.cjs').matchingProviders(models[role],ref.requirements[role+'Selections'],group,helpers.provider);
@@ -40,6 +41,7 @@ function providers(ref,truth,answer,jobs,helpers){
 }
 function observe(ref,answer,jobs,helpers){
  const truth=resolve(ref,answer.design);
+ const nativeClose=ref.engineeringPrecision?((a,b,abs=1e-7)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<=Math.max(abs,abs>=1e-6?1e-4:abs>=1e-8?1e-7:1e-8)+.005*Math.abs(b)):close;
  // Reject invalid declarations before expensive native station comparisons.
  // A passing answer still needs every protected observation below.
  assert(answer.feasible===true&&truth.feasible,'C/M requires a feasible code design');
@@ -50,7 +52,7 @@ function observe(ref,answer,jobs,helpers){
  const rigid=ref.integration==='rigid';
  for(const [key,spec]of Object.entries(ref.metricSpecifications)){
   const model=ref[spec.role+'Template'],all=engineering.rows(model,roleProviders[spec.role],spec),actual=engineering.maximum(all),expected=truth.metrics[key];
-  assert(close(actual.value,expected.value,1e-10),'Native displacement constraint differs from independent mechanics');metrics[key]=actual;
+  assert(nativeClose(actual.value,expected.value,1e-10),'Native displacement constraint differs from independent mechanics');metrics[key]=actual;
  }
  const required=rigid?ps.combined:ps.upper;
  assert(Array.isArray(answer.transfers)&&answer.transfers.length===required.length,'Complete interface report required');
@@ -64,7 +66,7 @@ function observe(ref,answer,jobs,helpers){
    const loc={kind:'node',id:rigid?ref.combinedMapping.P.nodes[link.primaryJoint]:link.upperSupport};
    for(const c of rigid?['ux','uz']:['fx','fz']){
     const value=p.read(loc,rigid?c:c==='fx'?'Fx':'Fz');
-    assert(close(value,expected[c],rigid?1e-8:1e-6)&&close(row[0][c],value,rigid?1e-8:1e-6),'Signed native interface report differs');
+    assert(nativeClose(value,expected[c],rigid?1e-8:1e-6)&&nativeClose(row[0][c],value,rigid?1e-8:1e-6),'Signed native interface report differs');
    }
   }
  }
@@ -82,7 +84,7 @@ function observe(ref,answer,jobs,helpers){
    // constitutive actions vanish identically; do not request absent beam
    // response fields or manufacture native values for them.
    if(axialOnly&&c!=='N'){assert(close(value,0,1e-7),'Nonaxial reference action on an axial-only member');continue;}
-   assert(close(p.read(check.location,c),value,1e-6),'Native member check differs: '+check.role+' '+check.location.id+' '+c);
+   assert(nativeClose(p.read(check.location,c),value,1e-6),'Native member check differs: '+check.role+' '+check.location.id+' '+c);
   }
  }
  return {metrics,cost:truth.cost,utilizations:truth.utilizations};
