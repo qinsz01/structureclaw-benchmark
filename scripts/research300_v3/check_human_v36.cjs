@@ -24,7 +24,8 @@ function controls(ref,a,jobs,current){
  run('documentary-metadata-and-axial-gauges',a,annotated,true);
  const missing=structuredClone(a);
  for(const role of Object.keys(missing.jobIdsByModel))missing.jobIdsByModel[role]=missing.jobIdsByModel[role].filter(id=>!Object.values(jobs.find(j=>j.jobId===id).state.analysisResult.results).some(r=>r.selection?.kind==='case'&&r.selection.id==='Q'));
- run('missing-loaded-action',missing);
+ const missingIds=new Set(Object.values(missing.jobIdsByModel).flat());
+ run('missing-loaded-action',missing,jobs.filter(j=>missingIds.has(j.jobId)));
  if(a.jobIdsByModel.upper){
   const noZero=structuredClone(a),{carriesAction}=require('./human-evaluate-v36.cjs');
   noZero.jobIdsByModel.upper=noZero.jobIdsByModel.upper.filter(id=>{
@@ -34,7 +35,8 @@ function controls(ref,a,jobs,current){
     return m.load_cases.some(c=>f[c.id]&&c.loads.some(carriesAction));
    });
   });
-  run('unloaded-actions-without-native-jobs',noZero,jobs,true);
+  const retainedIds=new Set(Object.values(noZero.jobIdsByModel).flat());
+  run('unloaded-actions-without-native-jobs',noZero,jobs.filter(j=>retainedIds.has(j.jobId)),true);
  }
  for(const [name,ratio,expected]of [['within-three-percent',1.029,true],['beyond-three-percent',1.031,false]]){
   const bound=structuredClone(ref);bound.optimumCost=bound.costLowerBound=a.cost.value/ratio;run(name,a,jobs,expected,bound);
