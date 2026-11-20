@@ -89,12 +89,12 @@ function grade({edition,controlRoot,pinPath,pinSha256,inspectionGate,inspectionG
  const counts=Object.fromEntries(outcomes.map(k=>[k,rows.filter(r=>r.outcome===k).length]));
  const caseRows=cases.map(c=>{const turns=rows.filter(r=>r.caseId===c.id);return {caseId:c.id,engine:c.engine,level:c.level,family:c.family,
   turns:turns.length,allPassed:turns.every(r=>r.outcome==='passed'),unresolved:turns.some(r=>!['passed','candidate_failure'].includes(r.outcome))};});
- return {kind:'research300-v36-l4-probe-diagnostic',evaluationRevision:'v3.6',formalComparisonScore:false,
+ return {kind:'research300-v36-human-pilot-diagnostic',evaluationRevision:'v3.6',formalComparisonScore:false,
   runtimeQualification:'not-qualified',scope:spec.scope,manifestSha256:hash,
   indexSha256:pin.index.sha256,operatorPinSha256:pinSha256,executionSpecificationSha256:pin.specification.sha256,
   cases:cases.length,editionCases:manifest.cases.length,repairAuthority:reg.repair||null,plannedTurns:expected.length,counts,caseCounts:{passed:caseRows.filter(r=>r.allPassed).length,unresolved:caseRows.filter(r=>r.unresolved).length},
   scoreDenominatorPolicy:'All preselected turns retained; blocked or ungradable records never dropped',
-  candidateInvocations:0,nativeSolverInvocations:0,numericalTolerancesChanged:false,evaluationCode:codeBinding(),caseRows,rows};
+  candidateInvocations:0,nativeSolverInvocations:0,numericalTolerancesChanged:true,evaluationCode:codeBinding(),caseRows,rows};
 }
 if(require.main===module){
  try{
