@@ -54,6 +54,8 @@ function physical(a,b,options={}){
   a=explicitSelfWeight(a);b=explicitSelfWeight(b);
  }
  a=elasticLabels(a,options);b=elasticLabels(b,options);
+ if(options.humanReading&&(options.engine===undefined||options.engine==='OpenSees')&&
+  (options.analysis===undefined||options.analysis==='static'))[a,b]=require('./human-planar-v36.cjs').planarPair(a,b);
  if((options.engine===undefined||options.engine==='OpenSees')&&(options.analysis===undefined||options.analysis==='static')&&
   a.coordinate_system.dimension!==b.coordinate_system.dimension&&planarPwl(a)&&planarPwl(b)){
   a=liftPlanar(a);b=liftPlanar(b);

@@ -30,6 +30,17 @@ test('axial-bar rotational gauges are inactive, while translational supports sta
  a.nodes[0].restraints[0]=!b.nodes[0].restraints[0];
  assert.equal(physical(a,b,{humanReading:true}).pass,false);
 });
+test('uncoupled spatial beam mesh may leave out-of-plane coordinates free; coupling stays strict',()=>{
+ const b=fixture();b.coordinate_system={...b.coordinate_system,dimension:'2d',plane:'xz'};
+ for(const n of b.nodes){n.y=0;for(const i of [1,3,5])n.restraints[i]=true;}
+ const a=require('../challenge/physical-view-v3.cjs').liftPlanar(b);
+ for(const n of a.nodes)for(const i of [1,3,5])n.restraints[i]=false;
+ assert.equal(physical(a,b,{humanReading:true}).pass,true);
+ for(const mutate of [m=>m.load_cases[0].loads[0].fy=1,m=>m.elements[0].rotation_angle=30,
+  m=>m.nodes[0].restraints[0]=false,m=>m.nodes[1].y=.01]){
+  const bad=structuredClone(a);mutate(bad);assert.equal(physical(bad,b,{humanReading:true}).pass,false);
+ }
+});
 test('engineering precision accepts millimetre geometry and 0.1 percent section/load data',()=>{
  const b=fixture();
  for(const mutate of [m=>{m.nodes[0].x+=.0005;},m=>{m.sections[0].properties.Iy*=1.0008;},m=>{
