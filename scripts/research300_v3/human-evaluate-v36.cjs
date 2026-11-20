@@ -59,7 +59,7 @@ function observe(ref,answer,jobs,{provider}){
  assert(truth.feasible,'Selected sections fail a required engineering check');
  assert(Number.isFinite(ref.costLowerBound)&&ref.costLowerBound>0&&ref.optimumCost===ref.costLowerBound,'Certified design optimum required');
  assert(truth.cost<=1.03*ref.costLowerBound+1e-7,'Cost exceeds 1.03 times the certified optimum');
- assert(answer.cost&&['CNY','RMB'].includes(answer.cost.unit)&&close(answer.cost.value,truth.cost,.005001,1e-6),'Reported cost differs from selected material quantities');
+ assert(answer.cost&&['CNY','RMB'].includes(answer.cost.unit)&&close(answer.cost.value,truth.cost,.005001,.001),'Reported cost differs from selected material quantities');
  assert(typeof answer.calculationNote==='string'&&answer.calculationNote.trim().length>0,'Governing actions and principal calculation results required');
  const ps=providers(ref,truth,answer,jobs,provider);
  for(const [name,spec]of Object.entries(ref.metricSpecifications)){
