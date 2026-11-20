@@ -66,16 +66,22 @@ function observe(ref,answer,jobs,{provider}){
   const observed=engineering.maximum(engineering.rows(ref[spec.role+'Template'],ps[spec.role],spec));
   assert(close(observed.value,truth.metrics[name].value,1e-8),'Native displacement check differs from independent mechanics: '+name);
  }
+ const actionScales={};
+ for(const check of truth.nativeChecks)for(const [component,value]of Object.entries(check.values)){
+  const key=check.role+':'+(['N','V2','V3'].includes(component)?'force':'moment');
+  actionScales[key]=Math.max(actionScales[key]||0,Math.abs(value));
+ }
  for(const check of truth.nativeChecks){
   const p=ps[check.role].find(p=>p.selection.id===check.selection.id);
   const member=ref[check.role+'Template'].elements.find(e=>e.id===check.location.id);
   for(const [component,value]of Object.entries(check.values)){
    if(['truss','brace'].includes(member.type)&&component!=='N'){assert(Math.abs(value)<1e-7,'Nonaxial action on an axial-only bar');continue;}
-   // Rounding permitted physical inputs can move a zero-shear station.
-   // Retain a 1 N / 1 N.m floor there; physical loads/properties still pass
-   // their separate 0.1% input comparison before any response is read.
+   // Permitted input rounding moves zero-force stations and load jumps.
+   // Use 0.1% of the role's same-dimension action envelope as an absolute
+   // floor (at least 1 N / 1 N.m); retain the separate strict input checks.
    const observed=p.read(check.location,component);
-   assert(close(observed,value,1e-3),'Native member action differs: '+check.role+' '+check.location.id+' '+component+'; actual='+observed+', expected='+value);
+   const scale=actionScales[check.role+':'+(['N','V2','V3'].includes(component)?'force':'moment')];
+   assert(close(observed,value,Math.max(1e-3,.001*scale)),'Native member action differs: '+check.role+' '+check.location.id+' '+component+'; actual='+observed+', expected='+value);
   }
  }
  return {cost:truth.cost,utilizations:truth.utilizations,metrics:truth.metrics};

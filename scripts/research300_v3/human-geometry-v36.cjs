@@ -1,5 +1,5 @@
 'use strict';
-// Coarsen only an unloaded, unrestrained, collinear degree-two mesh joint.
+// Coarsen unrestrained collinear beam mesh joints, retaining all point actions.
 // This disposable representation never changes a protected execution.
 const {axesFor}=require('../../lib/physical-model-fidelity.cjs');
 const xyz=n=>['x','y','z'].map(k=>n[k]);
@@ -16,7 +16,9 @@ function coarsen(original,actual){
    if(present(node))continue;
    const planar=model.coordinate_system.dimension==='2d';
    if(node.restraints?.some((v,i)=>v&&(!planar||[0,2,4].includes(i))))continue;
-   if(model.load_cases.some(c=>c.loads.some(l=>l.node===node.id)))continue;
+   const atNode=model.load_cases.flatMap(c=>c.loads.filter(l=>l.node===node.id));
+   if(atNode.some(l=>l.type!=='nodal'||!['global',undefined].includes(l.reference_frame)||
+       Object.keys(l).some(k=>!['id','type','node','reference_frame','fx','fy','fz','mx','my','mz'].includes(k))))continue;
    const edges=model.elements.filter(e=>e.nodes.includes(node.id));
    if(edges.length!==2||!edges.every(beams))continue;
    let [a,b]=edges;
@@ -33,13 +35,15 @@ function coarsen(original,actual){
    const axesA=axesFor(model,a),axesB=axesFor(model,b);
    if(axesA.some((v,i)=>v.some((x,j)=>Math.abs(x-axesB[i][j])>1e-9)))continue;
    if(model.load_cases.some(c=>c.loads.some(l=>[a.id,b.id].includes(l.element)&&
-       (l.type!=='distributed'||!['global',undefined].includes(l.reference_frame)))))continue;
+       (!['distributed','point'].includes(l.type)||!['global',undefined].includes(l.reference_frame)))))continue;
    for(const c of model.load_cases)for(const load of c.loads){
     if(![a.id,b.id].includes(load.element))continue;
     const offset=load.element===a.id?0:la,L=load.element===a.id?la:lb;
+    if(load.type==='point'){load.position+=offset;load.element=a.id;continue;}
     if(load.distribution==='piecewise_linear')for(const p of load.points)p.position=(offset+p.position*L)/(la+lb);
     load.start=offset+(load.start??0);load.end=offset+(load.end??L);load.element=a.id;
    }
+   for(const load of atNode){delete load.node;Object.assign(load,{type:'point',element:a.id,position:la});}
    a.nodes=[a.nodes[0],b.nodes[1]];model.elements=model.elements.filter(e=>e.id!==b.id);
    model.nodes=model.nodes.filter(n=>n.id!==node.id);
    if(model.metadata?.elementReferenceVectors)delete model.metadata.elementReferenceVectors[b.id];

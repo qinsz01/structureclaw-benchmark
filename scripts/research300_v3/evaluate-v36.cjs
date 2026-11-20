@@ -76,14 +76,14 @@ function evidenceViews(jobs){return jobs.map(job=>{
  }
  return {...job,state:{...job.state,model,analysisResult:{...result,results}}};
 });}
-function activeView(model,selection){
+function activeView(model,selection,allowPoint=false){
  const m=clone(model),factors=selection.kind==='case'?{[selection.id]:1}:m.load_combinations.find(c=>c.id===selection.id)?.factors;
  assert(factors,'Undeclared executed selection');
  const loads=[];for(const [id,factor]of Object.entries(factors)){
   assert(finite(factor),'Invalid combination factor');const c=m.load_cases.find(c=>c.id===id);assert(c,'Missing selected load case');
   if(!factor)continue;
   for(const load of c.loads){
-   assert(['nodal','distributed','displacement'].includes(load.type),'Issued nodal, distributed or support-displacement mechanical loads required');
+   assert(['nodal','distributed','displacement',...(allowPoint?['point']:[])].includes(load.type),'Issued nodal, distributed or support-displacement mechanical loads required');
    const row=clone(load);for(const k of ['fx','fy','fz','mx','my','mz','wx','wy','wz','wx_start','wx_end','wy_start','wy_end','wz_start','wz_end','ux','uy','uz','rx','ry','rz'])if(row[k]!==undefined)row[k]*=factor;
    if(row.distribution==='piecewise_linear')for(const p of row.points||[])for(const k of ['wx','wy','wz'])if(p[k]!==undefined)p[k]*=factor;
    row.id='active-'+loads.length;loads.push(row);
@@ -121,6 +121,14 @@ function readMapped(job,q,mapping){
   const matching=segments.filter(s=>(x>=s.start||samePosition(x,s.start))&&(x<=s.end||samePosition(x,s.end))),segment=nativeSide==='left'?matching[0]:matching.at(-1);
   const reverse=segment.orientation==='reversed';x=reverse?segment.end-x:x-segment.start;if(reverse)nativeSide=nativeSide==='left'?'right':'left';
  }else if(mapping.elementOrientation?.[q.location.id]==='reversed'){x=row.length-x;nativeSide=nativeSide==='left'?'right':'left';}
+ const mappedPosition=x;
+ if(mapping.humanReading&&mapping.referenceModel.load_cases.some(c=>c.loads.some(l=>l.type==='point'&&l.element===q.location.id&&samePosition(l.position,q.location.positionM)))){
+  // A permitted millimetre change of an interior force position must retain
+  // its left/right face. Sampling the old coordinate would cross the jump.
+  const factors=selected.kind==='case'?{[selected.id]:1}:job.state.model.load_combinations.find(c=>c.id===selected.id)?.factors;
+  const points=[...new Set(job.state.model.load_cases.filter(c=>factors?.[c.id]).flatMap(c=>c.loads.filter(l=>l.type==='point'&&l.element===id&&Math.abs(l.position-x)<=.001+1e-9).map(l=>l.position)))];
+  if(points.length===1)x=points[0];
+ }
  if(!nativeSamples.some(s=>samePosition(s.x,x)&&(s.side===nativeSide||s.side==='continuous'))){
   let cached=interiorRecoveryCache.get(data);if(!cached)interiorRecoveryCache.set(data,cached=new Map());
   const key=JSON.stringify([id,x,nativeSide]);let recovered=cached.get(key);
@@ -132,6 +140,7 @@ function readMapped(job,q,mapping){
   }
   nativeSamples=[{...recovered.sample,x,side:nativeSide}];
  }
+ if(x!==mappedPosition)nativeSamples=nativeSamples.filter(s=>samePosition(s.x,x)).map(s=>({...s,x:mappedPosition}));
  const samples=nativeSamples.map(s=>({positionM:s.x,side:s.side,referenceFrame:'element-local',localAxes:actualAxes,
   components:{N:s.N,Vy:s.V2,Vz:s.V3,T:s.T,My:s.M2,Mz:s.M3}}));
  const cut=readNativeStation({memberStations:{[id]:samples},memberLengths:{[id]:row.length}},q.location.id,q.location.positionM,q.location.side,mapping);
@@ -241,13 +250,13 @@ function dynamicViews(ref,jobs){
 }
 function provider(model,selection,jobs){
  const human=model.metadata?.humanReading,explicit=require('./human-gravity-v36.cjs').explicitSelfWeight;
- const expected=activeView(human?explicit(model):model,selection);let last='No jobs';
+ const expected=activeView(human?explicit(model):model,selection,Boolean(human));let last='No jobs';
  for(const job of jobs){
   try{
    assert(job.verified&&job.engine==='OpenSees'&&job.state.analysisResult?.meta?.engineId==='builtin-opensees','Verified native OpenSees static job required');
    for(const key of Object.keys(job.state.analysisResult.results||{})){
     const [kind,...tail]=key.split(':'),actualSelection={kind,id:tail.join(':')};if(!['case','combination'].includes(kind))continue;
-    const actual=activeView(human?explicit(job.state.model):job.state.model,actualSelection);
+    const actual=activeView(human?explicit(job.state.model):job.state.model,actualSelection,Boolean(human));
     const representation=human?require('./human-geometry-v36.cjs').coarsen(expected,actual):null;
     const result=human
      ?require('./physical-v36.cjs').physical(actual,representation.model,{humanReading:true})

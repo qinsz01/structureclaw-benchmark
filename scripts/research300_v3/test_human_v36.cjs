@@ -17,7 +17,7 @@ test('engineering precision rejects wrong supports, dimensions, sections and act
   m=>{m.sections[0].properties.Iy*=1.002;},m=>{for(const c of m.load_cases)for(const l of c.loads)for(const k of ['fx','fy','fz','wx','wy','wz'])if(l[k])l[k]*=1.002;}
  ]){const a=structuredClone(b);mutate(a);assert.equal(physical(a,b,{humanReading:true}).pass,false);}
 });
-test('coarsening accepts continuous uniform-loaded beams but preserves point loads and hinges',()=>{
+test('coarsening preserves continuous beams, interior point actions, supports and hinges',()=>{
  const {coarsen}=require('./human-geometry-v36.cjs');
  const coarse=fixture();coarse.coordinate_system={...coarse.coordinate_system,dimension:'2d',plane:'xz'};
  coarse.nodes=coarse.nodes.slice(0,2);coarse.nodes[0].x=0;coarse.nodes[0].y=0;coarse.nodes[0].z=0;
@@ -32,7 +32,14 @@ test('coarsening accepts continuous uniform-loaded beams but preserves point loa
  const representation=coarsen(split,coarse);assert.equal(representation.changed,true);
  const match=physical(coarse,representation.model,{humanReading:true});assert.equal(match.pass,true,JSON.stringify(match));
  assert.equal(representation.members.right.offset,3);assert.equal(representation.virtualNodes.mid.positionM,3);
- for(const mutate of [m=>m.nodes.at(-1).restraints[2]=true,m=>m.load_cases[0].loads.push({type:'nodal',node:'mid',fz:-1}),m=>m.elements[1].releases={i_ry:true}]){
+ const loaded=structuredClone(split);loaded.load_cases[0].loads.push({id:'equipment',type:'nodal',node:'mid',fz:-1});
+ const point=structuredClone(coarse);point.load_cases[0].loads.push({id:'equipment',type:'point',element:'long',position:3,fz:-1});
+ const loadedView=coarsen(loaded,point);assert.equal(loadedView.changed,true);
+ assert.equal(physical(point,loadedView.model,{humanReading:true}).pass,true);
+ assert.equal(physical(coarse,loadedView.model,{humanReading:true}).pass,false,'A point action cannot disappear');
+ const misplaced=structuredClone(point);misplaced.load_cases[0].loads.at(-1).position+=.01;
+ assert.equal(physical(misplaced,loadedView.model,{humanReading:true}).pass,false);
+ for(const mutate of [m=>m.nodes.at(-1).restraints[2]=true,m=>m.elements[1].releases={i_ry:true}]){
   const broken=structuredClone(split);mutate(broken);assert.equal(coarsen(broken,coarse).changed,false);
   assert.equal(physical(coarse,coarsen(broken,coarse).model,{humanReading:true}).pass,false);
  }
