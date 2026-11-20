@@ -37,3 +37,22 @@ test('coarsening accepts continuous uniform-loaded beams but preserves point loa
   assert.equal(physical(coarse,coarsen(broken,coarse).model,{humanReading:true}).pass,false);
  }
 });
+test('automatic self weight equals explicit beam and axial-bar gravity, without double counting',()=>{
+ for(const type of ['beam','truss']){
+  const auto=fixture();auto.coordinate_system={...auto.coordinate_system,dimension:'2d',plane:'xz'};
+  auto.nodes=auto.nodes.slice(0,2);auto.nodes[0].x=0;auto.nodes[1].x=6;
+  for(const n of auto.nodes){n.y=0;n.z=0;}
+  const e={...auto.elements[0],type,nodes:auto.nodes.map(n=>n.id)};auto.elements=[e];
+  auto.sections=auto.sections.filter(s=>s.id===e.section);auto.sections[0].properties.A=.01;
+  auto.materials=auto.materials.filter(m=>m.id===e.material);auto.materials[0].rho=1000;
+  auto.load_cases=[{id:'D',type:'dead',loads:[]},{id:'Q',type:'live',loads:[{id:'live',type:'nodal',node:auto.nodes[1].id,fx:1}]}];auto.load_combinations=[];
+  auto.analysis_control.self_weight=true;auto.analysis_control.gravity_m_s2=10;
+  const manual=structuredClone(auto);manual.analysis_control.self_weight=false;delete manual.analysis_control.gravity_m_s2;
+  manual.load_cases[0].loads=type==='beam'?[{id:'gravity',type:'distributed',element:e.id,wz:-.1}]:auto.nodes.map(n=>({id:'gravity-'+n.id,type:'nodal',node:n.id,fz:-.3}));
+  assert.equal(physical(auto,manual,{humanReading:true}).pass,true);
+  assert.equal(physical(auto,manual).pass,false,'Legacy comparison is unchanged');
+  for(const mutate of [m=>{m.load_cases[0].loads=structuredClone(manual.load_cases[0].loads);},m=>{m.analysis_control.self_weight_case_id='Q';},m=>{m.analysis_control.gravity_direction='z';}]){
+   const wrong=structuredClone(auto);mutate(wrong);assert.equal(physical(wrong,manual,{humanReading:true}).pass,false);
+  }
+ }
+});

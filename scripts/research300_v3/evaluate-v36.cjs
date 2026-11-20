@@ -240,13 +240,14 @@ function dynamicViews(ref,jobs){
  return [{...job,state:{...job.state,model:ref.model,dynamicResult:{...job.state.dynamicResult,data}}}];
 }
 function provider(model,selection,jobs){
- const expected=activeView(model,selection);let last='No jobs';
+ const human=model.metadata?.humanReading,explicit=require('./human-gravity-v36.cjs').explicitSelfWeight;
+ const expected=activeView(human?explicit(model):model,selection);let last='No jobs';
  for(const job of jobs){
   try{
    assert(job.verified&&job.engine==='OpenSees'&&job.state.analysisResult?.meta?.engineId==='builtin-opensees','Verified native OpenSees static job required');
    for(const key of Object.keys(job.state.analysisResult.results||{})){
     const [kind,...tail]=key.split(':'),actualSelection={kind,id:tail.join(':')};if(!['case','combination'].includes(kind))continue;
-    const actual=activeView(job.state.model,actualSelection),human=model.metadata?.humanReading;
+    const actual=activeView(human?explicit(job.state.model):job.state.model,actualSelection);
     const representation=human?require('./human-geometry-v36.cjs').coarsen(expected,actual):null;
     const result=human
      ?require('./physical-v36.cjs').physical(actual,representation.model,{humanReading:true})

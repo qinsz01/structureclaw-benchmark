@@ -49,6 +49,10 @@ function planarPwl(model){
  return closedPlanarDomain(probe);
 }
 function physical(a,b,options={}){
+ if(options.humanReading){
+  const {explicitSelfWeight}=require('./human-gravity-v36.cjs');
+  a=explicitSelfWeight(a);b=explicitSelfWeight(b);
+ }
  a=elasticLabels(a,options);b=elasticLabels(b,options);
  if((options.engine===undefined||options.engine==='OpenSees')&&(options.analysis===undefined||options.analysis==='static')&&
   a.coordinate_system.dimension!==b.coordinate_system.dimension&&planarPwl(a)&&planarPwl(b)){
