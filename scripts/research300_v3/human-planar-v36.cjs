@@ -10,6 +10,7 @@ function uncoupled(model){
  if(!['self_weight','rigid_floor','p_delta','rigid_offsets','construction_stage'].every(k=>[false,null,undefined].includes(model.analysis_control?.[k])))return false;
  if(['rigid_links','constraints','diaphragms'].some(k=>model[k]&&Object.keys(model[k]).length))return false;
  if(!model.nodes?.length||!model.nodes.every(n=>n.y===0))return false;
+ if(model.metadata?.frameDimension!==undefined&&model.metadata.frameDimension!==model.coordinate_system.dimension)return false;
  for(const e of model.elements||[]){
   if(!['beam','column','truss','brace'].includes(e.type)||e.releases||e.offsets)return false;
   if(['beam','column'].includes(e.type)){
@@ -29,6 +30,7 @@ function planarPair(a,b){
  if(a.coordinate_system.dimension===b.coordinate_system.dimension||!uncoupled(a)||!uncoupled(b))return [a,b];
  return [a,b].map(original=>{
   const m=structuredClone(original);m.coordinate_system={...m.coordinate_system,dimension:'2d',plane:'xz'};
+  if(m.metadata?.frameDimension!==undefined)m.metadata.frameDimension='2d';
   for(const n of m.nodes){n.restraints||=Array(6).fill(false);for(const i of [1,3,5])n.restraints[i]=false;}
   return m;
  });

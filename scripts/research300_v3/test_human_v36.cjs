@@ -34,6 +34,7 @@ test('uncoupled spatial beam mesh may leave out-of-plane coordinates free; coupl
  const b=fixture();b.coordinate_system={...b.coordinate_system,dimension:'2d',plane:'xz'};
  for(const n of b.nodes){n.y=0;for(const i of [1,3,5])n.restraints[i]=true;}
  const a=require('../challenge/physical-view-v3.cjs').liftPlanar(b);
+ a.metadata.frameDimension='3d';b.metadata={frameDimension:'2d'};
  for(const n of a.nodes)for(const i of [1,3,5])n.restraints[i]=false;
  assert.equal(physical(a,b,{humanReading:true}).pass,true);
  for(const mutate of [m=>m.load_cases[0].loads[0].fy=1,m=>m.elements[0].rotation_angle=30,
