@@ -39,7 +39,7 @@ test('documentary material and element design records do not change the elastic 
  assert.equal(physical(a,b,{humanReading:true}).pass,true);
  assert.deepEqual(a,original,'Comparison must retain submitted records');
  assert.equal(physical(a,b).pass,false,'Legacy comparison stays unchanged');
- for(const mutate of [m=>{m.materials[0].E*=.8;},m=>{m.nodes[0].restraints[0]=!m.nodes[0].restraints[0];},m=>{m.sections[0].properties.Iy*=1.02;}]){
+ for(const mutate of [m=>{m.materials[0].E*=.8;if(m.materials[0].G)m.materials[0].G*=.8;},m=>{m.nodes[0].restraints[0]=!m.nodes[0].restraints[0];},m=>{m.sections[0].properties.Iy*=1.02;}]){
   const wrong=structuredClone(a);mutate(wrong);assert.equal(physical(wrong,b,{humanReading:true}).pass,false);
  }
 });
