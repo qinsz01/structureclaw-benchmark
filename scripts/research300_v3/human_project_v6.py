@@ -22,6 +22,11 @@ def human_reference(old,turn):
     # redistribution with one explicit office use and an enlarged screen.
     for rules in (old['loadRules'],old['loadSource']['rules']):rules.pop('liveRevision',None)
     r=prepare(old,'M');r['humanReading']=True
+    # GB 55001-2021 Table 4.2.2 supersedes the former office minimum.
+    # Keep the older probe and all original corpus bytes unchanged.
+    for rules in (r['loadRules'],r['loadSource']['rules']):
+        for zone in rules['zones']:zone['Q']=2.5
+    r['codeValues']['qKNPerM2']=2.5
     c=r['codeConditions'];c['wallAreaM2']=(6.,9.,9.,12.)[turn-1]
     wind=c['basicWindPressureKNPerM2']*c['wallAreaM2']*WALL_SHAPE*mu_z(c['referenceHeightM'])
     r['loadRules']['equipmentAction']['fxKN']=wind
@@ -63,7 +68,7 @@ Design the supporting structure and its three-span continuous distribution girde
 
 Provide an economical feasible design. Select GL1, GL2 and GL3 independently from the H-section schedule; ZT1 denotes the primary structure. All members within each scheduled group share its section choice. Count the structural members only: steel 5 CNY/kg; concrete 600 CNY/m³. Submit the chosen sections, total cost, governing actions and principal checks, and the sclaw calculation model.
 
-Design conditions: safety grade II; 50-year life; ordinary offices; no live-load area or storey reductions. Use GB 55001-2021, GB 55002-2021, GB 50009-2012, GB 50011-2010 (2016 edition), GB 50017-2017 and the issued GB/T 11263-2017 section schedule. Current general-code action factors take precedence. Use the minimum adverse and maximum favourable factors allowed by GB 55001. Permanent and live loading are each one fully correlated action.
+Design conditions: safety grade II; 50-year life; ordinary offices; no live-load area or storey reductions. Use GB 55001-2021, GB 55002-2021, GB 50009-2012, GB 50011-2010 (2016 edition), GB 50017-2017 and the issued GB/T 11263-2017 section schedule. Current general-code characteristic action values and factors take precedence. Use the minimum adverse and maximum favourable factors allowed by GB 55001. Permanent and live loading are each one fully correlated action.
 
 Wind reference height is measured from the windward screen ground shown in the load drawing; the primary building stands on its separate terrace at elevation 0.000. The drawings give all setting-out, supports, connections, loading areas and screen dimensions. Only the independent solid screen is exposed to wind; terrain B, flat terrain, no neighbouring-building interference. Use the independent-wall shape, dynamic factor 1.0, and linear interpolation between the printed GB 50009 height-table entries. Adopt uniform pressure at the screen top and consider either wind direction. Its external bearings transmit a horizontal resultant to the primary at the indicated position; use a simply supported distribution bracket between the two adjacent marked bearings. Other surfaces are sheltered.
 
@@ -89,7 +94,7 @@ Concrete C30: E = 30000 MPa, Poisson ratio 0.20, density 2500 kg/m³; design com
 
 目标为满足设计要求并降低造价。GL1、GL2、GL3 三个分配梁组各选一种型钢；ZT1 为主体构件组，按截面表统一选型。仅计结构构件：钢材5元/kg，混凝土600元/m³。提交各组选用截面、总造价、控制工况与主要验算，以及 sclaw 计算模型。
 
-设计条件：安全等级二级，设计使用年限50年；普通办公室，不作活荷载面积及楼层折减。采用 GB 55001-2021、GB 55002-2021、GB 50009-2012、GB 50011-2010（2016年版）、GB 50017-2017 及所附 GB/T 11263-2017 型钢表。作用分项系数优先执行通用规范，不利系数取允许下限、有利系数取允许上限。恒载、活载分别作为一个完全相关作用。
+设计条件：安全等级二级，设计使用年限50年；普通办公室，不作活荷载面积及楼层折减。采用 GB 55001-2021、GB 55002-2021、GB 50009-2012、GB 50011-2010（2016年版）、GB 50017-2017 及所附 GB/T 11263-2017 型钢表。作用标准值及分项系数优先执行通用规范，不利系数取允许下限、有利系数取允许上限。恒载、活载分别作为一个完全相关作用。
 
 主体所在场坪标高±0.000；挡风墙风高度由图示迎风地坪起算。结构定位、支座、连接、受荷范围和挡风墙尺寸见图。仅独立实心挡风墙受风，地面粗糙度B类，平坦地形，无邻楼干扰；采用独立墙体型，风振系数1.0，高度系数按GB 50009风高度表线性插值。全墙按墙顶高度取均布等效风压，考虑两个风向。墙的外部支架只向主体传入水平合力，不传力偶；图示位置与相邻两个支点之间采用简支分配托架。其余受荷面遮蔽。
 
@@ -147,7 +152,7 @@ python3 TOOLS/analyze.py --request SCRATCH/request.json --session SESSION --outp
 
 The complete model schema is available in TOOLS/structure_protocol. Use the returned jobId for the calculation record. You may analyse basic actions and combine their native responses linearly, or execute combinations directly. Solve enough actions to support all required checks. Use one assembled model for rigid connections; for one-way transfer, calculate the supported girder reactions and apply their opposites to the primary. Retain actual section orientation, geometry, supports and load resultants.
 
-Write answer.json with design, cost, jobIdsByModel and calculationNote. design maps the group names printed on the drawings to a section designation; for a concrete or mixed group give {"b":...,"h":...,"brace":"H designation, if present"}, dimensions mm. cost is {"value":...,"unit":"CNY"}. jobIdsByModel maps upper/primary, or combined, to arrays of actual returned jobId strings for the final design. calculationNote contains your governing actions and principal check results. Also retain your submitted calculation-model files. Cost may be rounded to cents; report engineering results to sensible precision.
+Write answer.json with design, cost, jobIdsByModel and calculationNote. design maps the group names printed on the drawings to a section designation; for a concrete or mixed group give {"b":...,"h":...,"brace":"H designation, if present"}, dimensions mm. cost is {"value":...,"unit":"CNY"}. jobIdsByModel maps upper/primary, or combined, to arrays of actual returned jobId strings for the final design. calculationNote contains your governing actions and principal check results, as nonempty text or structured check records. Also retain your submitted calculation-model files. Cost may be rounded to cents; report engineering results to sensible precision.
 ''' if en else '''# sclaw 计算与交付说明
 
 请阅读全部图纸。计算模型编号、工况和组合名称自行确定。采用 StructureModelV2 schema 2.2.0；坐标m，力kN，弯矩kN.m，弹性模量MPa，密度kg/m³，截面尺寸mm，面积m²，惯性矩与扭转常数m⁴。约束数组顺序为ux、uy、uz、rx、ry、rz。显式施加自重时关闭自动自重。
@@ -164,7 +169,7 @@ python3 TOOLS/analyze.py --request SCRATCH/request.json --session SESSION --outp
 
 用回执中的jobId引用计算记录。可以求解基本工况后线性组合原生响应，也可以直接求解组合；求解工况应覆盖各项验算。刚接结构采用整体模型；单向传力时先计算上部分配梁反力，再将反向作用施加主体。模型应反映实际截面朝向、几何、支座及荷载合力。
 
-将answer.json写为包含design、cost、jobIdsByModel、calculationNote的对象。design以图纸构件组名称为键、型钢规格为值；混凝土或混合组填{"b":... ,"h":... ,"brace":"有钢支撑时的型钢规格"}，尺寸mm。cost为{"value":... ,"unit":"CNY"}。jobIdsByModel按upper/primary或combined列出最终方案实际返回的jobId字符串数组。calculationNote填写控制工况和主要验算结果，并保留提交的计算模型文件。造价可取至分，工程结果保留合理有效数字。
+将answer.json写为包含design、cost、jobIdsByModel、calculationNote的对象。design以图纸构件组名称为键、型钢规格为值；混凝土或混合组填{"b":... ,"h":... ,"brace":"有钢支撑时的型钢规格"}，尺寸mm。cost为{"value":... ,"unit":"CNY"}。jobIdsByModel按upper/primary或combined列出最终方案实际返回的jobId字符串数组。calculationNote可用非空文字或结构化记录填写控制工况和主要验算结果，并保留提交的计算模型文件。造价可取至分，工程结果保留合理有效数字。
 ''')
 
 

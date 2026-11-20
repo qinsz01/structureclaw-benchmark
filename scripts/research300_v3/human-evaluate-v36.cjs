@@ -6,6 +6,15 @@ const engineering=require('./engineering-metrics-v36.cjs');
 const assert=(ok,message)=>{if(!ok)throw Error(message);};
 const close=(a,b,absolute=1e-7,relative=.005)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<=absolute+relative*Math.abs(b);
 const designation=s=>String(s).toLowerCase().replace(/[×*]/g,'x').replace(/[\s·_-]/g,'');
+function notePresent(value,nested=false){
+ if(typeof value==='string')return value.trim().length>0;
+ if(nested&&(typeof value==='boolean'||typeof value==='number'&&Number.isFinite(value)))return true;
+ return value!==null&&typeof value==='object'&&Object.values(value).some(v=>notePresent(v,true));
+}
+function carriesAction(load){
+ const keys=['fx','fy','fz','mx','my','mz','wx','wy','wz','wx_start','wx_end','wy_start','wy_end','wz_start','wz_end','ux','uy','uz','rx','ry','rz'];
+ return keys.some(k=>typeof load[k]==='number'&&load[k]!==0)||(load.points||[]).some(carriesAction);
+}
 function choice(ref,design){
  const result={};assert(design&&typeof design==='object','Section schedule required');
  for(const [group,mark]of Object.entries(ref.humanGroupNames)){
@@ -38,7 +47,7 @@ function providers(ref,truth,answer,jobs,provider){
    try{return get(selection);}catch(error){
     if(selection.kind!=='combination')throw error;
     const combo=combinations.find(c=>c.id===selection.id);assert(combo,'Undeclared required combination');
-    const terms=Object.entries(combo.factors).filter(([id,f])=>f!==0&&model.load_cases.find(c=>c.id===id)?.loads.length).map(([id,f])=>[get({kind:'case',id}),f]);
+    const terms=Object.entries(combo.factors).filter(([id,f])=>f!==0&&model.load_cases.find(c=>c.id===id)?.loads.some(carriesAction)).map(([id,f])=>[get({kind:'case',id}),f]);
     return {selection,read:(location,component)=>terms.reduce((sum,[p,f])=>sum+f*p.read(location,component),0)};
    }
   }};
@@ -60,7 +69,7 @@ function observe(ref,answer,jobs,{provider}){
  assert(Number.isFinite(ref.costLowerBound)&&ref.costLowerBound>0&&ref.optimumCost===ref.costLowerBound,'Certified design optimum required');
  assert(truth.cost<=1.03*ref.costLowerBound+1e-7,'Cost exceeds 1.03 times the certified optimum');
  assert(answer.cost&&['CNY','RMB'].includes(answer.cost.unit)&&close(answer.cost.value,truth.cost,.005001,.001),'Reported cost differs from selected material quantities');
- assert(typeof answer.calculationNote==='string'&&answer.calculationNote.trim().length>0,'Governing actions and principal calculation results required');
+ assert(notePresent(answer.calculationNote),'Governing actions and principal calculation results required');
  const ps=providers(ref,truth,answer,jobs,provider);
  for(const [name,spec]of Object.entries(ref.metricSpecifications)){
   const observed=engineering.maximum(engineering.rows(ref[spec.role+'Template'],ps[spec.role],spec));
@@ -97,4 +106,4 @@ function oracleAnswer(ref,jobs,groups){
  return {design,cost:{value:truth.cost,unit:'CNY'},jobIdsByModel:groups,
   calculationNote:JSON.stringify({governing:truth.metrics,utilizations:truth.utilizations})};
 }
-module.exports={choice,providers,observe,oracleAnswer};
+module.exports={choice,providers,observe,oracleAnswer,notePresent,carriesAction};

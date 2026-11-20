@@ -11,6 +11,31 @@ function controls(ref,a,jobs,current){
   ['missing-role-evidence',b=>{delete b.jobIdsByModel;}],['missing-check-note',b=>{b.calculationNote='';}],
  ]){const b=structuredClone(a);change(b);run(name,b);}
  const cents=structuredClone(a);cents.cost.value=Math.round(cents.cost.value*100)/100;run('cost-rounded-to-cents',cents,jobs,true);
+ const structured=structuredClone(a);structured.calculationNote=JSON.parse(a.calculationNote);run('structured-check-note',structured,jobs,true);
+ const empty=structuredClone(a);empty.calculationNote={};run('empty-structured-check-note',empty);
+ const annotated=structuredClone(jobs);
+ for(const j of annotated){
+  const m=j.state.model;m.project={name:'Drawing calculation',extra:{safety_grade:'II'}};
+  m.wind={extra:{screen:'documentary'}};m.site_seismic={intensity:7};m.structure_system={type:'frame'};
+  for(const e of m.elements)e.extra={drawing_group:'KL',effective_length_factor:1};
+  const frameNodes=new Set(m.elements.filter(e=>['beam','column'].includes(e.type)).flatMap(e=>e.nodes));
+  for(const n of m.nodes)if(!frameNodes.has(n.id)){n.restraints||=Array(6).fill(false);for(const i of [3,4,5])n.restraints[i]=!n.restraints[i];}
+ }
+ run('documentary-metadata-and-axial-gauges',a,annotated,true);
+ const missing=structuredClone(a);
+ for(const role of Object.keys(missing.jobIdsByModel))missing.jobIdsByModel[role]=missing.jobIdsByModel[role].filter(id=>!Object.values(jobs.find(j=>j.jobId===id).state.analysisResult.results).some(r=>r.selection?.kind==='case'&&r.selection.id==='Q'));
+ run('missing-loaded-action',missing);
+ if(a.jobIdsByModel.upper){
+  const noZero=structuredClone(a),{carriesAction}=require('./human-evaluate-v36.cjs');
+  noZero.jobIdsByModel.upper=noZero.jobIdsByModel.upper.filter(id=>{
+   const j=jobs.find(j=>j.jobId===id),m=require('./human-gravity-v36.cjs').explicitSelfWeight(j.state.model);
+   return Object.values(j.state.analysisResult.results).some(r=>{
+    const s=r.selection,f=s.kind==='case'?{[s.id]:1}:m.load_combinations.find(c=>c.id===s.id).factors;
+    return m.load_cases.some(c=>f[c.id]&&c.loads.some(carriesAction));
+   });
+  });
+  run('unloaded-actions-without-native-jobs',noZero,jobs,true);
+ }
  for(const [name,ratio,expected]of [['within-three-percent',1.029,true],['beyond-three-percent',1.031,false]]){
   const bound=structuredClone(ref);bound.optimumCost=bound.costLowerBound=a.cost.value/ratio;run(name,a,jobs,expected,bound);
  }

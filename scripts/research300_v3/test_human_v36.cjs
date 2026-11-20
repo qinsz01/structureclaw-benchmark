@@ -5,6 +5,31 @@ const fixture=()=>{
  const m=structuredClone(require('./test-support-v32.cjs').example().ref.model);
  m.analysis_control={self_weight:false,p_delta:false,rigid_floor:false,rigid_offsets:false,construction_stage:false};return m;
 };
+test('human notes accept structured checks, and action detection distinguishes explicit zero loads',()=>{
+ const {notePresent,carriesAction}=require('./human-evaluate-v36.cjs');
+ for(const n of ['governing wind',{checks:{stability:.98},governing:'ULS'},[{shear:0}]])assert.equal(notePresent(n),true);
+ for(const n of ['',{},[],{checks:[]},null,1])assert.equal(notePresent(n),false);
+ assert.equal(carriesAction({type:'distributed',wz:0,points:[{position:1,wz:0}]}),false);
+ assert.equal(carriesAction({type:'distributed',points:[{position:0,wz:0},{position:1,wz:-.01}]}),true);
+});
+test('human documentary fields do not change a linear model; stiffness remains strict',()=>{
+ const b=fixture(),a=structuredClone(b);
+ a.project={name:'Issued design',extra:{safety_grade:'II'}};a.wind={extra:{screen_area:6}};
+ a.site_seismic={intensity:7};a.structure_system={type:'frame'};
+ for(const e of a.elements)e.extra={physical_member:'KL1',effective_length_factor:1};
+ for(const n of a.nodes)n.extra={drawing_note:'grid intersection'};
+ const before=structuredClone(a);assert.equal(physical(a,b,{humanReading:true}).pass,true);
+ assert.deepEqual(a,before,'Comparison must not rewrite the original model');
+ a.materials[0].E*=.9;if(a.materials[0].G)a.materials[0].G*=.9;
+ assert.equal(physical(a,b,{humanReading:true}).pass,false);
+});
+test('axial-bar rotational gauges are inactive, while translational supports stay strict',()=>{
+ const b=fixture();for(const e of b.elements)e.type='truss';const a=structuredClone(b);
+ for(const n of a.nodes){n.restraints||=Array(6).fill(false);for(const i of [3,4,5])n.restraints[i]=!n.restraints[i];}
+ assert.equal(physical(a,b,{humanReading:true}).pass,true);
+ a.nodes[0].restraints[0]=!b.nodes[0].restraints[0];
+ assert.equal(physical(a,b,{humanReading:true}).pass,false);
+});
 test('engineering precision accepts millimetre geometry and 0.1 percent section/load data',()=>{
  const b=fixture();
  for(const mutate of [m=>{m.nodes[0].x+=.0005;},m=>{m.sections[0].properties.Iy*=1.0008;},m=>{
@@ -29,6 +54,7 @@ test('coarsening preserves continuous beams, interior point actions, supports an
  split.nodes.push({id:'mid',x:3,y:0,z:0,restraints:[false,true,false,true,false,true]});
  split.elements=[{...split.elements[0],id:'left',nodes:[a,'mid']},{...split.elements[0],id:'right',nodes:['mid',b]}];
  split.load_cases[0].loads=[{id:'ql',type:'distributed',element:'left',wz:-10},{id:'qr',type:'distributed',element:'right',wz:-10}];
+ assert.equal(physical(split,coarse,{humanReading:true}).pass,true,'Inactive flags on a refinement node are not supports');
  const representation=coarsen(split,coarse);assert.equal(representation.changed,true);
  const match=physical(coarse,representation.model,{humanReading:true});assert.equal(match.pass,true,JSON.stringify(match));
  assert.equal(representation.members.right.offset,3);assert.equal(representation.virtualNodes.mid.positionM,3);
