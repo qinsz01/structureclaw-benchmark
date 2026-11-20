@@ -71,7 +71,11 @@ function observe(ref,answer,jobs,{provider}){
   const member=ref[check.role+'Template'].elements.find(e=>e.id===check.location.id);
   for(const [component,value]of Object.entries(check.values)){
    if(['truss','brace'].includes(member.type)&&component!=='N'){assert(Math.abs(value)<1e-7,'Nonaxial action on an axial-only bar');continue;}
-   assert(close(p.read(check.location,component),value,1e-4),'Native member action differs: '+check.role+' '+check.location.id+' '+component);
+   // Rounding permitted physical inputs can move a zero-shear station.
+   // Retain a 1 N / 1 N.m floor there; physical loads/properties still pass
+   // their separate 0.1% input comparison before any response is read.
+   const observed=p.read(check.location,component);
+   assert(close(observed,value,1e-3),'Native member action differs: '+check.role+' '+check.location.id+' '+component+'; actual='+observed+', expected='+value);
   }
  }
  return {cost:truth.cost,utilizations:truth.utilizations,metrics:truth.metrics};
