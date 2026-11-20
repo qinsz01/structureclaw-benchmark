@@ -31,6 +31,18 @@ test('correct optional section moduli are equivalent; wrong table values remain 
  p.Wx*=1.0008;assert.equal(physical(a,b,{humanReading:true}).pass,true);
  p.Wx=2*p.Iy/.2*1.002;assert.equal(physical(a,b,{humanReading:true}).pass,false);
 });
+test('documentary material and element design records do not change the elastic operator',()=>{
+ const b=fixture(),a=structuredClone(b);
+ for(const m of a.materials)m.design={fc:14.3,basis:'Post-processing record'};
+ for(const e of a.elements)e.design={l0:1500,deflectionLimitN:400};
+ const original=structuredClone(a);
+ assert.equal(physical(a,b,{humanReading:true}).pass,true);
+ assert.deepEqual(a,original,'Comparison must retain submitted records');
+ assert.equal(physical(a,b).pass,false,'Legacy comparison stays unchanged');
+ for(const mutate of [m=>{m.materials[0].E*=.8;},m=>{m.nodes[0].restraints[0]=!m.nodes[0].restraints[0];},m=>{m.sections[0].properties.Iy*=1.02;}]){
+  const wrong=structuredClone(a);mutate(wrong);assert.equal(physical(wrong,b,{humanReading:true}).pass,false);
+ }
+});
 test('axial-bar rotational gauges are inactive, while translational supports stay strict',()=>{
  const b=fixture();for(const e of b.elements)e.type='truss';const a=structuredClone(b);
  for(const n of a.nodes){n.restraints||=Array(6).fill(false);for(const i of [3,4,5])n.restraints[i]=!n.restraints[i];}

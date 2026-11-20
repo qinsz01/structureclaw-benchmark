@@ -7,7 +7,10 @@ function mechanicalView(original,counterpart){
  const m=structuredClone(original);
  for(const key of ['project','wind','site_seismic','structure_system'])delete m[key];
  const frameNodes=new Set(m.elements.filter(e=>['beam','column'].includes(e.type)).flatMap(e=>e.nodes.map(String)));
- for(const e of m.elements){delete e.extra;delete e.seismic_grade;}
+ // The pinned elastic builder does not consume post-processing design records.
+ // Resistance checks remain independently bound to the issued project rules.
+ for(const material of m.materials)delete material.design;
+ for(const e of m.elements){delete e.extra;delete e.seismic_grade;delete e.design;}
  for(const s of m.sections){
   // Wx/Wz are resistance-report annotations in this Euler-Bernoulli path.
   // Accept them only when they agree with a matched issued section, so a

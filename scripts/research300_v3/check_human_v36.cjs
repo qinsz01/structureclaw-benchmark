@@ -22,6 +22,16 @@ function controls(ref,a,jobs,current){
   for(const n of m.nodes)if(!frameNodes.has(n.id)){n.restraints||=Array(6).fill(false);for(const i of [3,4,5])n.restraints[i]=!n.restraints[i];}
  }
  run('documentary-metadata-and-axial-gauges',a,annotated,true);
+ const designed=structuredClone(jobs);
+ for(const j of designed){
+  for(const material of j.state.model.materials)material.design={basis:'Documentary resistance record'};
+  for(const element of j.state.model.elements)element.design={calculationNote:'Independent issued-rule checks'};
+ }
+ run('documentary-design-records',a,designed,true);
+ for(const [name,change]of [
+  ['design-record-cannot-hide-wrong-stiffness',m=>{m.materials[0].E*=.8;}],
+  ['design-record-cannot-hide-wrong-load',m=>{for(const c of m.load_cases)for(const l of c.loads)for(const k of ['fx','fy','fz','mx','my','mz','wx','wy','wz'])if(l[k])l[k]*=1.02;}],
+ ]){const js=structuredClone(designed);for(const j of js)change(j.state.model);run(name,a,js);}
  const moduli=structuredClone(jobs);
  for(const j of moduli)for(const s of j.state.model.sections){
   const H=s.shape?.H,B=s.shape?.B;if(!(H>0&&B>0))continue;
