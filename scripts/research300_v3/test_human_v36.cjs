@@ -43,6 +43,22 @@ test('documentary material and element design records do not change the elastic 
   const wrong=structuredClone(a);mutate(wrong);assert.equal(physical(wrong,b,{humanReading:true}).pass,false);
  }
 });
+test('redundant web thickness must agree with the issued shape in metres',()=>{
+ const b=fixture();b.sections[0].shape={kind:'H',H:200,B:100,tw:6,tf:10};
+ const a=structuredClone(b);a.sections[0].properties.tw=.006;
+ const original=structuredClone(a);
+ assert.equal(physical(a,b,{humanReading:true}).pass,true);
+ assert.deepEqual(a,original,'Submitted properties remain unchanged');
+ assert.equal(physical(a,b).pass,false,'Legacy comparison stays unchanged');
+ a.sections[0].properties.tw*=1.0008;
+ assert.equal(physical(a,b,{humanReading:true}).pass,true);
+ for(const tw of [.006*1.002,6,0]){
+  a.sections[0].properties.tw=tw;
+  assert.equal(physical(a,b,{humanReading:true}).pass,false);
+ }
+ const wrong=structuredClone(original);wrong.sections[0].properties.A*=1.01;
+ assert.equal(physical(wrong,b,{humanReading:true}).pass,false);
+});
 test('axial-bar rotational gauges are inactive, while translational supports stay strict',()=>{
  const b=fixture();for(const e of b.elements)e.type='truss';const a=structuredClone(b);
  for(const n of a.nodes){n.restraints||=Array(6).fill(false);for(const i of [3,4,5])n.restraints[i]=!n.restraints[i];}

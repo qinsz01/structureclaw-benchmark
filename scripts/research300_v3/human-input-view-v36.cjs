@@ -12,13 +12,13 @@ function mechanicalView(original,counterpart){
  for(const material of m.materials)delete material.design;
  for(const e of m.elements){delete e.extra;delete e.seismic_grade;delete e.design;}
  for(const s of m.sections){
-  // Wx/Wz are resistance-report annotations in this Euler-Bernoulli path.
+  // Wx/Wz and redundant web thickness are resistance-report annotations here.
   // Accept them only when they agree with a matched issued section, so a
   // wrongly transcribed modulus remains a section-property error.
   const nominal=counterpart?.sections.find(t=>elasticKeys.every(k=>near(s.properties?.[k],t.properties?.[k])));
   const H=nominal?.shape?.H,B=nominal?.shape?.B;
   if(!(H>0&&B>0))continue;
-  for(const [key,value]of Object.entries({Wx:2*nominal.properties.Iy/(H/1000),Wz:2*nominal.properties.Iz/(B/1000)}))
+  for(const [key,value]of Object.entries({Wx:2*nominal.properties.Iy/(H/1000),Wz:2*nominal.properties.Iz/(B/1000),tw:nominal.shape.tw/1000}))
    if(near(s.properties?.[key],value))delete s.properties[key];
  }
  for(const n of m.nodes){

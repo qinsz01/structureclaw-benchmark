@@ -41,6 +41,15 @@ function controls(ref,a,jobs,current){
  const wrongModuli=structuredClone(moduli);
  for(const j of wrongModuli)for(const s of j.state.model.sections)if(s.properties.Wx)s.properties.Wx*=1.002;
  run('wrong-derived-section-modulus',a,wrongModuli);
+ const thickness=structuredClone(jobs);
+ for(const j of thickness)for(const s of j.state.model.sections)if(s.shape?.tw>0)s.properties.tw=s.shape.tw/1000;
+ run('correct-redundant-web-thickness',a,thickness,true);
+ const roundedThickness=structuredClone(thickness);
+ for(const j of roundedThickness)for(const s of j.state.model.sections)if(s.properties.tw)s.properties.tw*=1.0008;
+ run('rounded-redundant-web-thickness',a,roundedThickness,true);
+ const wrongThickness=structuredClone(thickness);
+ for(const j of wrongThickness)for(const s of j.state.model.sections)if(s.properties.tw)s.properties.tw*=1.002;
+ run('wrong-redundant-web-thickness',a,wrongThickness);
  const missing=structuredClone(a);
  for(const role of Object.keys(missing.jobIdsByModel))missing.jobIdsByModel[role]=missing.jobIdsByModel[role].filter(id=>!Object.values(jobs.find(j=>j.jobId===id).state.analysisResult.results).some(r=>r.selection?.kind==='case'&&r.selection.id==='Q'));
  const missingIds=new Set(Object.values(missing.jobIdsByModel).flat());
