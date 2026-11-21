@@ -2,7 +2,7 @@
 // Explicit full development regression. Never grants publication eligibility.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {isDeepStrictEqual}=require('node:util');
-const {loadControlledIndex,readSealed}=require('./controlled-evidence-v36.cjs');
+const {loadControlledIndex,readSealed}=require('./controlled-evidence-v37.cjs');
 const evaluator=require('./evaluate-v37.cjs');
 const {auditInventory}=require('./inventory-v35.cjs');
 const {codeBinding}=require('./code-closure-v37.cjs');
