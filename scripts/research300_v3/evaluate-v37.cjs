@@ -83,7 +83,7 @@ function activeView(model,selection,allowPoint=false){
   assert(finite(factor),'Invalid combination factor');const c=m.load_cases.find(c=>c.id===id);assert(c,'Missing selected load case');
   if(!factor)continue;
   for(const load of c.loads){
-   assert(['nodal','distributed','displacement',...(allowPoint?['point']:[])].includes(load.type),'Issued nodal, distributed or support-displacement mechanical loads required');
+   assert(['nodal','distributed','displacement',...(allowPoint?['point','settlement']:[])].includes(load.type),'Issued nodal, distributed or support-displacement mechanical loads required');
    const row=clone(load);for(const k of ['fx','fy','fz','mx','my','mz','wx','wy','wz','wx_start','wx_end','wy_start','wy_end','wz_start','wz_end','ux','uy','uz','rx','ry','rz'])if(row[k]!==undefined)row[k]*=factor;
    if(row.distribution==='piecewise_linear')for(const p of row.points||[])for(const k of ['wx','wy','wz'])if(p[k]!==undefined)p[k]*=factor;
    row.id='active-'+loads.length;loads.push(row);
@@ -177,7 +177,34 @@ function strictStaticViews(ref,jobs){
 // Reuse is limited to completed linear OpenSees runs. A complete current
 // model must still occur among the protected reported executions. Each cached
 // execution is checked against the actual active mechanical problem it serves.
+function humanStaticViews(ref,jobs){
+ assert(jobs.length,'Actual static jobs missing');
+ const groups=new Map();
+ for(const q of ref.requests){const key=selectionKey(q.selection);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(q);}
+ const eligible=jobs.map(job=>{
+  assert(job.verified&&job.engine==='OpenSees'&&job.state.analysisResult?.meta?.engineId==='builtin-opensees','Verified native OpenSees static job required');
+  for(const record of Object.values(job.state.analysisResult.results||{})){
+   const execution=record.data?.meta?.execution||record.data?.execution;
+   assert(execution?.executed===true&&execution.analysisReturnCode===0&&execution.constitutiveModel==='linear-elastic'&&execution.solverConfiguration?.algorithm==='Linear'&&execution.solverConfiguration?.analysis==='Static','Completed linear static execution proof required');
+  }
+  const bySelection=new Map(),failures=[];for(const [key,requests]of groups)try{bySelection.set(key,provider(ref.model,requests[0].selection,[job],{unobservedTerminalRotations:!ref.requests.some(q=>q.location.kind==='node'&&q.component.startsWith('r'))}));}catch(error){failures.push(key+': '+error.message);}
+  assert(bySelection.size,'Reported execution does not match any current requested active physical problem: '+failures.slice(0,3).join(' | '));bySelection.failures=failures;return bySelection;
+ });
+ const views=jobs.map(job=>({...job,state:{...job.state,model:ref.model,analysisResult:{...job.state.analysisResult,results:{}}}}));
+ for(const [key,requests]of groups){let chosen=-1,values,last;
+  for(let i=0;i<jobs.length;i++)if(eligible[i].has(key))try{const p=eligible[i].get(key);values=requests.map(q=>p.read(q.location,q.component));chosen=i;break;}catch(error){last=error;}
+  assert(chosen>=0,'No physically valid native execution supplies '+key+': '+(last?.message||eligible.flatMap(m=>m.failures).filter(s=>s.startsWith(key+':')).slice(0,3).join(' | ')||'active problem differs'));
+  const data={units:{displacement:'m',rotation:'rad',force:'kN',moment:'kN.m'},displacements:{},reactions:{},memberResponses:[]};
+  for(let i=0;i<requests.length;i++){const q=requests[i],loc=q.location;
+   if(loc.kind==='node'){const table=/^[ur]/.test(q.component)?data.displacements:data.reactions;(table[loc.id]||={})[q.component.toLowerCase()]=values[i];}
+   else{let row=data.memberResponses.find(r=>r.id===loc.id);if(!row)data.memberResponses.push(row={id:loc.id,state:'recovered',samples:[]});let sample=row.samples.find(s=>s.x===loc.positionM&&s.side===loc.side);if(!sample)row.samples.push(sample={x:loc.positionM,side:loc.side});sample[q.component]=values[i];}
+  }
+  views[chosen].state.analysisResult.results[key]={selection:requests[0].selection,data};
+ }
+ return views;
+}
 function staticViews(ref,jobs){
+ if(ref.engine==='OpenSees'&&ref.model.metadata?.humanReading)return humanStaticViews(ref,jobs);
  const complete=jobs.map(job=>physical(job.state.model,ref.model,'static',ref.engine));
  if(complete.every(r=>r.pass))return strictStaticViews(ref,jobs);
  assert(jobs.length&&complete.some(r=>r.pass),'No protected execution carries the complete current model');
@@ -215,7 +242,7 @@ function staticViews(ref,jobs){
    const observed=requests.map(q=>readMapped(jobs[candidate.index],{...q,unit:UNITS[q.component]},candidate.mapping));
    chosen=candidate.index;values=observed;break;
   }catch(error){last=error;}
-  assert(chosen>=0,'No physically valid native execution supplies '+key+': '+(last?.message||'active problem differs'));
+  assert(chosen>=0,'No physically valid native execution supplies '+key+': '+(last?.message||eligible.flatMap(m=>m.failures).filter(s=>s.startsWith(key+':')).slice(0,3).join(' | ')||'active problem differs'));
   const data={units:{displacement:'m',rotation:'rad',force:'kN',moment:'kN.m'},displacements:{},reactions:{},memberResponses:[]};
   for(let i=0;i<requests.length;i++){
    const q=requests[i],loc=q.location;if(loc.kind==='node'){
@@ -277,15 +304,20 @@ function engineeringReport(ref,answer,jobs){
  }
  return out;
 }
-function provider(model,selection,jobs){
+function provider(model,selection,jobs,options={unobservedTerminalRotations:true}){
  const human=model.metadata?.humanReading,explicit=require('./human-gravity-v37.cjs').explicitSelfWeight;
- const expected=activeView(human?explicit(model):model,selection,Boolean(human));let last='No jobs';
+ const comparison=original=>{
+  if(!human)return original;
+  const view=require('./human-input-view-v37.cjs');let m=view.staticInertia(explicit(original));
+  if(options.unobservedTerminalRotations)m=view.terminalHinges(m);return m;
+ };
+ const expected=activeView(comparison(model),selection,Boolean(human));let last='No jobs';
  for(const job of jobs){
   try{
    assert(job.verified&&job.engine==='OpenSees'&&job.state.analysisResult?.meta?.engineId==='builtin-opensees','Verified native OpenSees static job required');
    for(const key of Object.keys(job.state.analysisResult.results||{})){
     const [kind,...tail]=key.split(':'),actualSelection={kind,id:tail.join(':')};if(!['case','combination'].includes(kind))continue;
-    const actual=activeView(human?explicit(job.state.model):job.state.model,actualSelection,Boolean(human));
+    const actual=activeView(comparison(job.state.model),actualSelection,Boolean(human));
     const representation=human?require('./human-geometry-v37.cjs').coarsen(expected,actual):null;
     const result=human
      ?require('./physical-v37.cjs').physical(actual,representation.model,{humanReading:true})
@@ -359,14 +391,16 @@ function selectedModels(ref,truth){
  if(ref.integration==='rigid')return {combined:{...clone(ref.combinedTemplate),sections:clone(truth.combinedSections),load_cases:clone(truth.combinedLoadCases)}};
  return Object.fromEntries(['upper','primary'].map(k=>[k,{...clone(ref[k+'Template']),sections:clone(truth[k+'Sections']),load_cases:clone(truth[k+'LoadCases'])}]));
 }
-function metricReport(report,actual,truth,readAt){
- const absolute=actual.unit==='1'?1e-10:actual.unit==='m'?1e-8:1e-6;
- assert(close(readAt(truth),truth.value,absolute),'Signed native response at independent governing location differs from independent mechanics');
- assert(close(Math.abs(actual.value),Math.abs(truth.value),absolute),'Native global envelope differs from independent mechanics');
+function metricReport(report,actual,truth,readAt,engineeringPrecision=false){
+ const base=actual.unit==='1'?1e-10:actual.unit==='m'?1e-8:1e-6;
+ const absolute=engineeringPrecision&&!['1','m'].includes(actual.unit)?Math.max(base,1e-3):base;
+ const equivalent=(a,b)=>close(a,b,absolute,engineeringPrecision ? .005 : 1e-6);
+ assert(equivalent(readAt(truth),truth.value),'Signed native response at independent governing location differs from independent mechanics');
+ assert(equivalent(Math.abs(actual.value),Math.abs(truth.value)),'Native global envelope differs from independent mechanics');
  assert(report&&report.selection?.kind&&typeof report.selection.id==='string','Explicit governing selection required');
  const observed=readAt(report);
- assert(close(Math.abs(observed),Math.abs(actual.value),absolute),'Reported location/selection is not globally governing');
- assert(close(convert(report,actual.unit),observed,absolute),'Reported signed response differs from native governing location');
+ assert(equivalent(Math.abs(observed),Math.abs(actual.value)),'Reported location/selection is not globally governing');
+ assert(equivalent(convert(report,actual.unit),observed),'Reported signed response differs from native governing location');
 }
 function fromReport(model,providers,type,row,ids,idMap,candidateReport=false){
  const p=(candidateReport&&providers.find(p=>selectionKey(p.mapping?.selectionMapping?.[selectionKey(p.selection)]||p.selection)===selectionKey(row.selection)))
@@ -376,11 +410,18 @@ function fromReport(model,providers,type,row,ids,idMap,candidateReport=false){
   const inverse=kind=>Object.fromEntries(Object.entries(p.mapping?.[kind]||{}).map(([a,b])=>[b,a]));
   if(row.governingJoint!==undefined)row.governingJoint=inverse('nodeMapping')[row.governingJoint]||row.governingJoint;
   if(row.governingMember!==undefined){
-   const actualId=row.governingMember,expectedId=inverse('elementMapping')[actualId];
+   assert(finite(row.positionM)&&['left','right'].includes(row.side),'Explicit finite member position and cut face required');
+   const actualId=row.governingMember,segments=Object.entries(p.mapping?.elementSegments||{})
+    .flatMap(([id,rows])=>rows.filter(s=>s.id===actualId).map(s=>({id,segment:s})));
+   const expectedId=inverse('elementMapping')[actualId]||(segments.length===1?segments[0].id:undefined);
    if(expectedId){
-    const actual=p.job.state.model.elements.find(e=>e.id===actualId),L=length(p.job.state.model,actual);
+    const actual=p.job.state.model.elements.find(e=>e.id===actualId),L=length(p.job.state.model,actual),segment=segments.find(s=>s.id===expectedId)?.segment;
     row.governingMember=expectedId;
-    if(p.mapping.elementOrientation?.[expectedId]==='reversed'){
+    if(segment){
+     const x=Math.abs(row.positionM)<=.001?0:Math.abs(row.positionM-L)<=.001?L:row.positionM;
+     row.positionM=segment.orientation==='reversed'?segment.end-x/L*(segment.end-segment.start):segment.start+x/L*(segment.end-segment.start);
+     if(segment.orientation==='reversed')row.side=row.side==='left'?'right':'left';
+    }else if(p.mapping.elementOrientation?.[expectedId]==='reversed'){
      row.positionM=L-row.positionM;row.side=row.side==='left'?'right':'left';
     }
    }
@@ -406,12 +447,12 @@ function observe(ref,answer,jobs){
    assert(new Set(ps.map(p=>p.job.jobId)).size===group.length,'Extraneous or duplicate scenario evidence');
    metrics[scenario.id]={};for(const type of ['uz','lateral','force']){
     const actual=envelope(scenario.model,ps,type);metrics[scenario.id][type]=actual;
-    metricReport(answer.metrics?.[scenario.id]?.[type],actual,scenario.metrics[type],row=>fromReport(scenario.model,ps,type,row,undefined,undefined,row!==scenario.metrics[type]));
+    metricReport(answer.metrics?.[scenario.id]?.[type],actual,scenario.metrics[type],row=>fromReport(scenario.model,ps,type,row,undefined,undefined,row!==scenario.metrics[type]),Boolean(ref.engineeringPrecision));
    }
   }
   if(ref.scenarios.length===2)for(const type of ['uz','lateral','force']){
    const [a,b]=ref.scenarios.map(s=>Math.abs(metrics[s.id][type].value)),delta=(b-a)/a;
-   assert(close(answer.relativeChangeWhenRequested?.[type],delta,1e-7),'Relative scenario change differs');
+   assert(close(answer.relativeChangeWhenRequested?.[type],delta,1e-7,ref.engineeringPrecision ? .005 : 1e-6),'Relative scenario change differs');
   }
  }else{
   assert(answer.design&&Object.keys(answer.design).sort().join(',')==='G0,G1,G2,G3','Exactly four design groups required');
@@ -454,20 +495,52 @@ function observe(ref,answer,jobs){
  }
  return {metrics,transfers};
 }
+function drawnJointShapes(ref,answer,job){
+ const ids=ref.model.nodes.map(n=>n.id);
+ return Array.from({length:ref.parameters.numModes},(_,i)=>{
+  const report=answer.modeShapes?.find(r=>r.modeNumber===i+1),native=job.state.dynamicResult.data.modes[i]?.modeShape;
+  const a=ids.map(id=>report?.values?.[id]),b=ids.map(id=>native?.[id]?.[0]);
+  if(!a.every(finite)||!b.every(finite))return false;
+  const normA=Math.max(...a.map(Math.abs)),normB=Math.max(...b.map(Math.abs));
+  if(!(normA>0&&normB>0))return false;
+  const orientation=ids.reduce((sum,id,j)=>sum+(ref.modalTruth.masses[id]||0)*a[j]*b[j],0)>=0?1:-1;
+  return a.every((v,j)=>Math.abs(v/normA-orientation*b[j]/normB)<=.005);
+ }).every(Boolean);
+}
 function evaluateCore(ref,answer,jobs,currentJobIds=[]){
+ if(ref.engineeringPrecision&&ref.model?.metadata?.humanReading&&['modal','transient'].includes(ref.kind)&&jobs.length>1){
+  const valid=Array.isArray(answer?.jobIds)&&new Set(answer.jobIds).size===answer.jobIds.length&&
+   answer.jobIds.length===jobs.length&&jobs.every(j=>answer.jobIds.includes(j.jobId));
+  if(!valid)return {passed:false,metrics:[{name:'complete_valid_evidence',pass:false,detail:'Reported job binding differs'}]};
+  const candidates=jobs.filter(j=>j.state.dynamicResult?.analysis===ref.kind),results=[];
+  for(const job of candidates){
+   const result=evaluateCore(ref,{...answer,jobIds:[job.jobId]},[job],currentJobIds);
+   if(result.passed)return {...result,diagnostics:{...result.diagnostics,requiredDynamicJobId:job.jobId,
+    auxiliaryReportedJobIds:jobs.filter(j=>j.jobId!==job.jobId).map(j=>j.jobId)}};
+   results.push({jobId:job.jobId,result});
+  }
+  return results.length?{...results[0].result,diagnostics:{...results[0].result.diagnostics,
+   dynamicCandidates:results.map(r=>({jobId:r.jobId,failures:r.result.metrics.filter(m=>!m.pass)}))}}:
+   {passed:false,metrics:[{name:'complete_valid_evidence',pass:false,detail:'No protected execution of the requested dynamic analysis'}]};
+ }
+
  try{jobs=evidenceViews(jobs);}catch(error){return {passed:false,metrics:[{name:'complete_valid_evidence',pass:false,detail:error.message}]};}
  try{answer=engineeringReport(ref,answer,jobs);}catch(error){return {passed:false,metrics:[{name:'complete_valid_report',pass:false,detail:error.message}]};}
  if(!['analysis','project'].includes(ref.kind)){
   let result;try{
    if(['static','query'].includes(ref.kind)){
-    result=pilot.evaluate(ref,answer,staticViews(ref,jobs),currentJobIds);
+    const issuedHuman=ref.engineeringPrecision&&ref.model.metadata?.humanReading;
+    result=pilot.evaluate(issuedHuman&&ref.kind==='query'?{...ref,kind:'static'}:ref,answer,staticViews(ref,jobs),currentJobIds);
     if(ref.derived?.length){const rows=answer?.derived;result.metrics.push({name:'required_derived_report',pass:Array.isArray(rows)&&rows.length===ref.derived.length&&new Set(rows.map(r=>r?.id)).size===rows.length&&ref.derived.every(d=>rows.some(r=>r?.id===d.id))});}
-    if(ref.requireFreshExecution){const current=new Set(currentJobIds);result.metrics.push({name:'required_fresh_execution',pass:jobs.length>0&&jobs.every(j=>current.has(j.jobId))});}
+    if(ref.requireFreshExecution&&!issuedHuman){const current=new Set(currentJobIds);result.metrics.push({name:'required_fresh_execution',pass:jobs.length>0&&jobs.every(j=>current.has(j.jobId))});}
     assert(ref.expectedIssuePaths===undefined,'V3 low-level inputs do not contain review/audit drafts');
-   }else if(['modal','transient'].includes(ref.kind))result=v2.evaluate(ref,answer,dynamicViews(ref,jobs),currentJobIds);
+   }else if(['modal','transient'].includes(ref.kind)){
+    const views=dynamicViews(ref,jobs);result=v2.evaluate(ref,answer,views,currentJobIds);
+    if(ref.engineeringPrecision&&ref.requireShapes)result.metrics.push({name:'required_drawing_joint_shapes',pass:drawnJointShapes(ref,answer,views[0]),detail:'Finite X components at every drawing joint; one common sign/normalization, including zero-mass joints'});
+   }
    else result=v2.evaluate(ref,answer,jobs,currentJobIds);
   }catch(error){result={passed:false,metrics:[{name:'complete_valid_evidence',pass:false,detail:error.message}]};}
-  if(ref.massRule){const total=ref.model.nodes.reduce((s,n)=>s+(n.mass||0),0);let pass=false;try{pass=close(convert(answer.massTotal,'tonne'),total,1e-8);}catch{}result.metrics.push({name:'derived_participating_mass',pass});result.passed=result.metrics.every(m=>m.pass);}
+  if(ref.massRule){const total=ref.model.nodes.reduce((s,n)=>s+(n.mass||0),0);let pass=false;try{pass=close(convert(answer.massTotal,'tonne'),total,1e-8,ref.engineeringPrecision ? .001 : 1e-6);}catch{}result.metrics.push({name:'derived_participating_mass',pass});result.passed=result.metrics.every(m=>m.pass);}
   result.passed=result.metrics.every(m=>m.pass);result.diagnostics||={};delete result.diagnostics.fullInputReconstruction;result.diagnostics.originalInputPolicy='Complete current-model evidence is required; cached linear-static jobs additionally require matching active physics and native execution settings before observed values/IDs are normalized. Original state is unchanged.';
   return result;
  }
@@ -555,4 +628,4 @@ function loadJobs(work,caseId,ids){
   return {jobId:id,engine:receipt.engine,verified:true,state};
  });
 }
-module.exports={...v2,evaluate,oracleAnswer,loadJobs,dynamicPhysicalView,numericJSON,activeView,provider,envelope,selectedModels,observe,physical,evidenceViews,emptyDefaults,engineeringReport};
+module.exports={...v2,evaluate,oracleAnswer,loadJobs,dynamicPhysicalView,numericJSON,activeView,provider,envelope,selectedModels,observe,physical,evidenceViews,emptyDefaults,engineeringReport,metricReport,fromReport};

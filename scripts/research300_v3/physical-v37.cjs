@@ -49,6 +49,10 @@ function planarPwl(model){
  return closedPlanarDomain(probe);
 }
 function physical(a,b,options={}){
+ if(options.humanReading){
+  if(a.load_combinations===undefined)a={...a,load_combinations:[]};
+  if(b.load_combinations===undefined)b={...b,load_combinations:[]};
+ }
  if(options.humanReading&&['PKPM','YJK'].includes(options.engine)){
   // Commercial adapters consume labels and design controls that the frozen
   // OpenSees elastic path ignores. Retain the old normalization domain and
@@ -68,10 +72,16 @@ function physical(a,b,options={}){
  if(options.humanReading){
   const {explicitSelfWeight}=require('./human-gravity-v37.cjs');
   a=explicitSelfWeight(a);b=explicitSelfWeight(b);
+  if((options.engine===undefined||options.engine==='OpenSees')&&(options.analysis===undefined||options.analysis==='static')){
+   const {staticInertia}=require('./human-input-view-v37.cjs');a=staticInertia(a);b=staticInertia(b);
+  }
  }
  a=elasticLabels(a,options);b=elasticLabels(b,options);
+ const xInertiaOnly=options.analysis==='dynamic'&&[a,b].every(m=>m.analysis_control?.mass_source==='nodal'&&
+  m.analysis_control.mass_directions?.length===1&&m.analysis_control.mass_directions[0]==='x'&&!(m.load_cases||[]).length)&&
+  [undefined,'x'].includes(options.parameters?.direction);
  if(options.humanReading&&(options.engine===undefined||options.engine==='OpenSees')&&
-  (options.analysis===undefined||options.analysis==='static'))[a,b]=require('./human-planar-v37.cjs').planarPair(a,b);
+  (options.analysis===undefined||options.analysis==='static'||xInertiaOnly))[a,b]=require('./human-planar-v37.cjs').planarPair(a,b);
  if((options.engine===undefined||options.engine==='OpenSees')&&(options.analysis===undefined||options.analysis==='static')&&
   a.coordinate_system.dimension!==b.coordinate_system.dimension&&planarPwl(a)&&planarPwl(b)){
   a=liftPlanar(a);b=liftPlanar(b);
@@ -79,7 +89,7 @@ function physical(a,b,options={}){
  if(options.humanReading){
   a=require('./active-pwl-v35.cjs').activePwlModel(a);b=require('./active-pwl-v35.cjs').activePwlModel(b);
   const {mechanicalView}=require('./human-input-view-v37.cjs'),originalA=a,originalB=b;
-  a=mechanicalView(originalA,originalB);b=mechanicalView(originalB,originalA);
+  a=mechanicalView(originalA,originalB,options);b=mechanicalView(originalB,originalA,options);
   for(const m of [a,b])if(m.metadata){delete m.metadata.humanReading;if(!Object.keys(m.metadata).length)delete m.metadata;}
   a=previous.normalize(a,options);b=previous.normalize(b,options);
   for(const m of [a,b]){

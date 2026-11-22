@@ -8,6 +8,9 @@ const dot=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0);
 const distance=(a,b)=>Math.hypot(...delta(a,b));
 function coarsen(original,actual){
  const model=structuredClone(original),originalNodes=new Map(original.nodes.map(n=>[n.id,n]));
+ const actualCoordinates=new Set(actual.nodes.map(n=>JSON.stringify(xyz(n))));
+ if(original.nodes.every(n=>actualCoordinates.has(JSON.stringify(xyz(n)))))
+  return {model,members:{},virtualNodes:{},changed:false};
  const present=n=>actual.nodes.some(a=>distance(xyz(a),xyz(n))<=.001);
  const beams=e=>['beam','column'].includes(e.type);
  let changed=true;
@@ -50,6 +53,8 @@ function coarsen(original,actual){
    changed=true;break;
   }
  }
+ // Consumers consult member/virtual-node maps only after a real coarsening.
+ if(model.nodes.length===original.nodes.length)return {model,members:{},virtualNodes:{},changed:false};
  const nodes=new Map(model.nodes.map(n=>[n.id,n])),members={},virtualNodes={};
  function containing(point,second=point){
   for(const e of model.elements){
