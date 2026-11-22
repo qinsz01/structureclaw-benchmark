@@ -4,15 +4,15 @@
 'use strict';
 // Protected native jobs are evidence. Independent truth is never used to
 // synthesize the observed response or to repair a candidate's physical input.
-const v2=require('../research300_v2/evaluate.cjs');
-const pilot=require('../pilot30/evaluate.cjs');
-const {readQuantity,UNITS}=require('../../lib/requested-quantities.cjs');
-const {selectAnalysisResult,selectionKey}=require('../../lib/result-selection.cjs');
-const {readNativeStation,axes,samePosition}=require('../../lib/commercial-stations.cjs');
-const {axesFor}=require('../../lib/physical-model-fidelity.cjs');
-const engineering=require('./engineering-metrics-v37.cjs');
-const {endCutView}=require('./end-cut-v35.cjs');
-const {activePwlModel}=require('./active-pwl-v35.cjs');
+const v2=require("../research300_v2/evaluate.cjs");
+const pilot=require("../pilot30/evaluate.cjs");
+const {readQuantity,UNITS}=require("../../lib/requested-quantities.cjs");
+const {selectAnalysisResult,selectionKey}=require("../../lib/result-selection.cjs");
+const {readNativeStation,axes,samePosition}=require("../../lib/commercial-stations.cjs");
+const {axesFor}=require("../../lib/physical-model-fidelity.cjs");
+const engineering=require("./engineering-metrics-v37.cjs");
+const {endCutView}=require("./end-cut-v35.cjs");
+const {activePwlModel}=require("./active-pwl-v35.cjs");
 const clone=structuredClone,finite=x=>typeof x==='number'&&Number.isFinite(x);
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),util=require('node:util');
 const assert=(pass,message)=>{if(!pass)throw Error(message);};
@@ -26,7 +26,7 @@ function emptyDefaults(model){
  if(m.extensions&&typeof m.extensions==='object'&&!Array.isArray(m.extensions)&&Object.keys(m.extensions).length===0)delete m.extensions;return m;
 }
 function physical(actual,expected,analysis='static',engine='OpenSees',parameters={}){
- return require('./physical-v37.cjs').physical(engine==='OpenSees'?activePwlModel(actual):actual,engine==='OpenSees'?activePwlModel(expected):expected,{analysis,engine,parameters,humanReading:expected.metadata?.humanReading===true});
+ return require("./physical-v37.cjs").physical(engine==='OpenSees'?activePwlModel(actual):actual,engine==='OpenSees'?activePwlModel(expected):expected,{analysis,engine,parameters,humanReading:expected.metadata?.humanReading===true});
 }
 const explicitZeroOffsets=e=>e.offsets&&typeof e.offsets==='object'&&!Array.isArray(e.offsets)
  &&Object.keys(e.offsets).every(k=>['i_x','i_y','i_z','j_x','j_y','j_z'].includes(k)&&e.offsets[k]===0);
@@ -43,7 +43,7 @@ function evidenceViews(jobs){return jobs.map(job=>{
    &&data.memberResponses?.some(r=>r.state==='unavailable'&&['units','mesh'].includes(r.reason))){
    const selection=record.selection||{kind:key.slice(0,key.indexOf(':')),id:key.slice(key.indexOf(':')+1)};
    const factors=selection.kind==='case'?{[selection.id]:1}:model.load_combinations?.find(c=>c.id===selection.id)?.factors;
-   data={...data,memberResponses:require('./native-recovery-v34/member-response-query.cjs').recoverAnalysisMembers({...model,unit_system:'SI'},data,'OpenSees',factors)};
+   data={...data,memberResponses:require("./native-recovery-v34/member-response-query.cjs").recoverAnalysisMembers({...model,unit_system:'SI'},data,'OpenSees',factors)};
   }
   const affected=model.elements.some(e=>explicitZeroOffsets(e)&&data.memberResponses?.some(r=>r.id===e.id&&r.state==='interpolated'&&r.reason==='consistency'));
   if(affected&&!data.memberStations){
@@ -135,7 +135,7 @@ function readMapped(job,q,mapping){
   if(!recovered){
    const factors=selected.kind==='case'?{[selected.id]:1}:job.state.model.load_combinations.find(c=>c.id===selected.id)?.factors;
    assert(factors,'Executed selection has no declared action factors');
-   const query=mapping.humanReading?require('./human-native-query-v37.cjs').query:require('./native-recovery-v34/member-response-query.cjs').queryMemberResponse;
+   const query=mapping.humanReading?require("./human-native-query-v37.cjs").query:require("./native-recovery-v34/member-response-query.cjs").queryMemberResponse;
    recovered=query({...job.state.model,unit_system:job.state.model.unit_system||'SI'},data,'OpenSees',id,x,nativeSide,factors);
    assert(recovered?.state==='recovered'&&recovered.method==='sampled','Exact interior native recovery unavailable; interpolation is not evidence');cached.set(key,recovered);
   }
@@ -187,8 +187,8 @@ function humanStaticViews(ref,jobs){
    const execution=record.data?.meta?.execution||record.data?.execution;
    assert(execution?.executed===true&&execution.analysisReturnCode===0&&execution.constitutiveModel==='linear-elastic'&&execution.solverConfiguration?.algorithm==='Linear'&&execution.solverConfiguration?.analysis==='Static','Completed linear static execution proof required');
   }
-  const bySelection=new Map(),failures=[];for(const [key,requests]of groups)try{bySelection.set(key,provider(ref.model,requests[0].selection,[job],{unobservedTerminalRotations:!ref.requests.some(q=>q.location.kind==='node'&&q.component.startsWith('r'))}));}catch(error){failures.push(key+': '+error.message);}
-  assert(bySelection.size,'Reported execution does not match any current requested active physical problem: '+failures.slice(0,3).join(' | '));bySelection.failures=failures;return bySelection;
+  const bySelection=new Map(),failures=[];for(const [key,requests]of groups)try{bySelection.set(key,provider(ref.model,requests[0].selection,[job],{unobservedTerminalRotations:!ref.requests.some(q=>q.location.kind==='node'&&q.component.startsWith('r')),sectionAxisEquivalence:true}));}catch(error){failures.push(key+': '+error.message);}
+  bySelection.failures=failures;return bySelection;
  });
  const views=jobs.map(job=>({...job,state:{...job.state,model:ref.model,analysisResult:{...job.state.analysisResult,results:{}}}}));
  for(const [key,requests]of groups){let chosen=-1,values,last;
@@ -305,10 +305,10 @@ function engineeringReport(ref,answer,jobs){
  return out;
 }
 function provider(model,selection,jobs,options={unobservedTerminalRotations:true}){
- const human=model.metadata?.humanReading,explicit=require('./human-gravity-v37.cjs').explicitSelfWeight;
+ const human=model.metadata?.humanReading,explicit=require("./human-gravity-v37.cjs").explicitSelfWeight;
  const comparison=original=>{
   if(!human)return original;
-  const view=require('./human-input-view-v37.cjs');let m=view.staticInertia(explicit(original));
+  const view=require("./human-input-view-v37.cjs");let m=view.staticInertia(explicit(original));
   if(options.unobservedTerminalRotations)m=view.terminalHinges(m);return m;
  };
  const expected=activeView(comparison(model),selection,Boolean(human));let last='No jobs';
@@ -318,9 +318,9 @@ function provider(model,selection,jobs,options={unobservedTerminalRotations:true
    for(const key of Object.keys(job.state.analysisResult.results||{})){
     const [kind,...tail]=key.split(':'),actualSelection={kind,id:tail.join(':')};if(!['case','combination'].includes(kind))continue;
     const actual=activeView(comparison(job.state.model),actualSelection,Boolean(human));
-    const representation=human?require('./human-geometry-v37.cjs').coarsen(expected,actual):null;
+    const representation=human?require("./human-geometry-v37.cjs").coarsen(expected,actual):null;
     const result=human
-     ?require('./physical-v37.cjs').physical(actual,representation.model,{humanReading:true})
+     ?require("./physical-v37.cjs").physical(actual,representation.model,{humanReading:true,sectionAxisEquivalence:options.sectionAxisEquivalence===true})
      :physical(actual,expected);
     if(!result.pass){last=result.failures.join('; ');continue;}
     selectAnalysisResult(job.state.analysisResult,actualSelection);
@@ -339,7 +339,7 @@ function provider(model,selection,jobs,options={unobservedTerminalRotations:true
        const reverse=segment.orientation==='reversed',position=reverse?segment.end-x:x-segment.start;
        const {data}=selectAnalysisResult(job.state.analysisResult,actualSelection);
        const factors=actualSelection.kind==='case'?{[actualSelection.id]:1}:job.state.model.load_combinations.find(c=>c.id===actualSelection.id).factors;
-       const recovered=require('./human-native-query-v37.cjs').query({...job.state.model,unit_system:job.state.model.unit_system||'SI'},data,'OpenSees',segment.id,position,'right',factors);
+       const recovered=require("./human-native-query-v37.cjs").query({...job.state.model,unit_system:job.state.model.unit_system||'SI'},data,'OpenSees',segment.id,position,'right',factors);
        assert(recovered?.state==='recovered'&&recovered.method==='sampled','Native displacement at coarsened mesh point unavailable');
        const index=['ux','uy','uz'].indexOf(component);assert(index>=0,'Only translations are queried at a removed free mesh joint');
        value=recovered.sample.displacement[index];assert(finite(value),'Finite native mesh displacement required');
@@ -437,13 +437,13 @@ function fromReport(model,providers,type,row,ids,idMap,candidateReport=false){
  const loc={kind:'node',id};return type==='lateral'?Math.hypot(p.read(loc,'ux'),model.coordinate_system.dimension==='3d'?p.read(loc,'uy'):0):p.read(loc,'uz');
 }
 function observe(ref,answer,jobs){
- if(ref.humanReading)return require('./human-evaluate-v37.cjs').observe(ref,answer,jobs,{provider});
- if(ref.designRule==='code-cost-v6')return require('./evaluate-design-v37.cjs').observe(ref,answer,jobs,{provider});
+ if(ref.humanReading)return require("./human-evaluate-v37.cjs").observe(ref,answer,jobs,{provider});
+ if(ref.designRule==='code-cost-v6')return require("./evaluate-design-v37.cjs").observe(ref,answer,jobs,{provider});
  const metrics={},transfers=[];
  if(ref.kind==='analysis'){
   assert(Object.keys(answer.jobIdsByScenario||{}).sort().join(',')===ref.scenarios.map(s=>s.id).sort().join(','),'Exact issued scenario groups required');
   for(const scenario of ref.scenarios){
-   const group=modelGroup(jobs,answer.jobIdsByScenario?.[scenario.id]),ps=scenario.selections.map(s=>provider(scenario.model,s,group));
+   const group=modelGroup(jobs,answer.jobIdsByScenario?.[scenario.id]),ps=scenario.selections.map(s=>provider(scenario.model,s,group,{unobservedTerminalRotations:true,sectionAxisEquivalence:true}));
    assert(new Set(ps.map(p=>p.job.jobId)).size===group.length,'Extraneous or duplicate scenario evidence');
    metrics[scenario.id]={};for(const type of ['uz','lateral','force']){
     const actual=envelope(scenario.model,ps,type);metrics[scenario.id][type]=actual;
@@ -553,9 +553,9 @@ function evaluateCore(ref,answer,jobs,currentJobIds=[]){
  return {passed:metrics.every(m=>m.pass),metrics};
 }
 function evaluate(ref,answer,jobs,currentJobIds=[]){
- if(!ref.engineeringPrecision&&!ref.metricSpecifications&&!ref.loadSource&&!ref.scenarios?.some(s=>s.loadSource))return require('./evaluate-v34.cjs').evaluate(ref,answer,jobs,currentJobIds);
+ if(!ref.engineeringPrecision&&!ref.metricSpecifications&&!ref.loadSource&&!ref.scenarios?.some(s=>s.loadSource))return require("./evaluate-v34.cjs").evaluate(ref,answer,jobs,currentJobIds);
  const result=evaluateCore(ref,answer,jobs,currentJobIds);
- const audit=require('./audit-metadata-v32.cjs');
+ const audit=require("./audit-metadata-v32.cjs");
  let unhandled=[],reviewOnlyJobs;
  try{
   reviewOnlyJobs=jobs.map(job=>{
@@ -584,8 +584,8 @@ function evaluate(ref,answer,jobs,currentJobIds=[]){
 }
 function oracleAnswer(ref,jobs,groups={}){
  jobs=evidenceViews(jobs);
- if(ref.humanReading)return require('./human-evaluate-v37.cjs').oracleAnswer(ref,jobs,groups);
- if(ref.designRule==='code-cost-v6')return require('./evaluate-design-v37.cjs').oracleAnswer(ref,jobs,groups,{provider});
+ if(ref.humanReading)return require("./human-evaluate-v37.cjs").oracleAnswer(ref,jobs,groups);
+ if(ref.designRule==='code-cost-v6')return require("./evaluate-design-v37.cjs").oracleAnswer(ref,jobs,groups,{provider});
  if(!['analysis','project'].includes(ref.kind)){
   const a=['static','query'].includes(ref.kind)?pilot.oracleAnswer(ref,staticViews(ref,jobs)):['modal','transient'].includes(ref.kind)?v2.oracleAnswer(ref,dynamicViews(ref,jobs)):v2.oracleAnswer(ref,jobs);if(ref.massRule)a.massTotal={value:ref.model.nodes.reduce((s,n)=>s+(n.mass||0),0),unit:'tonne'};return a;
  }

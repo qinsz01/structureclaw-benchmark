@@ -1,9 +1,9 @@
 'use strict';
 // Disposable views for the pinned, explicit-load, linear OpenSees path only.
 // Native requests, results and the independent Q235 resistance checks persist.
-const previous=require('./physical-v34.cjs');
-const {closedPlanarDomain,liftPlanar}=require('../challenge/physical-view-v3.cjs');
-const {axesFor}=require('../../lib/physical-model-fidelity.cjs');
+const previous=require("./physical-v34.cjs");
+const {closedPlanarDomain,liftPlanar}=require("../challenge/physical-view-v3.cjs");
+const {axesFor}=require("../../lib/physical-model-fidelity.cjs");
 function elasticLabels(original,{engine='OpenSees',analysis='static'}={}){
  const m=structuredClone(original),c=m.analysis_control||{};
  if(engine!=='OpenSees'||analysis!=='static'||
@@ -58,22 +58,22 @@ function physical(a,b,options={}){
   // OpenSees elastic path ignores. Retain the old normalization domain and
   // change only the registered engineering input tolerances.
   try{
-   a=previous.normalize(a,options);b=previous.normalize(b,options);
+   const originalA=a,originalB=b;const view=require("./commercial-input-view-v37.cjs").commercialStaticView;a=view(originalA,originalB);b=view(originalB,originalA);a=previous.normalize(a,options);b=previous.normalize(b,options);
    for(const m of [a,b])if(m.metadata){delete m.metadata.humanReading;if(!Object.keys(m.metadata).length)delete m.metadata;}
    if(a.coordinate_system.dimension!==b.coordinate_system.dimension&&[a,b].every(closedPlanarDomain)){
     a=liftPlanar(a);b=liftPlanar(b);
    }
-   const {comparisonView}=require('../challenge/physical-view-v2.cjs');
+   const {comparisonView}=require("../challenge/physical-view-v2.cjs");
    a=comparisonView(a,false);b=comparisonView(b,false);
-   return require('./fidelity.cjs').comparePhysicalModels(a,b,{coordinate:.001,property:.001,load:.001,
+   return require("./fidelity.cjs").comparePhysicalModels(a,b,{coordinate:.001,property:.001,load:.001,
     explicitElasticProperties:true,staticTheory:'Euler-Bernoulli',openSeesStaticDefaults:false});
   }catch(error){return {pass:false,failures:[error.message],diagnostics:{}};}
  }
  if(options.humanReading){
-  const {explicitSelfWeight}=require('./human-gravity-v37.cjs');
+  const {explicitSelfWeight}=require("./human-gravity-v37.cjs");
   a=explicitSelfWeight(a);b=explicitSelfWeight(b);
   if((options.engine===undefined||options.engine==='OpenSees')&&(options.analysis===undefined||options.analysis==='static')){
-   const {staticInertia}=require('./human-input-view-v37.cjs');a=staticInertia(a);b=staticInertia(b);
+   const {staticInertia}=require("./human-input-view-v37.cjs");a=staticInertia(a);b=staticInertia(b);
   }
  }
  a=elasticLabels(a,options);b=elasticLabels(b,options);
@@ -81,25 +81,27 @@ function physical(a,b,options={}){
   m.analysis_control.mass_directions?.length===1&&m.analysis_control.mass_directions[0]==='x'&&!(m.load_cases||[]).length)&&
   [undefined,'x'].includes(options.parameters?.direction);
  if(options.humanReading&&(options.engine===undefined||options.engine==='OpenSees')&&
-  (options.analysis===undefined||options.analysis==='static'||xInertiaOnly))[a,b]=require('./human-planar-v37.cjs').planarPair(a,b);
+  (options.analysis===undefined||options.analysis==='static'||xInertiaOnly))[a,b]=require("./human-planar-v37.cjs").planarPair(a,b);
  if((options.engine===undefined||options.engine==='OpenSees')&&(options.analysis===undefined||options.analysis==='static')&&
   a.coordinate_system.dimension!==b.coordinate_system.dimension&&planarPwl(a)&&planarPwl(b)){
   a=liftPlanar(a);b=liftPlanar(b);
  }
  if(options.humanReading){
-  a=require('./active-pwl-v35.cjs').activePwlModel(a);b=require('./active-pwl-v35.cjs').activePwlModel(b);
-  const {mechanicalView}=require('./human-input-view-v37.cjs'),originalA=a,originalB=b;
+  a=require("./active-pwl-v35.cjs").activePwlModel(a);b=require("./active-pwl-v35.cjs").activePwlModel(b);
+  const {mechanicalView}=require("./human-input-view-v37.cjs"),originalA=a,originalB=b;
   a=mechanicalView(originalA,originalB,options);b=mechanicalView(originalB,originalA,options);
+  let issuedAxes; if(options.sectionAxisEquivalence===true&&(options.analysis===undefined||options.analysis==='static')){const beforeB=b,axesView=require("./human-section-axes-v37.cjs").canonicalSectionAxes,aa=axesView(a),bb=axesView(b);a=aa.model;b=bb.model;if(bb.changed)issuedAxes=Object.fromEntries(beforeB.elements.map(e=>[e.id,axesFor(beforeB,e)]));}
   for(const m of [a,b])if(m.metadata){delete m.metadata.humanReading;if(!Object.keys(m.metadata).length)delete m.metadata;}
   a=previous.normalize(a,options);b=previous.normalize(b,options);
   for(const m of [a,b]){
    for(const e of m.elements)if(['beam','column'].includes(e.type))e.type='beam';
    for(const s of m.sections)if(['A','Iy','Iz','J'].every(k=>Number.isFinite(s.properties?.[k])))delete s.shape;
   }
-  const {comparisonView}=require('../challenge/physical-view-v2.cjs');
+  const {comparisonView}=require("../challenge/physical-view-v2.cjs");
   a=comparisonView(a,true);b=comparisonView(b,true);
-  return require('./fidelity.cjs').comparePhysicalModels(a,b,{coordinate:.001,property:.001,load:.001,
+  const result=require("./fidelity.cjs").comparePhysicalModels(a,b,{coordinate:.001,property:.001,load:.001,
    explicitElasticProperties:true,staticTheory:'Euler-Bernoulli',openSeesStaticDefaults:true});
+  if(issuedAxes&&result.diagnostics)result.diagnostics.physicalAxes=issuedAxes;return result;
  }
  return previous.physical(a,b,options);
 }

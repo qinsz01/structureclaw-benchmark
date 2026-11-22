@@ -60,7 +60,7 @@ function mechanicalView(original,counterpart,options={}){
   // wrongly transcribed modulus remains a section-property error.
   const nominal=counterpart?.sections.find(t=>elasticKeys.every(k=>near(s.properties?.[k],t.properties?.[k])));
   const H=nominal?.shape?.H,B=nominal?.shape?.B;
-  for(const [key,canonical]of [['Istrong','Iy'],['Iweak','Iz']])
+  for(const [key,canonical]of [['Istrong','Iy'],['Iweak','Iz'],['I_strong','Iy'],['I_weak','Iz'],['I_y','Iy'],['I_z','Iz']])
    if(near(s.properties?.[key],nominal?.properties?.[canonical]))delete s.properties[key];
   for(const [key,value]of Object.entries({width:B,height:H}))
    if(near(s[key],value))delete s[key];
