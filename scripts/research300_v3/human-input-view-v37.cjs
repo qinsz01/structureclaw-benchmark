@@ -41,6 +41,10 @@ function mechanicalView(original,counterpart,options={}){
  if(m.load_combinations===undefined)m.load_combinations=[];
  if(['ritz','subspace','lanczos'].includes(m.analysis_control?.vibration_mode_method))delete m.analysis_control.vibration_mode_method;
  const controls=['self_weight','p_delta','rigid_floor','rigid_offsets','construction_stage'];
+ // The pinned elastic builder reads E, nu, G and rho, never yield stress.
+ // Issued resistance strengths remain independently fixed in design checks.
+ if(controls.every(k=>[false,null,undefined].includes(m.analysis_control?.[k])))
+  for(const material of m.materials)if(Number.isFinite(material.fy)&&material.fy>0)delete material.fy;
  if((options.analysis===undefined||options.analysis==='static')&&controls.every(k=>[false,null,undefined].includes(m.analysis_control?.[k]))&&
   !(m.stories||[]).some(s=>(s.floor_loads||[]).length)&&
   (m.load_cases||[]).every(c=>(c.loads||[]).every(l=>['nodal','distributed','point','displacement','settlement'].includes(l.type))))
@@ -53,8 +57,37 @@ function mechanicalView(original,counterpart,options={}){
  // The pinned elastic builder does not consume post-processing design records.
  // Resistance checks remain independently bound to the issued project rules.
  for(const material of m.materials)delete material.design;
- for(const e of m.elements){delete e.extra;delete e.seismic_grade;delete e.design;}
+ for(const e of m.elements){
+  delete e.extra;delete e.seismic_grade;delete e.design;
+  // Pinned OpenSees compiles both names as the same axial element, before
+  // considering frame end releases. Retain translational/unknown releases.
+  if(['brace','truss'].includes(e.type)){
+   e.type='truss';
+   const releases=e.releases;
+   if(releases&&Object.entries(releases).every(([k,v])=>
+    k==='reference_frame'?['global','element-local'].includes(v):
+     ['i','j','releaseI','releaseJ'].includes(k)&&v&&typeof v==='object'&&!Array.isArray(v)&&
+      Object.entries(v).every(([axis,flag])=>['rx','ry','rz'].includes(axis)&&typeof flag==='boolean')))
+    delete e.releases;
+  }
+ }
  for(const s of m.sections){
+  // I2/I3 are optional documentary inertias on native axial elements.
+  // Accept this spelling only against the issued numerical section; it never
+  // supplies missing frame stiffness or tolerates a wrong annotation.
+  const assigned=m.elements.filter(e=>e.section===s.id),p=s.properties;
+  if(assigned.length&&assigned.every(e=>['truss','brace'].includes(e.type))&&p&&p.Iy===undefined&&p.Iz===undefined){
+   const nominal=counterpart?.sections.find(t=>near(p.A,t.properties?.A)&&near(p.J,t.properties?.J)&&near(p.I2,t.properties?.Iy)&&near(p.I3,t.properties?.Iz));
+   if(nominal){p.Iy=p.I2;p.Iz=p.I3;delete p.I2;delete p.I3;}
+  }
+  if(elasticKeys.every(k=>Number.isFinite(s.properties?.[k])&&s.properties[k]>0)&&typeof s.standard_steel_name==='string')delete s.standard_steel_name;
+  if(elasticKeys.every(k=>Number.isFinite(s.properties?.[k])&&s.properties[k]>0)&&s.extra){
+   // SDK-generated observations are not numerical compiler inputs.
+   if(typeof s.extra.orientation==='string')delete s.extra.orientation;
+   delete s.extra.section_diagnostics;delete s.extra.property_geometry_delta;
+   if(s.extra.strongAxis==='local-y'&&s.properties.Iy>=s.properties.Iz)delete s.extra.strongAxis;
+   if(s.extra.strongAxis==='local-z'&&s.properties.Iz>=s.properties.Iy)delete s.extra.strongAxis;
+  }
   // Wx/Wz and redundant web thickness are resistance-report annotations here.
   // Accept them only when they agree with a matched issued section, so a
   // wrongly transcribed modulus remains a section-property error.
@@ -76,4 +109,24 @@ function mechanicalView(original,counterpart,options={}){
  }
  return m;
 }
-module.exports={mechanicalView,staticInertia,terminalHinges};
+// The pinned exact 2D elasticBeamColumn signature has A/E/I only. J is
+// unconsumed here; retain it for every code-design and spatial problem.
+function analysisElasticView(original,options={}){
+ if(options.analysisOnly!==true||original.coordinate_system.dimension!=='2d'||original.coordinate_system.plane!=='xz'||
+  !['self_weight','p_delta','rigid_floor','rigid_offsets','construction_stage'].every(k=>[false,null,undefined].includes(original.analysis_control?.[k])))return original;
+ const m=structuredClone(original);
+ for(const s of m.sections)if(Number.isFinite(s.properties?.J)&&s.properties.J>0)s.properties.J=1;
+ return m;
+}
+function analysisAxialSections(original,options={}){
+ if(options.analysisOnly!==true||!['self_weight','p_delta','rigid_floor','rigid_offsets','construction_stage'].every(k=>[false,null,undefined].includes(original.analysis_control?.[k])))return original;
+ const m=structuredClone(original);
+ for(const s of m.sections){
+  const assigned=m.elements.filter(e=>e.section===s.id);
+  if(assigned.length&&assigned.every(e=>['truss','brace'].includes(e.type))){
+   s.properties||={};for(const key of ['Iy','Iz','J'])s.properties[key]=1;
+  }
+ }
+ return m;
+}
+module.exports={mechanicalView,staticInertia,terminalHinges,analysisElasticView,analysisAxialSections};

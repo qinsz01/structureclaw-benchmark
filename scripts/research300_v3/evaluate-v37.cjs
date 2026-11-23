@@ -26,7 +26,7 @@ function emptyDefaults(model){
  if(m.extensions&&typeof m.extensions==='object'&&!Array.isArray(m.extensions)&&Object.keys(m.extensions).length===0)delete m.extensions;return m;
 }
 function physical(actual,expected,analysis='static',engine='OpenSees',parameters={}){
- return require("./physical-v37.cjs").physical(engine==='OpenSees'?activePwlModel(actual):actual,engine==='OpenSees'?activePwlModel(expected):expected,{analysis,engine,parameters,humanReading:expected.metadata?.humanReading===true});
+ return require("./physical-v37.cjs").physical(engine==='OpenSees'?activePwlModel(actual):actual,engine==='OpenSees'?activePwlModel(expected):expected,{analysis,engine,parameters,humanReading:expected.metadata?.humanReading===true,analysisOnly:true});
 }
 const explicitZeroOffsets=e=>e.offsets&&typeof e.offsets==='object'&&!Array.isArray(e.offsets)
  &&Object.keys(e.offsets).every(k=>['i_x','i_y','i_z','j_x','j_y','j_z'].includes(k)&&e.offsets[k]===0);
@@ -111,6 +111,14 @@ function readMapped(job,q,mapping){
   const segment=q.location.side==='left'?matching[0]:matching.at(-1);assert(segment,'No physical member at cut');id=segment.id;
  }
  const row=data.memberResponses?.find(r=>r.id===id);
+ if(row?.state==='truss'&&q.component==='N'&&mapping.humanReading){
+  // Automatic axial-member gravity is applied at its two end nodes by the
+  // pinned builder. Expand it before the existing constant-tension proof;
+  // preserve the protected model and the strict signed station reader.
+  const model=require('./human-gravity-v37.cjs').explicitSelfWeight(mapping.model);
+  model.analysis_control||={};if(model.analysis_control.self_weight==null)model.analysis_control.self_weight=false;
+  return readQuantity(job.state.analysisResult,q,{...mapping,model});
+ }
  if(row?.state!=='recovered')return readQuantity(job.state.analysisResult,q,mapping);
  const e=job.state.model.elements.find(e=>e.id===id);assert(e,'Recovered cut lacks executed member');
  const actualAxes=axes(row.axes),modelAxes=axesFor(job.state.model,e);
@@ -187,7 +195,7 @@ function humanStaticViews(ref,jobs){
    const execution=record.data?.meta?.execution||record.data?.execution;
    assert(execution?.executed===true&&execution.analysisReturnCode===0&&execution.constitutiveModel==='linear-elastic'&&execution.solverConfiguration?.algorithm==='Linear'&&execution.solverConfiguration?.analysis==='Static','Completed linear static execution proof required');
   }
-  const bySelection=new Map(),failures=[];for(const [key,requests]of groups)try{bySelection.set(key,provider(ref.model,requests[0].selection,[job],{unobservedTerminalRotations:!ref.requests.some(q=>q.location.kind==='node'&&q.component.startsWith('r')),sectionAxisEquivalence:true}));}catch(error){failures.push(key+': '+error.message);}
+  const bySelection=new Map(),failures=[];for(const [key,requests]of groups)try{bySelection.set(key,provider(ref.model,requests[0].selection,[job],{unobservedTerminalRotations:!ref.requests.some(q=>q.location.kind==='node'&&q.component.startsWith('r')),sectionAxisEquivalence:true,analysisOnly:true}));}catch(error){failures.push(key+': '+error.message);}
   bySelection.failures=failures;return bySelection;
  });
  const views=jobs.map(job=>({...job,state:{...job.state,model:ref.model,analysisResult:{...job.state.analysisResult,results:{}}}}));
@@ -320,7 +328,7 @@ function provider(model,selection,jobs,options={unobservedTerminalRotations:true
     const actual=activeView(comparison(job.state.model),actualSelection,Boolean(human));
     const representation=human?require("./human-geometry-v37.cjs").coarsen(expected,actual):null;
     const result=human
-     ?require("./physical-v37.cjs").physical(actual,representation.model,{humanReading:true,sectionAxisEquivalence:options.sectionAxisEquivalence===true})
+     ?require("./physical-v37.cjs").physical(actual,representation.model,{humanReading:true,sectionAxisEquivalence:options.sectionAxisEquivalence===true,analysisOnly:options.analysisOnly===true})
      :physical(actual,expected);
     if(!result.pass){last=result.failures.join('; ');continue;}
     selectAnalysisResult(job.state.analysisResult,actualSelection);
@@ -443,7 +451,7 @@ function observe(ref,answer,jobs){
  if(ref.kind==='analysis'){
   assert(Object.keys(answer.jobIdsByScenario||{}).sort().join(',')===ref.scenarios.map(s=>s.id).sort().join(','),'Exact issued scenario groups required');
   for(const scenario of ref.scenarios){
-   const group=modelGroup(jobs,answer.jobIdsByScenario?.[scenario.id]),ps=scenario.selections.map(s=>provider(scenario.model,s,group,{unobservedTerminalRotations:true,sectionAxisEquivalence:true}));
+   const group=modelGroup(jobs,answer.jobIdsByScenario?.[scenario.id]),ps=scenario.selections.map(s=>provider(scenario.model,s,group,{unobservedTerminalRotations:true,sectionAxisEquivalence:true,analysisOnly:true}));
    assert(new Set(ps.map(p=>p.job.jobId)).size===group.length,'Extraneous or duplicate scenario evidence');
    metrics[scenario.id]={};for(const type of ['uz','lateral','force']){
     const actual=envelope(scenario.model,ps,type);metrics[scenario.id][type]=actual;

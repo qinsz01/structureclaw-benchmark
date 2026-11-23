@@ -88,8 +88,9 @@ function physical(a,b,options={}){
  }
  if(options.humanReading){
   a=require("./active-pwl-v35.cjs").activePwlModel(a);b=require("./active-pwl-v35.cjs").activePwlModel(b);
-  const {mechanicalView}=require("./human-input-view-v37.cjs"),originalA=a,originalB=b;
+  const {mechanicalView,analysisElasticView,analysisAxialSections}=require("./human-input-view-v37.cjs");a=analysisElasticView(a,options);b=analysisElasticView(b,options);const originalA=a,originalB=b;
   a=mechanicalView(originalA,originalB,options);b=mechanicalView(originalB,originalA,options);
+  a=analysisAxialSections(a,options);b=analysisAxialSections(b,options);
   let issuedAxes; if(options.sectionAxisEquivalence===true&&(options.analysis===undefined||options.analysis==='static')){const beforeB=b,axesView=require("./human-section-axes-v37.cjs").canonicalSectionAxes,aa=axesView(a),bb=axesView(b);a=aa.model;b=bb.model;if(bb.changed)issuedAxes=Object.fromEntries(beforeB.elements.map(e=>[e.id,axesFor(beforeB,e)]));}
   for(const m of [a,b])if(m.metadata){delete m.metadata.humanReading;if(!Object.keys(m.metadata).length)delete m.metadata;}
   a=previous.normalize(a,options);b=previous.normalize(b,options);
