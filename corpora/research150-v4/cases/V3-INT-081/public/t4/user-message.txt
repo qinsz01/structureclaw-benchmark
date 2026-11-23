@@ -1,0 +1,91 @@
+# 结构设计任务书（第4次委托）
+
+请完成图示主体支承结构及其三跨连续分配主梁的截面设计。结构布置由“桁架支承结构”改编，本委托的荷载与设计条件另行给定。
+
+目标为满足设计要求并降低造价。GL1、GL2、GL3 三个分配梁组各选一种型钢；ZT1 为主体构件组，按截面表统一选型。仅计结构构件：钢材5元/kg，混凝土600元/m³。提交各组选用截面、总造价、控制工况与主要验算，以及 sclaw 计算模型。
+
+本委托仅包括图示恒载、活载和风作用下所列的截面验算；地震作用及抗震专项设计不在本委托范围内。所列规范在这一委托范围内适用。本委托不代表整栋建筑的完整合规设计。
+
+设计条件：安全等级二级，设计使用年限50年；普通办公室，不作活荷载面积及楼层折减。采用 GB 55001-2021、GB 55002-2021、GB 50009-2012、GB 50011-2010（2016年版）、GB 50017-2017 及所附 GB/T 11263-2017 型钢表。作用标准值及分项系数优先执行通用规范，不利系数取允许下限、有利系数取允许上限。恒载、活载分别作为一个完全相关作用。
+
+主体所在场坪标高±0.000；挡风墙风高度由图示迎风地坪起算。结构定位、支座、连接、受荷范围和挡风墙尺寸见图。仅独立实心挡风墙受风，地面粗糙度B类，平坦地形，无邻楼干扰；采用独立墙体型，高度系数按GB 50009风高度表线性插值；本委托的风脉动按主要受力结构考虑，放大系数统一取通用规范下限。全墙按墙顶高度取均布等效风压，考虑两个风向。墙的外部支架只向主体传入水平合力，不传力偶；简支分配托架的两端仅支承于图示A～D字母支座中夹住该合力位置的相邻两处。其余受荷面遮蔽。
+
+设计统一措施：
+
+- 线弹性毛截面分析，计入构件自重；不考虑二阶效应、刚域和施工阶段。受荷面不提供刚度。
+- 钢材Q235，弹性模量206000 MPa，泊松比0.30，密度7850 kg/m³；截面特性采用所附表值。无孔毛截面，不利用塑性发展。
+- 验算强度、受剪、折算应力、构件稳定与板件宽厚比。弯矩取绝对值最大包络，等效弯矩系数均取1.0，H型钢相互作用系数取1.0。正应力及稳定按最厚板取设计强度，剪切按受剪板厚取值。
+- 两个方向计算长度系数均取1.0；图示杆端有叉形支承，侧向无支承长度取该杆长度。受弯、压弯板件只采用S1～S4；纯轴压杆按轴压杆宽厚比规定。稳定系数按GB 50017附录D印刷表的上邻整数长细比取值。
+- 主梁相对挠度：标准组合L/400，仅活载L/500，不扣除初始拱度；钢主体梁同此。风标准值单独作用下，主体相对两端支座的水平侧移不大于结构X向总跨度的1/250。
+- 采用自由翘曲的圣维南扭转；折算应力保守采用扭转最大剪应力与两向剪应力分别叠加的包络。连接及支承加劲肋足够。
+
+分配主梁为四支点三跨连续梁，在B、C处保持抗弯连续；A为铰支座，B、C、D为水平滑动支座。单向向主体传力，主体变形不反馈上部。
+
+甲方变更：挡风墙扩大至本图尺寸，保留此前增设的永久设备。当前完整布置以本次图纸为准，请复核并调整设计。
+
+钢主体各连接点的竖向位移，标准组合限结构X向总跨度的1/400，仅活载限1/500；主体梁另按支点间分跨验算相对挠度。
+
+
+# Calculation tools and submission / 计算工具与交付
+
+Read the commission and all drawings. Choose your own model identifiers and retain the calculation models. Use StructureModelV2 schema 2.2.0: coordinates m, force kN, moment kN.m, elastic modulus MPa, density kg/m³, section dimensions mm, area m², inertia m⁴. Restraint-array order is ux, uy, uz, rx, ry, rz. The schema and examples are in TOOLS. Disable automatic self-weight when gravity is explicitly applied.
+
+阅读任务书和全部图纸，模型编号自行确定，保留提交的计算模型。采用 StructureModelV2 2.2.0；坐标 m，力 kN，弯矩 kN.m，弹性模量 MPa，密度 kg/m³，截面尺寸 mm，面积 m²，惯性矩 m⁴。约束数组顺序 ux、uy、uz、rx、ry、rz。schema 及示例见 TOOLS。显式施加自重时关闭自动自重。
+
+Submit a request through the provided Python client; include the current turn ID supplied by the controller. / 通过客户端提交请求，并使用控制端给出的当前轮次。
+
+```sh
+python3 TOOLS/analyze.py --request SCRATCH/request.json --session SESSION --turn TURN --output SCRATCH/reply.json
+```
+
+```json
+{"model":{},"analysis":"static","selection":{"kind":"case","id":"D"}}
+```
+
+For a combination use kind=combination. Dynamic analysis uses analysis=modal or transient and a parameters object with analysisType=modal or time_history. Read excitation.csv into parameters.groundMotion when present; the acceleration unit is g. Cite actual returned jobId strings. / 组合采用 kind=combination。动力请求采用 analysis=modal 或 transient 及 parameters，其中 analysisType 为 modal 或 time_history。将 excitation.csv 读入 groundMotion 数组，单位 g。只引用回执中的真实 jobId。
+
+Complete dynamic request examples / 动力请求完整示例（数值按本题条件填写）：
+
+```json
+{"model":{},"analysis":"modal","parameters":{"analysisType":"modal","numModes":2,"direction":"x"}}
+```
+
+```json
+{"model":{},"analysis":"transient","parameters":{"analysisType":"time_history","timeStep":0.01,"duration":1.2,"dampingRatio":0.04,"direction":"x","groundMotion":[0.0,0.01,0.02],"groundMotionUnit":"g","monitorNodeIds":["your-node"],"monitorElementIds":["your-member"],"monitorSupportNodeIds":["your-support"]}}
+```
+
+groundMotion is an array of scalar accelerations at uniformly spaced times starting at zero, not an array of time/value objects. timeStep is seconds, duration the analysis duration in seconds, dampingRatio a dimensionless ratio. Replace the short illustrative array with every acceleration_g sample from excitation.csv. An extra sample after duration is an interpolation anchor; it does not extend the analysis. Request the monitoring locations shown on the history-output sheet, using your own model IDs. The controller selects the designated native engine; do not include an engine field in the request. / groundMotion 是从零时刻开始、等步长排列的加速度标量数组，不是时间/数值对象数组。timeStep、duration 单位 s，dampingRatio 无量纲。示例短数组须替换为 excitation.csv 的完整 acceleration_g 列。超出分析时长的附加样本只供插值，不延长分析。监测位置按图纸，用自行建模的编号填写。原生引擎由控制端选择，请求不另填 engine。
+
+The reply contains ok, jobId and state. Static observations are in state.analysisResult, with selections under results; dynamic observations are in state.dynamicResult.data. Consult returned units and the schema instead of assuming array units. Displacement vectors and reactions follow the model's global axes. / 回执含 ok、jobId、state。静力结果位于 state.analysisResult 的工况 results，动力结果位于 state.dynamicResult.data。单位以回执及 schema 为准；节点位移和反力采用模型整体轴。
+
+For member actions use the recovered memberResponses samples and their reported axes. N is tensile-positive along the member from its first end to its second; V2/V3 follow the reported transverse axes. T/M2/M3 follow the right-hand rule about the axial/second/third axes. The recovered section actions reverse the raw first-end solver resisting vector and retain the last-end vector; raw end actions must not be substituted without this conversion. A sample side=right is the section immediately to the right of its station along the member; left is immediately to the left. / 构件内力读取 memberResponses 的恢复截面 samples 及其 axes。N 沿构件首端至末端、拉力为正，V2/V3 按回执两横向轴，T/M2/M3 按相应轴的右手定则。恢复截面内力在首端对原生杆端抵抗力取反，在末端保留；不要未经换算直接抄原始杆端抵抗力。right/left 分别表示沿杆从首至末、测站右侧/左侧的截面。
+
+Write SCRATCH/answer.json using the applicable form below. Q1, Q2… are observation labels printed on the engineering sheets. Displacements and reactions use global drawing directions. Member responses use the schema's signed section convention; positionM is measured from the submitted member's first end, with side=right at its first end and left at its second end. Locations and selections may use your own executed model IDs. / 将答案写入 SCRATCH/answer.json。Q1、Q2… 对应图纸成果表。位移及反力按图示整体方向，杆件内力采用 schema 的带符号截面约定；positionM 从所提交杆件起端量起，起端 side=right，终端 side=left。位置及工况采用实际计算模型中的编号。
+
+Static observations / 静力观测：
+
+```json
+{"jobIds":["actual-job-id"],"quantities":[{"id":"Q1","value":0.0,"unit":"m"}],"derived":[]}
+```
+
+If the observation sheet includes R1, R2… aggregate results, report each in derived as {"id":"R1","value":0.0,"unit":"m","governingOperand":"Q2"}; the controlling observation identifies its action. / 图纸如列 R1、R2… 综合结果，逐项放入 derived，并以 governingOperand 指明控制观测项；该观测项同时确定其工况。
+
+Dynamics / 动力：use jobIds and quantities as above, plus massTotal={"value":...,"unit":"tonne"}; when mode shapes are requested, modeShapes is an array of {"modeNumber":1,"values":{"your-node-id":0.0}}. Periods, frequencies, effective masses, response samples and signed peaks follow the observation labels; report peak time where requested. / 同上提交 jobIds、quantities，另报 massTotal；模态振型按 modeShapes 数组提交，values 为各节点X向分量。周期、频率、有效质量、时程样本及带符号峰值按图纸观测项填写，峰值项同时报时刻。
+
+For a signed peak, its quantities row contains value in the displayed displacement unit and time in seconds, for example {"id":"Q2","value":-0.001,"unit":"m","time":0.44}. Only the requested summary observations are submitted in answer.json; full time-history arrays remain in the cited native records. The history-output drawing identifies which histories to request from the solver. / 峰值项的同一 quantities 记录用 value、unit 报位移，用 time 报秒数。不必在 answer.json 重复全部时程数组；原生记录须保留图示监测范围的时程，答案只交所要求的摘要量。
+
+Scenario assessment / 方案复核：
+
+```json
+{"jobIdsByScenario":{"baseline":["actual-job-id"],"relocated":["actual-job-id"]},"metrics":{"baseline":{"uz":{},"lateral":{},"force":{}},"relocated":{"uz":{},"lateral":{},"force":{}}},"relativeChangeWhenRequested":{"uz":0.0,"lateral":0.0,"force":0.0}}
+```
+
+Use only the scenario names on the current sheets. For one current scenario omit the second scenario and relative changes. Each metric is {"value":...,"unit":"m","selection":{"kind":"combination","id":"your-combination"},"governingJoint":"your-node"}; force uses unit kN.m (or kN for axial-only structures), governingMember, positionM, side and component=N/M2/M3 instead. uz is the signed greatest absolute vertical displacement, lateral the largest horizontal displacement magnitude, force the signed greatest absolute member-end action. Report any actual tied governor. Relative change is (abs(second)-abs(first))/abs(first). / 只使用本轮图纸的方案名称；单方案无相对变化。uz 为竖向位移带符号绝对最大值，lateral 为水平位移合量最大值，force 为杆端内力带符号绝对最大值；并列控制可报任一实际位置。
+
+Section design / 截面设计：
+
+```json
+{"design":{"GL1":"H designation","GL2":"H designation","GL3":"H designation","ZT1":"H designation"},"cost":{"value":0.0,"unit":"CNY"},"jobIdsByModel":{"upper":["actual-job-id"],"primary":["actual-job-id"]},"calculationNote":"governing actions and principal checks"}
+```
+
+For an assembled rigid structure use combined instead of upper/primary. Concrete groups use {"b":... ,"h":...}, mm; mixed groups additionally specify brace. A group uses one choice throughout. calculationNote may be nonempty text or structured check records. Cost may be rounded to cents. One-way supported girders transfer reactions to the primary; rigid connections require an assembled model. Basic actions may be superposed after actual native execution, or combinations may be solved directly. / 刚接整体采用 combined。混凝土组选 b、h（mm），混合组另填 brace。各组统一选型；calculationNote 可为文字或结构化验算记录。造价可取至分。单向传力采用上部反力向主体传递，刚接采用整体模型；可叠加真实基本工况响应，也可直接计算组合。
