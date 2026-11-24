@@ -549,6 +549,7 @@ export default function Scene({
         });
       });
       renderer.dispose();
+      renderer.forceContextLoss();
       renderer.domElement.remove();
     };
   }, [

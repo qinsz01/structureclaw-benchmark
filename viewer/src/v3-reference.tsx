@@ -18,7 +18,10 @@ function Json({ label, value }: { label: string; value: unknown }) {
     </details>
   );
 }
-function Table({ rows, columns }: { rows: Raw[]; columns?: string[] }) {
+function Table({ rows: input, columns }: { rows: Raw[] | Raw; columns?: string[] }) {
+  const rows: Raw[] = Array.isArray(input)
+    ? input
+    : Object.entries(input || {}).map(([id, value]) => ({ id, value }));
   if (!rows.length) return <p className="muted">无记录</p>;
   const keys = columns || [...new Set(rows.flatMap((row) => Object.keys(row)))];
   return (
@@ -71,10 +74,12 @@ function ModelView({ model, name }: { model: Model; name: string }) {
         <Table rows={model.nodes.filter((n) => n.restraints?.some(Boolean))} />
         <h4>荷载</h4>
         <Table
-          rows={model.load_cases.flatMap((c) => c.loads.map((load) => ({ case: c.id, ...load })))}
+          rows={model.load_cases.flatMap((c) =>
+            (c.loads || []).map((load) => ({ case: c.id, ...load })),
+          )}
         />
         <h4>组合</h4>
-        <Table rows={model.load_combinations} />
+        <Table rows={model.load_combinations || []} />
         <h4>构件</h4>
         <Table rows={model.elements} />
         <h4>材料</h4>
@@ -167,19 +172,51 @@ function Reference({
           <Table rows={r.catalog || []} />
           <h4>设计分组</h4>
           <Table rows={r.designGroups || []} />
+          {Boolean(r.humanGroupNames) && (
+            <>
+              <h4>图纸分组对应</h4>
+              <Table rows={r.humanGroupNames as Raw} />
+            </>
+          )}
           <h4>约束</h4>
           <Table rows={r.constraints || []} />
           <p>
             最优方案：{r.optimalDesigns?.join(', ') || '无可行方案'}；最小违约方案：
             {r.leastViolationDesigns?.join(', ')}；最小最大利用率：{text(r.minimumWorstUtilization)}
           </p>
-          <h4>全部设计组合（含可行与最优方案）</h4>
+          <p className="optimal-cost">
+            最优造价：{text(r.optimumCost)} CNY；造价下界：{text(r.costLowerBound)}{' '}
+            CNY；设计域大小：{text(r.designSpaceSize)}。
+          </p>
+          <Json
+            label="最优造价、下界、完整设计域与控制条件"
+            value={{
+              optimumCost: r.optimumCost,
+              costLowerBound: r.costLowerBound,
+              designSpaceSize: r.designSpaceSize,
+              constraints: r.constraints,
+              minimumSectionWitness: r.minimumSectionWitness,
+              humanMarks: r.humanMarks,
+              minimumWitness: r.minimumWitness,
+              optimizationProof: r.optimizationProof,
+              codeConditions: r.codeConditions,
+              codeValues: r.codeValues,
+              prices: r.prices,
+              humanGroupNames: r.humanGroupNames,
+            }}
+          />
+          <h4>
+            {r.truths.some((t) => t.models)
+              ? '已存参考方案（完整设计域见下方证明）'
+              : '全部设计组合（含可行与最优方案）'}
+          </h4>
           <Table
             rows={r.truths.map((t) => ({
               id: t.id,
               choice: t.choice,
               feasible: t.feasible,
               optimal: r.optimalDesigns?.includes(t.id),
+              cost: t.cost,
               volume: t.volume,
               volumeUnit: 'm³',
               ...t.utilizations,

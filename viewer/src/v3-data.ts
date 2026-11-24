@@ -8,6 +8,7 @@ export type Truth = Raw & {
   feasible: boolean;
   metrics: Record<string, Raw>;
   utilizations: Record<string, number>;
+  models?: Record<string, Model>;
   primarySections?: Model['sections'];
   primaryLoadCases?: Model['load_cases'];
   upperSections?: Model['sections'];
@@ -35,6 +36,8 @@ export type V3Reference = Raw & {
 // A design uses the recorded sections AND loads (including gravity and transfers).
 export function projectModels(reference: V3Reference, truth?: Truth): [string, Model][] {
   const models: [string, Model][] = [];
+  if (truth?.models)
+    return Object.entries(truth.models).map(([role, model]) => [`${role} · ${truth.id}`, model]);
   for (const [key, label] of [
     ['primary', '主结构'],
     ['upper', '上部结构'],
