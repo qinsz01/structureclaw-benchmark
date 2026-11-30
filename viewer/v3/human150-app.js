@@ -1,4 +1,5 @@
 import { mountReference, mountDrawing } from '../src/v3-reference';
+import { turnStatus, caseStatus, gradeSummary, candidateCause } from '../src/human150-grade.mjs';
 import './style.css';
 const $ = (id) => document.getElementById(id);
 const n = (tag, text, cls) => {
@@ -42,12 +43,14 @@ function download(name, value) {
 }
 async function start() {
   const bank = await (await get('catalogue.json')).json();
+  $('edition-label').textContent = 'StructureClaw / ' + bank.edition;
+  $('scoring-label').textContent = '维护者本地审阅 · 评分 ' + bank.scoringVersion;
   let chosen,
     ti = 0,
     token = 0,
     cleanup = [],
     filtered = [];
-  const status = (c, m) => (c.turns.every((t) => t[m].grade.passed) ? 'pass' : 'fail');
+  const status = (c, m) => caseStatus(c.turns, m);
   const badge = (c, m) =>
     `${m} ${c.turns.filter((t) => t[m].grade.passed).length}/${c.turns.length}`;
   const defs = {
@@ -55,8 +58,8 @@ async function start() {
     level: ['等级', ['L1', 'L2', 'L3', 'L4']],
     language: ['语言', ['zh', 'en']],
     originGroup: ['来源', ['reuse', 'new']],
-    sol: ['sol', ['pass', 'fail']],
-    luna: ['luna', ['pass', 'fail']],
+    sol: ['sol', ['pass', 'fail', 'pending']],
+    luna: ['luna', ['pass', 'fail', 'pending']],
     primaryCause: [
       '失败主因',
       [
@@ -64,8 +67,8 @@ async function start() {
           bank.cases.flatMap((c) =>
             c.turns.flatMap((t) =>
               ['sol', 'luna']
-                .filter((m) => !t[m].grade.passed)
-                .map((m) => t[m].attribution?.primaryCause),
+                .filter((m) => turnStatus(t[m].grade) === 'fail')
+                .map((m) => candidateCause(t[m])),
             ),
           ),
         ),
@@ -79,6 +82,7 @@ async function start() {
     new: '新编',
     pass: '整题通过',
     fail: '至少一轮未通过',
+    pending: '仍有待审轮次',
     zh: '中文',
     en: 'English',
   };
@@ -105,7 +109,8 @@ async function start() {
               : k === 'primaryCause'
                 ? c.turns.some((t) =>
                     ['sol', 'luna'].some(
-                      (m) => !t[m].grade.passed && t[m].attribution?.primaryCause === $(k).value,
+                      (m) =>
+                        turnStatus(t[m].grade) === 'fail' && candidateCause(t[m]) === $(k).value,
                     ),
                   )
                 : c[k] === $(k).value),
@@ -220,12 +225,20 @@ async function start() {
       n('div', `${c.family} / ${c.level} · ${c.language} · ${c.origin} · ${c.engine}`, 'meta'),
       n('h2', c.id + ' · ' + c.title),
     );
+    if (c.audit) {
+      const audit = n('section', undefined, 'audit-verdict');
+      audit.append(n('h3', '本次复核 · ' + c.audit.status));
+      if (c.audit.issue) audit.append(n('p', c.audit.issue));
+      if (c.audit.notes) audit.append(n('p', c.audit.notes));
+      audit.append(json('逐题复核记录', c.audit));
+      p.append(audit);
+    }
     const turns = n('div', undefined, 'turns');
     c.turns.forEach((x, i) => {
       const b = n(
         'button',
         x.id +
-          ` · ${['sol', 'luna'].map((m) => m + ':' + (x[m].grade.passed ? '✓' : '×')).join(' ')}`,
+          ` · ${['sol', 'luna'].map((m) => m + ':' + { pass: '✓', fail: '×', pending: '待审' }[turnStatus(x[m].grade)]).join(' ')}`,
       );
       b.dataset.turn = x.id;
       b.setAttribute('aria-pressed', String(i === ti));
@@ -362,9 +375,22 @@ async function start() {
         box = n('section', undefined, 'answer');
       box.dataset.model = m;
       box.append(
-        n('h3', m + ' · ' + (a.grade.passed ? '通过' : '未通过')),
-        n('p', a.grade.outcome, 'badge ' + (a.grade.passed ? 'pass' : 'fail')),
+        n('h3', m + ' · ' + { pass: '通过', fail: '未通过', pending: '待审' }[turnStatus(a.grade)]),
+        n('p', a.grade.outcome, 'badge ' + turnStatus(a.grade)),
       );
+      const summary = gradeSummary(a.grade);
+      if (summary.numerical) box.append(n('p', summary.numerical));
+      box.append(n('p', summary.report), n('p', summary.reportReason, 'muted'));
+      for (const notice of summary.notices) box.append(n('p', notice, 'notice'));
+      if (a.scopeNotice) {
+        box.append(
+          n('h4', '当前必需报告失败范围'),
+          n('p', a.scopeNotice.requiredDisplayNotice, 'notice'),
+          link('范围说明及原始行绑定', a.scopeNotice.noticeFile),
+          link('已注册的独立报告核验', a.scopeNotice.registeredRecordFile),
+          link('原始行引用的注册 authority', a.scopeNotice.authorityFile),
+        );
+      }
       if (a.answerIsDraft)
         box.append(n('p', '此轮未完成交付，下列 answer.json 为保留草稿。', 'notice'));
       box.append(json('新评分失败项及证据映射', a.grade));
@@ -372,12 +398,36 @@ async function start() {
       box.append(n('h4', '人工归因'));
       if (attribution) {
         box.append(
-          n('p', (a.grade.passed ? '旧失败已解除 · ' : '主因：') + cause(attribution.primaryCause)),
+          n(
+            'p',
+            (attribution.historicalOnly
+              ? '历史归因（不代表当前评分主因）：'
+              : a.scopeNotice
+              ? '历史归因（不替代当前范围说明）：'
+              : turnStatus(a.grade) === 'pending'
+                ? '历史归因（本轮待审）：'
+                : a.grade.passed
+                  ? '旧失败已解除 · '
+                  : '主因：') + cause(attribution.primaryCause),
+          ),
           n('p', '副因：' + ((attribution.secondaryCauses || []).map(cause).join('、') || '无')),
-          n('p', attribution.evidenceNotes || attribution.explanation || ''),
+          n('p', attribution.evidenceNotes || attribution.explanation || attribution.reason || ''),
           json('完整归因记录', attribution),
         );
-      } else box.append(n('p', '通过，无当前失败归因。', 'muted'));
+      } else
+        box.append(
+          n(
+            'p',
+            a.scopeNotice
+              ? '当前失败范围见上方已注册的必需报告说明。'
+              : turnStatus(a.grade) === 'pending'
+                ? '结果尚待核验，不计为通过或候选错误。'
+                : '通过，无当前失败归因。',
+            'muted',
+          ),
+        );
+      for (const warning of a.modelExportWarnings || [])
+        box.append(n('p', warning + ' 原始答卷保留，评分未更改。', 'notice'));
       if (a.answerParseError) {
         box.append(
           n('p', '原始答卷 JSON 无法解析：' + a.answerParseError, 'notice'),

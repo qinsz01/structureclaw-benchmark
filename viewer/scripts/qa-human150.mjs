@@ -4,6 +4,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import assert from 'node:assert/strict';
 import { chromium } from '@playwright/test';
+import { turnStatus, caseStatus, candidateCause } from '../src/human150-grade.mjs';
 const args = {};
 for (let i = 2; i < process.argv.length; i += 2) {
   const k = { '--dist': 'dist', '--url': 'url', '--output': 'output' }[process.argv[i]];
@@ -75,7 +76,18 @@ try {
       assert.equal(await page.locator('.answer').count(), 2);
       for (const m of ['sol', 'luna']) {
         const title = await page.locator(`.answer[data-model="${m}"] h3`).first().textContent();
-        assert(title.includes(t[m].grade.passed ? '通过' : '未通过'));
+        assert.equal(
+          title,
+          m + ' · ' + { pass: '通过', fail: '未通过', pending: '待审' }[turnStatus(t[m].grade)],
+        );
+        for (const warning of t[m].modelExportWarnings || [])
+          assert((await page.locator(`.answer[data-model="${m}"]`).textContent()).includes(warning));
+        if (t[m].scopeNotice)
+          assert(
+            (await page.locator(`.answer[data-model="${m}"]`).textContent()).includes(
+              t[m].scopeNotice.requiredDisplayNotice,
+            ),
+          );
       }
       // Every stored reference model/scene, including upper and combined L4 models.
       const select = page.locator('.reference-host select[aria-label="模型"]');
@@ -115,13 +127,9 @@ try {
   const expected = (key, value) =>
     catalogue.cases.filter((c) =>
       key === 'sol' || key === 'luna'
-        ? (c.turns.every((t) => t[key].grade.passed) ? 'pass' : 'fail') === value
+        ? caseStatus(c.turns, key) === value
         : key === 'primaryCause'
-          ? c.turns.some((t) =>
-              ['sol', 'luna'].some(
-                (m) => !t[m].grade.passed && t[m].attribution?.primaryCause === value,
-              ),
-            )
+          ? c.turns.some((t) => ['sol', 'luna'].some((m) => candidateCause(t[m]) === value))
           : c[key] === value,
     ).length;
   for (const key of ['family', 'level', 'language', 'originGroup', 'sol', 'luna', 'primaryCause']) {

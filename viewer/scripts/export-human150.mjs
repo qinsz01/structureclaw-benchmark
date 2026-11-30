@@ -3,13 +3,41 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import quantities from '../../lib/requested-quantities.cjs';
+import { loadScopeNotices } from './human150-scope-notices.mjs';
 
 const read = (p) => JSON.parse(fs.readFileSync(p));
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 const assert = (v, m) => {
   if (!v) throw Error(m);
 };
-export function exportHuman150({ edition, grades, reviews, out }) {
+// Read only declared lists; malformed candidate data must not abort the review export.
+export function reportedJobEntries(groups) {
+  const entries = [], warnings = [];
+  if (!groups || typeof groups !== 'object' || Array.isArray(groups))
+    return { entries, warnings: ['模型任务分组不是对象，未从中提取模型。'] };
+  for (const [role, ids] of Object.entries(groups)) {
+    if (!Array.isArray(ids)) {
+      warnings.push(`模型任务分组 ${role} 不是任务 ID 数组，未从该分组提取模型。`);
+      continue;
+    }
+    for (const id of ids) {
+      if (typeof id === 'string') entries.push([role, id]);
+      else warnings.push(`模型任务分组 ${role} 含非字符串 ID，已跳过该项。`);
+    }
+  }
+  return { entries, warnings };
+}
+export function exportHuman150({
+  edition,
+  grades,
+  reviews,
+  out,
+  scoringVersion = 'v3.8',
+  auditVerdicts,
+  scopeNotices,
+  scopeNoticesSha256,
+}) {
+  assert(/^v\d+\.\d+$/.test(scoringVersion), 'Explicit scoring version required');
   edition = fs.realpathSync(edition);
   grades = fs.realpathSync(grades);
   out = path.resolve(out);
@@ -62,15 +90,35 @@ export function exportHuman150({ edition, grades, reviews, out }) {
     (review.resolvedRows || []).map((r) => [[r.model, r.caseId, r.turnId].join('/'), r]),
   );
   const modelNames = { sol: 'gpt-6.1-sol', luna: 'gpt-6-luna' };
+  const gradeSources = [];
   for (const short of ['sol', 'luna']) {
-    const filename = path.join(grades, short + '-grade-final-v38.json'),
+    const filename = path.join(
+        grades,
+        short + '-grade-final-' + scoringVersion.replace('.', '') + '.json',
+      ),
       g = read(filename);
+    assert(g.model === modelNames[short], 'Grade model mismatch');
     assert(
       g.rows.length === 268 && g.cases === 150 && g.manifestSha256 === sha(manifestBytes),
       'Grade scope mismatch',
     );
     sources.set(short, new Map(g.rows.map((r) => [r.caseId + '/' + r.turnId, r])));
+    gradeSources.push({ path: filename, sha256: sha(fs.readFileSync(filename)), grade: g });
   }
+  const notices = loadScopeNotices(scopeNotices, scopeNoticesSha256, gradeSources);
+  const noticeFile = scopeNotices ? put(scopeNotices, scopeNoticesSha256, 'scope-notices') : null;
+  for (const { grade } of gradeSources)
+    for (const row of grade.rows)
+      if (
+        row.passed === false &&
+        row.numericalPassed !== true &&
+        (row.numericalPassed === null ||
+          row.legacyPublicViewAudit?.strictMainFailureIsNotAloneFinalCandidateBlame === true)
+      )
+        assert(
+          notices.has([grade.model, row.caseId, row.turnId].join('/')),
+          'Failed report-only/diagnostic row requires a source-bound scope notice',
+        );
   function context(root, pinDescriptor) {
     if (contexts.has(root)) return contexts.get(root);
     const pinPath =
@@ -144,9 +192,9 @@ export function exportHuman150({ edition, grades, reviews, out }) {
         model: value?.jobIds || value?.runIds || execution.currentJobIds.slice(-1),
       };
     const models = [],
-      seen = new Set();
-    for (const [role, ids] of Object.entries(groups))
-      for (const reported of ids || []) {
+      seen = new Set(),
+      declaredJobs = reportedJobEntries(groups);
+    for (const [role, reported] of declaredJobs.entries) {
         const id = mapping.get(reported) || reported,
           entry = ctx.index.entries.find((x) => x.evidenceId === id || x.runId === id);
         if (!entry?.files?.model || seen.has(role + '/' + entry.files.model.sha256)) continue;
@@ -168,9 +216,28 @@ export function exportHuman150({ edition, grades, reviews, out }) {
       if (ctx.files.has(rel)) finalMessage = sealed(rel, 'final-message');
     }
     const key = [modelNames[short], c.id, t.id].join('/');
+    const explanation = notices.get(key);
+    if (explanation)
+      assert(answer?.sha256 === row.originalAnswerSha256, 'Notice original answer binding differs');
+    const scopeNotice = explanation
+      ? {
+          ...explanation,
+          noticeFile,
+          registeredRecordFile: put(
+            explanation.registeredTypedRecord.path,
+            explanation.registeredTypedRecord.sha256,
+            'scope-registered-record',
+          ),
+          authorityFile: put(
+            explanation.authority.path,
+            explanation.authority.sha256,
+            'scope-authority',
+          ),
+        }
+      : null;
     const attribution = failed.get(key) || resolved.get(key) || null;
     assert(
-      row.passed === true || attribution,
+      row.passed === true || row.outcome === 'needs_review' || attribution || scopeNotice,
       'Every current failed turn needs manual attribution',
     );
     return {
@@ -179,6 +246,7 @@ export function exportHuman150({ edition, grades, reviews, out }) {
       models,
       finalMessage,
       attribution,
+      scopeNotice,
       execution: {
         candidateStatus: execution.candidateStatus,
         completedTurn: execution.completedTurn,
@@ -195,9 +263,19 @@ export function exportHuman150({ edition, grades, reviews, out }) {
         verbatimMessageSha256: delivery.messageSha256,
       },
       answerParseError,
+      modelExportWarnings: declaredJobs.warnings,
       answerIsDraft: execution.candidateStatus !== 'completed',
     };
   }
+  const audited = auditVerdicts ? read(auditVerdicts) : [];
+  assert(Array.isArray(audited), 'Audit verdicts must be a per-case array');
+  const verdicts = new Map(audited.map((r) => [r.caseId, r]));
+  assert(verdicts.size === audited.length, 'Duplicate audit verdict');
+  if (auditVerdicts)
+    assert(
+      verdicts.size === manifest.cases.length && manifest.cases.every((c) => verdicts.has(c.id)),
+      'Every case needs an audit verdict',
+    );
   const cases = manifest.cases.map((c) => {
     const turns = c.turns.map((t) => {
       const f = manifest.files.find((f) => f.path === t.private);
@@ -217,13 +295,18 @@ export function exportHuman150({ edition, grades, reviews, out }) {
         luna: candidate('luna', c, t),
       };
     });
-    return { ...c, originGroup: c.origin === '新编' ? 'new' : 'reuse', turns };
+    return {
+      ...c,
+      originGroup: c.origin === '新编' ? 'new' : 'reuse',
+      audit: verdicts.get(c.id) || null,
+      turns,
+    };
   });
   const catalogue = {
     edition: manifest.edition || 'research150-v4',
     reviewerOnly: true,
     manifestSha256: sha(manifestBytes),
-    scoringVersion: 'v3.8',
+    scoringVersion,
     summary: { cases: 150, turns: 268, models: 2 },
     cases,
   };
@@ -235,6 +318,11 @@ export function exportHuman150({ edition, grades, reviews, out }) {
       allCopiesByteIdentical: true,
       manifestSha256: sha(manifestBytes),
       sourceReview: { path: reviews, sha256: sha(fs.readFileSync(reviews)) },
+      sourceGrades: gradeSources.map(({ path: p, sha256 }) => ({ path: p, sha256 })),
+      sourceScopeNotices: scopeNotices ? { path: scopeNotices, sha256: scopeNoticesSha256 } : null,
+      sourceAudit: auditVerdicts
+        ? { path: auditVerdicts, sha256: sha(fs.readFileSync(auditVerdicts)) }
+        : null,
       copies,
       assets: [...assets.values()],
     }),
@@ -263,10 +351,17 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       '--grades': 'grades',
       '--reviews': 'reviews',
       '--out': 'out',
+      '--scoring-version': 'scoringVersion',
+      '--audit-verdicts': 'auditVerdicts',
+      '--scope-notices': 'scopeNotices',
+      '--scope-notices-sha256': 'scopeNoticesSha256',
     }[process.argv[i]];
     assert(k && process.argv[i + 1], 'Expected explicit paths');
     args[k] = process.argv[i + 1];
   }
-  assert(Object.keys(args).length === 4, 'All four paths required');
+  assert(
+    ['edition', 'grades', 'reviews', 'out'].every((k) => args[k]),
+    'All four paths required',
+  );
   exportHuman150(args);
 }
