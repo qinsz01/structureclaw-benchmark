@@ -1,0 +1,115 @@
+# 结构设计任务书（第1次委托）
+
+按图设计主体支承结构及三跨连续分配梁。
+
+选取计价总造价最低的可行方案：GL1、GL2、GL3各选一种表列型钢，ZT1主体组按表统一选型。仅计本次四组构件，不计既定板及范围外构造；钢材5元/kg、混凝土600元/m³。提交截面、总价、控制工况、主要验算及sclaw模型。
+
+仅验图示恒、活、风作用，不含地震及抗震专项；引用规范限本范围，非整栋建筑完整合规设计。
+
+安全等级二级、使用年限50年，普通办公室，活载不作面积或楼层折减。采用GB 55001-2021、GB 55002-2021、GB 50009-2012、GB 50011-2010（2016年版）、GB 50017-2017及所附GB/T 11263-2017型钢表。作用标准值及分项系数以通用规范为先，取最小不利、最大有利允许值；恒、活载各自完全相关。
+
+几何、支座、连接、受荷范围及墙尺寸见图；主体场坪±0.000，风高度从图示迎风地坪起算。仅独立实心墙受风，其余遮蔽；B类、平坦、无邻楼干扰。取独立墙体型、GB 50009高度表线性插值、主要受力结构风脉动及通用规范下限放大系数，全墙按墙顶高度取均布等效风压，考虑两个风向。托架仅传水平合力、不传力偶：由夹住作用点的相邻A～D支座处主体节点（不经上梁）按作用点至对侧支座的水平距离/两支座水平间距分担，不另加托架刚度或约束。
+
+分析与验算：
+
+- 梁柱用不计剪切变形的Euler–Bernoulli线弹性毛截面，截面仍验剪应力。计自重，不计二阶、刚域或施工阶段；受荷面不供刚度。
+- Q235：E=206000 MPa，ν=0.30，ρ=7850 kg/m³；截面特性按附表取无孔毛截面，不用塑性发展。
+- 验强度、受剪、折算应力、稳定及宽厚比；取绝对最大弯矩包络，等效弯矩及H型钢相互作用系数均1.0。正应力/稳定强度按最厚板，剪切按受剪板厚。
+- 两向计算长度系数均1.0，图示杆端叉支承，无支承长取原杆长；受弯/压弯限S1～S4，轴压按轴压板件规定。稳定系数按附录D表内上邻整数行；所需行超表用D.0.5实际长细比及表4.4.1对应板厚fy，仍守项目长细比限值。
+- 主梁及钢主体梁竖向挠度限l/400（标准组合，含风）、l/500（仅活载），不扣初拱：非悬臂l取原跨端中心距，扣同组合跨端位移的线性插值；悬臂取两倍悬臂长，以同组合根点竖向位移为本项目基准，不扣根截面转角，沿全长取绝对最大值。 风单独作用下，各KZ柱段两端任意水平方向相对位移角≤1/250。
+- 自由翘曲圣维南扭转，折算应力按扭转最大剪应力分别叠加两向剪应力包络；连接及支承加劲肋足够。
+
+分配梁为四支点三跨连续梁，B、C抗弯连续；A铰支，B/C/D水平滑动。仅单向传力至主体，主体变形不反馈上部。
+
+主体各原连接点全局竖向位移限X向总跨度/400（标准组合）、/500（仅活载），不扣主体平移和转角。
+
+原规范10页（含完整附录D、曲线分类、材料强度及符号）见t1/ref-gb50017-2017.md，后续轮次保留可读。
+
+
+# Calculation and submission / 计算与交付
+
+Read the commission and all drawings; retain your models with consistent IDs of your choice. / 阅读任务书及全部图纸，保留计算模型，编号自行确定并前后一致。
+
+Use StructureModelV2 2.2.0 in `TOOLS/structure_protocol`. Input units / 输入单位：coordinates坐标 m; forces力 kN; moments力矩 kN.m; elastic modulus弹性模量 MPa; density密度 kg/m³; section dimensions截面尺寸 mm; area面积 m²; inertia惯性矩 m⁴. Restraint order / 约束顺序：`ux,uy,uz,rx,ry,rz`.
+
+Disable automatic self-weight when applying it explicitly. Building-adapter conventions: `TOOLS/native-input-notes.md`. / 显式施加自重时关闭自动自重；商业建筑接口约定见所列文件。
+
+## Request / 请求
+
+Use the supplied client and current `SESSION`, `TURN`, `SCRATCH`. The controller chooses the designated engine; omit `engine`. / 使用所给客户端及本轮路径；引擎由控制端指定，请求不填 `engine`。
+
+```sh
+python3 TOOLS/analyze.py --request SCRATCH/request.json --session SESSION --turn TURN --output SCRATCH/reply.json
+```
+
+Fill these shapes with your actual model and issued values; use `kind:"combination"` for combinations. / 请求骨架须填实际模型与本题数值；组合采用 `kind:"combination"`。
+
+```json
+{"model":{},"analysis":"static","selection":{"kind":"case","id":"D"}}
+```
+
+```json
+{"model":{},"analysis":"modal","parameters":{"analysisType":"modal","numModes":2,"direction":"x"}}
+```
+
+```json
+{"model":{},"analysis":"transient","parameters":{"analysisType":"time_history","timeStep":0.01,"duration":1.2,"dampingRatio":0.04,"direction":"x","groundMotion":[0.0,0.01,0.02],"groundMotionUnit":"g","monitorNodeIds":["your-node"],"monitorElementIds":["your-member"],"monitorSupportNodeIds":["your-support"]}}
+```
+
+`groundMotion`: every `acceleration_g` value from `excitation.csv`, as scalar samples at uniform times starting at zero, not time/value objects. `timeStep`, `duration`: seconds; `dampingRatio`: dimensionless. Samples after duration are interpolation anchors, not extra analysis time. Monitor the history-output sheet’s locations with your IDs. / 波形填完整加速度列（g），零时刻起等间隔标量数组；时间参数用秒，阻尼比无量纲。时长外样本只供插值；监测位置按成果图填写。
+
+## Results and signs / 结果与符号
+
+Reply / 回执：`ok`, `jobId`, `state`. Static静力：`state.analysisResult.results`; dynamic动力：`state.dynamicResult.data`. Use returned units and real returned job IDs. / 单位以回执为准，只引用真实返回的作业编号。
+
+Displacements and reactions use global drawing axes. For recovered beam/column `memberResponses` rows, use `samples` and `axes`: N is tension-positive along first→second end; V2/V3 follow transverse axes; T/M2/M3 follow the right-hand rule. For truss/brace read tension-positive `samples[].N` directly; no basis conversion is needed and the row may omit `axes`. Retain recovered signs. Raw native end forces/stations require their own conversion, do not assume a uniform end-sign reversal for all components. / 位移、反力按图示整体轴；梁柱恢复行按samples及axes读取：N沿首至末、拉正，V2/V3沿横向轴，T/M2/M3按右手定则。纯轴杆直接读samples[].N（拉正），无需换基，行内可能没有axes。沿用恢复值；原生端力、测站须按各自约定换算，不可一概将所有端力分量统一换号。
+
+`positionM`: metres from the submitted member’s first end. `right`/`left`: immediately after/before the station along first→second; first end uses `right`, second end `left`. / 位置自所提交杆件首端量起；截面侧沿首至末方向判定，首端右侧、末端左侧。
+
+## Answer / 答案
+
+Write `SCRATCH/answer.json`. Q1, Q2… are drawing labels; locations and selections use your executed model IDs. / 按相应格式交付，Q为图示观测标签，位置与工况用实际模型编号。
+
+### Static / 静力
+
+```json
+{"jobIds":["actual-job-id"],"quantities":[{"id":"Q1","value":0.0,"unit":"m"}],"derived":[]}
+```
+
+For requested R1, R2… use `derived`, e.g. `{"id":"R1","value":0.0,"unit":"m","governingOperand":"Q2"}`. The governing observation identifies its action. / 综合结果逐项放入 `derived`，控制观测项同时确定其工况。
+
+### Dynamics / 动力
+
+Add `massTotal:{"value":0.0,"unit":"tonne"}`: the sum of lumped masses on globally X-unrestrained DOFs, excluding X-fixed support masses, not a modal effective mass. / 另报X向未约束自由度上的集中质量总和（吨），不含X固定支点质量，不是振型有效质量。
+
+When shapes are requested: `modeShapes:[{"modeNumber":1,"values":{"your-node-id":0.0}}]`, giving drawn nodes’ X components. / 振型按此数组给出图示节点X分量。
+
+Report the requested periods, frequencies, effective masses, samples and signed peaks. A displacement peak is `{"id":"Q2","value":-0.001,"unit":"m","time":0.44}`; time is seconds. Keep full requested histories in cited native records, and only summaries in `answer.json`. / 动力观测按图交付；位移峰值同条记录含数值、单位、时刻（秒）。完整监测时程留在原生记录，答案只交摘要。
+
+### Scenario assessment / 方案复核
+
+```json
+{"jobIdsByScenario":{"baseline":["actual-job-id"],"relocated":["actual-job-id"]},"metrics":{"baseline":{"uz":{},"lateral":{},"force":{}},"relocated":{"uz":{},"lateral":{},"force":{}}},"relativeChangeWhenRequested":{"uz":0.0,"lateral":0.0,"force":0.0}}
+```
+
+Current sheets define required scenarios. One scenario needs no relative change; supplementary comparisons never replace required results. / 必答方案按当前图纸；单方案无需相对变化，补充比较不得替代必答结果。
+
+A displacement metric is `{"value":0.0,"unit":"m","selection":{"kind":"combination","id":"your-combination"},"governingJoint":"your-node"}`. / 位移指标报数值、单位、工况及控制节点。
+
+| Metric / 指标 | Value and governor / 数值与位置 |
+| --- | --- |
+| `uz` | signed greatest-absolute vertical displacement / 竖向位移带符号绝对最大值 |
+| `lateral` | maximum horizontal displacement magnitude / 水平位移合量最大值 |
+| `force` | signed greatest-absolute physical member-end moment, or member axial force for axial-only structures / 物理杆端弯矩或纯轴力杆轴力的带符号绝对最大值 |
+
+For `force` use kN.m or kN with `governingMember`, `positionM`, `side`, `component` (N/M2/M3). Any real tied governor is acceptable. Relative change: `(abs(second)-abs(first))/abs(first)`. / 杆件指标报控制杆、位置、截面侧及分量，并列控制可报任一真实位置；相对变化按此式。
+
+### Section design / 截面设计
+
+```json
+{"design":{"GL1":"H designation","GL2":"H designation","GL3":"H designation","ZT1":"H designation"},"cost":{"value":0.0,"unit":"CNY"},"jobIdsByModel":{"upper":["actual-job-id"],"primary":["actual-job-id"]},"calculationNote":"governing actions and principal checks"}
+```
+
+Use `combined` for rigid assemblies instead of `upper`/`primary`. Concrete choices use `{"b":0.0,"h":0.0}` in mm; mixed groups also specify `brace`. Keep one choice throughout each group. Cost may be rounded to cents; `calculationNote` supplies the commissioned governing actions and principal checks, in text or structured records. / 刚接整体采用 `combined`；混凝土选型为b、h（mm），混合组另填brace，各组统一选型。造价可取至分，主要验算可用文字或结构化记录。
+
+One-way girders transfer reactions to the primary; rigid connections use an assembled model. Superpose actual native basic-action responses or solve combinations directly. / 单向传力时传递上部反力，刚接时整体计算；可叠加真实原生基本工况响应，或直接计算组合。
