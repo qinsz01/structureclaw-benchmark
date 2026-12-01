@@ -34,7 +34,7 @@ L1/L2沿用冻结的低中难度资料格式。L3/L4由轴网、节点定位、�
 
 ## 本地复现
 
-使用带numpy、Pillow、pydantic 2、OpenSeesPy的Python环境；本次环境为 `/home/openclaw/.structureclaw/.venv/bin/python`，Node为22。SUT固定为 `db3c0b1da44fe668a6037a6c2e7f068d14354539`。
+使用带numpy、Pillow、pydantic 2、OpenSeesPy的Python环境（独立虚拟环境），Node为22。SUT固定为 `db3c0b1da44fe668a6037a6c2e7f068d14354539`。
 
 以下命令均要求新的输出目录，保留此前失败记录：
 
